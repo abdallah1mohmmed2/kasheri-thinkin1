@@ -280,6 +280,6 @@ void main() {
         throwsStateError,
       );
       expect(await db.query('stock_movements'), hasLength(2));
-    });
-  }
-  
+    },
+  );
+}
