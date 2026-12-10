@@ -169,9 +169,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 6),
                       itemBuilder: (context, index) {
                         final product = _products[index];
-                        final category = _categories
-                            .where((item) => item.id == product.categoryId)
-                            .firstOrNull;
+                        final matchingCategories = _categories.where(
+                          (item) => item.id == product.categoryId,
+                        );
+                        final category = matchingCategories.isEmpty
+                            ? null
+                            : matchingCategories.first;
                         return Card(
                           child: ListTile(
                             leading: CircleAvatar(
@@ -285,7 +288,7 @@ class _ProductDialogState extends State<_ProductDialog> {
       final old = widget.product;
       final product = CatalogProduct(
         id: old?.id,
-        branchId: old?.branchId ?? '',
+        branchId: old?.branchId ?? widget.service.branchId,
         code: _code.text,
         name: _name.text,
         categoryId: _categoryId,
@@ -553,6 +556,7 @@ class _UnitDialogState extends State<_UnitDialog> {
   final _factor = TextEditingController(text: '1');
   final _barcode = TextEditingController();
   bool _defaultSale = false;
+  bool _baseUnit = false;
 
   @override
   void initState() {
@@ -583,12 +587,15 @@ class _UnitDialogState extends State<_UnitDialog> {
           unitName: _name.text,
           conversionFactor: factor,
           barcode: _barcode.text,
+          isBaseUnit: _baseUnit,
           isDefaultSale: _defaultSale,
         ),
       );
       _name.clear();
       _factor.text = '1';
       _barcode.clear();
+      _baseUnit = false;
+      _defaultSale = false;
       await _load();
     } catch (error) {
       if (mounted) {
@@ -622,8 +629,16 @@ class _UnitDialogState extends State<_UnitDialog> {
                     : IconButton(
                         tooltip: 'إيقاف الوحدة',
                         onPressed: () async {
-                          await widget.service.archiveUnit(unit.id);
-                          _load();
+                          try {
+                            await widget.service.archiveUnit(unit.id);
+                            await _load();
+                          } catch (error) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(error.toString())),
+                              );
+                            }
+                          }
                         },
                         icon: const Icon(Icons.delete_outline),
                       ),
@@ -645,6 +660,15 @@ class _UnitDialogState extends State<_UnitDialog> {
               controller: _barcode,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'الباركود (اختياري)'),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('جعلها الوحدة الأساسية (معامل التحويل 1)'),
+              value: _baseUnit,
+              onChanged: (value) => setState(() {
+                _baseUnit = value ?? false;
+                if (_baseUnit) _factor.text = '1';
+              }),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
