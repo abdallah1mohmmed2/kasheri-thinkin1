@@ -115,66 +115,66 @@ void main() {
   test(
     'receipts and FEFO consumption update batch balances and ledger',
     () async {
-    await inventory.receiveStock(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 4,
-      batchNo: 'LATE',
-      expiryDate: '2027-12-31',
-    );
-    await inventory.receiveStock(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 3,
-      batchNo: 'EARLY',
-      expiryDate: '2027-01-31',
-    );
-
-    final allocations = await inventory.consumeFefo(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 2,
-      movementType: InventoryMovementType.sale,
-    );
-
-    expect(allocations, hasLength(1));
-    expect(allocations.single.batchNo, 'EARLY');
-    final balances = await inventory.getBalances(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-    );
-    expect(balances.single.quantityBase, 5);
-    expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(3));
+      await inventory.receiveStock(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+        quantityBase: 4,
+        batchNo: 'LATE',
+        expiryDate: '2027-12-31',
+      );
+      await inventory.receiveStock(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+        quantityBase: 3,
+        batchNo: 'EARLY',
+        expiryDate: '2027-01-31',
+      );
+  
+      final allocations = await inventory.consumeFefo(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+        quantityBase: 2,
+        movementType: InventoryMovementType.sale,
+      );
+  
+      expect(allocations, hasLength(1));
+      expect(allocations.single.batchNo, 'EARLY');
+      final balances = await inventory.getBalances(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+      );
+      expect(balances.single.quantityBase, 5);
+      expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(3));
     },
   );
 
   test(
     'insufficient stock rejects and rolls back all partial FEFO picks',
     () async {
-    await inventory.receiveStock(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 2,
-      batchNo: 'ONE',
-      expiryDate: '2027-01-31',
-    );
-
-    await expectLater(
-      inventory.consumeFefo(
+      await inventory.receiveStock(
         productId: 'product-1',
         warehouseId: 'warehouse-a',
-        quantityBase: 3,
-        movementType: InventoryMovementType.sale,
-      ),
-      throwsStateError,
-    );
-
-    final balances = await inventory.getBalances(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-    );
-    expect(balances.single.quantityBase, 2);
-    expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(1));
+        quantityBase: 2,
+        batchNo: 'ONE',
+        expiryDate: '2027-01-31',
+      );
+  
+      await expectLater(
+        inventory.consumeFefo(
+          productId: 'product-1',
+          warehouseId: 'warehouse-a',
+          quantityBase: 3,
+          movementType: InventoryMovementType.sale,
+        ),
+        throwsStateError,
+      );
+  
+      final balances = await inventory.getBalances(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+      );
+      expect(balances.single.quantityBase, 2);
+      expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(1));
     },
   );
 
@@ -213,72 +213,73 @@ void main() {
   test(
     'failed transfer-in rolls back transfer-out and destination batch',
     () async {
-    await inventory.receiveStock(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 5,
-      batchNo: 'B-2',
-      expiryDate: '2027-06-30',
-    );
-    await db.execute('''
-      CREATE TRIGGER fail_transfer_in BEFORE INSERT ON stock_movements
-      WHEN NEW.movement_type = 'TRANSFER_IN'
-      BEGIN SELECT RAISE(ABORT, 'forced transfer failure'); END
-    ''');
-
-    await expectLater(
-      inventory.transferStock(
+      await inventory.receiveStock(
         productId: 'product-1',
-        sourceWarehouseId: 'warehouse-a',
-        destinationWarehouseId: 'warehouse-b',
-        quantityBase: 3,
-      ),
-      throwsA(isA<Exception>()),
-    );
-
-    final balances = await inventory.getBalances(productId: 'product-1');
-    expect(balances.single.quantityBase, 5);
-    expect(await db.query('stock_batches'), hasLength(1));
-    expect(await db.query('stock_movements'), hasLength(1));
+        warehouseId: 'warehouse-a',
+        quantityBase: 5,
+        batchNo: 'B-2',
+        expiryDate: '2027-06-30',
+      );
+      await db.execute('''
+        CREATE TRIGGER fail_transfer_in BEFORE INSERT ON stock_movements
+        WHEN NEW.movement_type = 'TRANSFER_IN'
+        BEGIN SELECT RAISE(ABORT, 'forced transfer failure'); END
+      ''');
+  
+      await expectLater(
+        inventory.transferStock(
+          productId: 'product-1',
+          sourceWarehouseId: 'warehouse-a',
+          destinationWarehouseId: 'warehouse-b',
+          quantityBase: 3,
+        ),
+        throwsA(isA<Exception>()),
+      );
+  
+      final balances = await inventory.getBalances(productId: 'product-1');
+      expect(balances.single.quantityBase, 5);
+      expect(await db.query('stock_batches'), hasLength(1));
+      expect(await db.query('stock_movements'), hasLength(1));
     },
   );
 
   test(
     'stocktake approval applies variance once and rejects duplicate approval',
     () async {
-    await inventory.receiveStock(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-      quantityBase: 5,
-      batchNo: 'COUNT',
-      expiryDate: '2027-06-30',
-    );
-    final id = await inventory.createStocktake(
-      branchId: 'branch-1',
-      warehouseId: 'warehouse-a',
-      stocktakeNo: 'ST-001',
-      isBlind: true,
-    );
-    await inventory.recordStocktakeCount(
-      stocktakeId: id,
-      productId: 'product-1',
-      countedBaseQty: 3,
-    );
-    await inventory.submitStocktakeForReview(id);
-    await inventory.approveStocktake(stocktakeId: id, approvedBy: 'user-1');
-
-    final balance = await inventory.getBalances(
-      productId: 'product-1',
-      warehouseId: 'warehouse-a',
-    );
-    expect(balance.single.quantityBase, 3);
-    final item = (await db.query('stocktake_items')).single;
-    expect(item['system_base_qty'], 5);
-    expect(item['difference_qty'], -2);
-    await expectLater(
-      inventory.approveStocktake(stocktakeId: id, approvedBy: 'user-1'),
-      throwsStateError,
-    );
-    expect(await db.query('stock_movements'), hasLength(2));
-  });
-}
+      await inventory.receiveStock(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+        quantityBase: 5,
+        batchNo: 'COUNT',
+        expiryDate: '2027-06-30',
+      );
+      final id = await inventory.createStocktake(
+        branchId: 'branch-1',
+        warehouseId: 'warehouse-a',
+        stocktakeNo: 'ST-001',
+        isBlind: true,
+      );
+      await inventory.recordStocktakeCount(
+        stocktakeId: id,
+        productId: 'product-1',
+        countedBaseQty: 3,
+      );
+      await inventory.submitStocktakeForReview(id);
+      await inventory.approveStocktake(stocktakeId: id, approvedBy: 'user-1');
+  
+      final balance = await inventory.getBalances(
+        productId: 'product-1',
+        warehouseId: 'warehouse-a',
+      );
+      expect(balance.single.quantityBase, 3);
+      final item = (await db.query('stocktake_items')).single;
+      expect(item['system_base_qty'], 5);
+      expect(item['difference_qty'], -2);
+      await expectLater(
+        inventory.approveStocktake(stocktakeId: id, approvedBy: 'user-1'),
+        throwsStateError,
+      );
+      expect(await db.query('stock_movements'), hasLength(2));
+    });
+  }
+  
