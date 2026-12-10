@@ -58,6 +58,17 @@ class CatalogRepository {
 
   Future<void> saveCategory(CatalogCategory category) async {
     await _validateCategoryParent(category);
+    final duplicate = await _database.query(
+      'product_categories',
+      columns: ['id'],
+      where: 'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
+          'AND deleted_at IS NULL AND id <> ?',
+      whereArgs: [category.name, category.parentId, category.id],
+      limit: 1,
+    );
+    if (duplicate.isNotEmpty) {
+      throw const CatalogConflictException('يوجد تصنيف بالاسم نفسه تحت الأب نفسه');
+    }
     try {
       final existing = await _database.query(
         'product_categories',
@@ -251,16 +262,32 @@ class CatalogRepository {
     if (product.branchId != branchId) {
       throw const CatalogConflictException('لا يمكن تعديل صنف خارج الفرع النشط');
     }
-    final values = product.toMap()..remove('id')..remove('branch_id');
-    values['updated_at'] = DateTime.now().toUtc().toIso8601String();
-    final count = await _database.update(
+    final current = await _database.query(
       'products',
-      values,
+      columns: ['base_unit_name'],
       where: 'id = ? AND branch_id = ? AND deleted_at IS NULL',
       whereArgs: [product.id, branchId],
+      limit: 1,
     );
-    if (count == 0) {
+    if (current.isEmpty) {
       throw const CatalogNotFoundException('الصنف غير موجود في الفرع النشط');
+    }
+    if (current.first['base_unit_name'] != product.baseUnitName) {
+      throw const CatalogConflictException(
+        'غيّر الوحدة الأساسية من شاشة إدارة الوحدات حتى تبقى علاقة الوحدة متطابقة',
+      );
+    }
+    final values = product.toMap()..remove('id')..remove('branch_id');
+    values['updated_at'] = DateTime.now().toUtc().toIso8601String();
+    try {
+      await _database.update(
+        'products',
+        values,
+        where: 'id = ? AND branch_id = ? AND deleted_at IS NULL',
+        whereArgs: [product.id, branchId],
+      );
+    } on DatabaseException catch (error) {
+      throw CatalogConflictException('تعارض في كود الصنف أو بياناته: $error');
     }
   }
 
@@ -322,6 +349,14 @@ class CatalogRepository {
           'عيّن وحدة أساسية بديلة قبل تغيير الوحدة الأساسية الحالية',
         );
       }
+      if (unit.isDefaultSale) {
+        await txn.update(
+          'product_units_barcodes',
+          {'is_default_sale': 0},
+          where: 'product_id = ? AND deleted_at IS NULL',
+          whereArgs: [unit.productId],
+        );
+      }
       if (unit.isBaseUnit) {
         await txn.update(
           'product_units_barcodes',
@@ -363,10 +398,15 @@ class CatalogRepository {
   }
 
   Future<void> archiveUnit(String unitId) async {
-    final rows = await _database.query(
-      'product_units_barcodes',
-      where: 'id = ? AND deleted_at IS NULL',
-      whereArgs: [unitId],
+    final rows = await _database.rawQuery(
+      '''
+      SELECT u.* FROM product_units_barcodes u
+      JOIN products p ON p.id = u.product_id
+      WHERE u.id = ? AND p.branch_id = ? AND p.deleted_at IS NULL
+        AND u.deleted_at IS NULL
+      LIMIT 1
+      ''',
+      [unitId, branchId],
       limit: 1,
     );
     if (rows.isEmpty) {
