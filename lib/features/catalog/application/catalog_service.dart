@@ -10,6 +10,8 @@ class CatalogService {
         _validator = validator;
 
   final CatalogRepository _repository;
+
+  String get branchId => _repository.branchId;
   final CatalogValidator _validator;
 
   Future<List<CatalogProduct>> searchProducts(
