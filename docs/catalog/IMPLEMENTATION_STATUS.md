@@ -1,0 +1,112 @@
+# Agent 02 — Catalog implementation status
+
+**Branch:** `agent/02-catalog`  
+**Integration target:** `integration/supermarket-erp`  
+**Status:** first vertical slice implemented; not release-complete  
+**Schema baseline:** SQLite v8
+
+## 1. Verified schema contract
+
+The current Agent 01 branch identifies the canonical schema as:
+
+`database/schema/supermarket_erp_sqlite_schema_v8.sql`
+
+It declares and executes `PRAGMA user_version = 8`. Agent 01's inventory reports the catalog tables below. The v8 schema itself is preserved; Agent 02 does not create replacement tables or edit shared migration/bootstrap files.
+
+| Table | Catalog use |
+|---|---|
+| `product_categories` | Hierarchical categories using `parent_id`; soft deletion via `deleted_at` |
+| `products` | Product identity, branch, code, name, category, scale PLU, base unit, expiry-tracking flag, pricing currency and active state |
+| `product_units_barcodes` | Unit conversion, unit barcode, base/default-sale flags and legacy price columns |
+| `central_reference_catalog` | Reference identity/metadata only; no operational price or stock |
+| `central_catalog_units` | Reference catalog unit and barcode metadata |
+
+Relevant v8 constraints observed:
+- `products.code` is globally UNIQUE (not branch-scoped).
+- `products.scale_plu_code` has a partial unique index for non-null, non-deleted PLUs.
+- Active unit barcodes have a partial unique index on `product_units_barcodes.barcode`.
+- `product_units_barcodes` has UNIQUE(`product_id`, `unit_name`) and a partial unique index allowing one active base unit per product.
+- Category parent references are self-referential; application code prevents parent cycles.
+- Unit conversion factors are REAL ratios, not money. They remain ratios and are validated as finite positive values.
+- `products.track_expiry` is a product-level policy flag. Batch numbers and expiry dates live in purchasing/inventory records, not in `products`.
+
+## 2. Files implemented on this branch
+
+- `lib/features/catalog/domain/catalog_models.dart`
+- `lib/features/catalog/domain/catalog_validation.dart`
+- `lib/features/catalog/data/catalog_repository.dart`
+- `lib/features/catalog/application/catalog_service.dart`
+- `lib/features/catalog/presentation/catalog_screen.dart`
+- `lib/features/catalog/presentation/catalog_product_dialog.dart`
+- `lib/features/catalog/presentation/catalog_management_dialogs.dart`
+- `test/features/catalog/catalog_repository_test.dart`
+
+The screen is deliberately not registered in `lib/app.dart` or global navigation because those are shared integration surfaces. Foundation/integration owner can register `CatalogScreen` once the active database and module registry are ready.
+
+Other modules should depend on the read-only `CatalogReader` interface for `searchProducts`, `getProduct`, `findByBarcode`, and `listUnits`; they should not query catalog tables directly. `CatalogService` implements this interface and applies validation to catalog writes.
+
+## 3. Implemented behavior
+
+- Create and edit products; activate/deactivate products.
+- Branch-filtered product reads and writes. Repository construction requires a non-empty branch ID and product queries always filter by that value. **The repository does not itself authenticate the active session or verify branch membership**; Foundation must construct it only from the validated active-branch session provider before production integration.
+- Search by product name, product code, and active unit barcode using parameterized SQL and LIKE fallback.
+- Barcode lookup with digit/length validation.
+- Create, edit and archive categories; nested category parent validation, cycle prevention, duplicate sibling-name prevention, and guarded archive operation.
+- Create, edit and archive alternate units; positive finite conversion-factor validation; base-unit reassignment; one default-sale unit at a time; guarded base-unit archive.
+- Product scale flag and four-digit scale PLU validation.
+- Product expiry-tracking flag. No batch CRUD or stock/FEFO behavior is implemented here.
+- Arabic RTL responsive catalog screen, product form, category dialog, and unit/barcode dialog.
+- SQLite-only repository; no internet dependency or transaction synchronization.
+
+## 4. Monetary price limitation — awaiting Foundation v9 contract
+
+The v8 schema stores `products.avg_cost` and unit `retail_price`, `wholesale_price`, and `purchase_price` as REAL. The project contract requires scaled integers (scale 10,000), so Agent 02 intentionally does not read, calculate, or write money through those legacy REAL fields and does not use Dart `double` for money.
+
+Agent 01's current compatibility report proposes a safe additive v9 transition with scaled companion columns, decimal-safe round-half-away-from-zero backfill, dual-write and reconciliation. It explicitly records that no v9 migration has yet been executed. Exact companion-column names and the shared migration/repository API are still pending confirmation in issue #2.
+
+Until that contract is published:
+- The product UI leaves price editing disabled and explains why.
+- Product creation relies on the v8 zero defaults for legacy price columns.
+- No monetary conversion, migration, or schema edit is included in this branch.
+
+## 5. Cross-agent boundaries
+
+- Agent 01 owns schema versioning, migration registry, SQLite bootstrap, active branch session provider, shared dependency registration and navigation.
+- Agent 03/05 may consume product identity, code, unit and barcode through `CatalogService`.
+- Agent 04 owns stock, batches, expiry-date handling and FEFO.
+- Agent 05 owns purchase line batch/expiry capture.
+- Agent 06 owns accounting and monetary posting.
+- Agent 02 does not modify any of those agents' files.
+
+Coordination requests:
+- Money migration and shared DB contract: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues/2
+- Expiry/batch boundary with Agents 04 and 05: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues/7
+
+## 6. Tests and verification status
+
+Added repository tests for:
+- Product create/read/update, activation/deactivation, and base-unit persistence.
+- Search by name, code and barcode.
+- Duplicate product code and duplicate active barcode rejection.
+- Category-cycle prevention.
+- Unit conversion validation, alternate-unit persistence, and base-unit reassignment.
+- Branch isolation.
+- File-backed SQLite persistence after closing and reopening.
+- Catalog screen rendering and opening the product form.
+- Scale PLU and barcode input validation.
+- Product reactivation, duplicate sibling categories, and base-unit archive protection.
+- Category edit and archive protection while linked to a product.
+- Alternate-unit edit and barcode update.
+
+The test fixture is a minimal in-memory/file-backed catalog fixture for isolated repository tests only; it is not a replacement production schema. Production installation must use the canonical v8 schema owned by Foundation.
+
+**Not yet verified:** `dart format`, `flutter analyze`, `flutter test`, Android build, Windows build. The current execution environment does not provide Flutter or Dart binaries. CI results must be checked before this PR is marked ready.
+
+## 7. Remaining work before feature completion
+
+1. Adopt Foundation's published SQLite runtime/active-branch contract and register the screen through the shared module/navigation owner.
+2. Implement scaled-integer price read/write after the v9 companion-column names and migration contract are approved.
+3. Add import/export when the shared file-picker/storage contract is available.
+4. Add import/export when the shared file-picker/storage contract is available.
+5. Complete integration tests against the exact canonical v8 database, not only the isolated test fixture.
+6. Verify Android and Windows CI, format, analyze and tests; document exact outcomes.

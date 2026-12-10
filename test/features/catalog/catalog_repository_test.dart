@@ -1,0 +1,391 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:supermarket_erp/features/catalog/application/catalog_service.dart';
+import 'package:supermarket_erp/features/catalog/data/catalog_repository.dart';
+import 'package:supermarket_erp/features/catalog/domain/catalog_models.dart';
+import 'package:supermarket_erp/features/catalog/domain/catalog_validation.dart';
+import 'package:supermarket_erp/features/catalog/presentation/catalog_screen.dart';
+
+void main() {
+  late Database database;
+  late CatalogService service;
+
+  setUpAll(sqfliteFfiInit);
+
+  setUp(() async {
+    database = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(onCreate: (db, version) async {
+        await _createCatalogFixture(db);
+      }, version: 1),
+    );
+    service = CatalogService(
+      repository: CatalogRepository(database: database, branchId: 'branch-1'),
+    );
+  });
+
+  tearDown(() async {
+    await database.close();
+  });
+
+  test('creates and retrieves a product with its base unit', () async {
+    final product = _product(code: 'P-001', name: 'أرز');
+    await service.createProduct(product);
+
+    final details = await service.getProduct(product.id);
+
+    expect(details, isNotNull);
+    expect(details!.product.name, 'أرز');
+    expect(details.units, hasLength(1));
+    expect(details.units.single.isBaseUnit, isTrue);
+    expect(details.units.single.conversionFactor, 1);
+  });
+
+  test('searches by product name, code and unit barcode', () async {
+    final product = _product(code: 'RICE-01', name: 'أرز بسمتي');
+    await service.createProduct(product, baseBarcode: '6291234567890');
+
+    expect(await service.searchProducts('بسمتي'), hasLength(1));
+    expect(await service.searchProducts('RICE-01'), hasLength(1));
+    expect(await service.findByBarcode('6291234567890'), isNotNull);
+  });
+
+  test('database rejects duplicate product codes', () async {
+    await service.createProduct(_product(code: 'DUP-1', name: 'صنف أول'));
+
+    await expectLater(
+      service.createProduct(_product(code: 'DUP-1', name: 'صنف ثان')),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('database rejects duplicate active barcodes', () async {
+    await service.createProduct(
+      _product(code: 'BAR-1', name: 'صنف أول'),
+      baseBarcode: '6291234567890',
+    );
+
+    await expectLater(
+      service.createProduct(
+        _product(code: 'BAR-2', name: 'صنف ثان'),
+        baseBarcode: '6291234567890',
+      ),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('prevents category hierarchy cycles', () async {
+    final root = CatalogCategory(id: 'root', name: 'مواد غذائية');
+    final child = CatalogCategory(
+      id: 'child',
+      name: 'حبوب',
+      parentId: root.id,
+    );
+    await service.saveCategory(root);
+    await service.saveCategory(child);
+
+    await expectLater(
+      service.saveCategory(
+        CatalogCategory(id: root.id, name: root.name, parentId: child.id),
+      ),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('validates unit conversion and saves alternate units', () async {
+    final product = _product(code: 'UNIT-1', name: 'مياه');
+    await service.createProduct(product);
+    final unit = CatalogUnit(
+      productId: product.id,
+      unitName: 'كرتون',
+      conversionFactor: 12,
+      barcode: '6291234567891',
+      isDefaultSale: true,
+    );
+    await service.saveUnit(unit);
+
+    final units = await service.listUnits(product.id);
+    expect(units, hasLength(2));
+    expect(units.any((item) => item.unitName == 'كرتون'), isTrue);
+
+    await expectLater(
+      service.saveUnit(
+        CatalogUnit(
+          productId: product.id,
+          unitName: 'عبوة',
+          conversionFactor: 0,
+        ),
+      ),
+      throwsA(isA<CatalogValidationException>()),
+    );
+  });
+
+  test('catalog reads are restricted to the repository branch', () async {
+    await service.createProduct(_product(code: 'LOCAL-1', name: 'محلي'));
+    await database.insert('products', {
+      'id': 'other-product',
+      'branch_id': 'branch-2',
+      'code': 'OTHER-1',
+      'name': 'فرع آخر',
+      'base_unit_name': 'حبة',
+    });
+
+    final results = await service.searchProducts('');
+
+    expect(results.map((item) => item.code), ['LOCAL-1']);
+    expect(await service.getProduct('other-product'), isNull);
+  });
+
+  testWidgets('catalog screen renders RTL catalog actions', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: CatalogScreen(service: service),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('إدارة الأصناف'), findsOneWidget);
+    expect(find.text('صنف جديد'), findsOneWidget);
+    await tester.tap(find.text('صنف جديد'));
+    await tester.pumpAndSettle();
+    expect(find.text('إضافة صنف'), findsOneWidget);
+  });
+
+  test('validates barcode length and scale PLU', () async {
+    await expectLater(
+      service.createProduct(
+        CatalogProduct(
+          branchId: 'branch-1',
+          code: 'BAD-PLU',
+          name: 'صنف موزون',
+          isScaleItem: true,
+          scalePluCode: '123',
+        ),
+      ),
+      throwsA(isA<CatalogValidationException>()),
+    );
+    await expectLater(
+      service.createProduct(
+        _product(code: 'BAD-BAR', name: 'باركود غير صحيح'),
+        baseBarcode: 'ABC123',
+      ),
+      throwsA(isA<CatalogValidationException>()),
+    );
+  });
+
+  test('updates product and allows reactivation', () async {
+    final product = _product(code: 'EDIT-1', name: 'اسم قديم');
+    await service.createProduct(product);
+    await service.updateProduct(
+      CatalogProduct(
+        id: product.id,
+        branchId: product.branchId,
+        code: product.code,
+        name: 'اسم جديد',
+        baseUnitName: product.baseUnitName,
+      ),
+    );
+    await service.setProductActive(product.id, false);
+    expect(await service.searchProducts('', activeOnly: false), hasLength(1));
+    await service.setProductActive(product.id, true);
+    expect((await service.getProduct(product.id))!.product.name, 'اسم جديد');
+  });
+
+  test('reassigns the base unit atomically and prevents archiving it', () async {
+    final product = _product(code: 'BASE-1', name: 'صنف الوحدات');
+    await service.createProduct(product);
+    final carton = CatalogUnit(
+      productId: product.id,
+      unitName: 'كرتون',
+      conversionFactor: 1,
+      isBaseUnit: true,
+    );
+    await service.saveUnit(carton);
+
+    final units = await service.listUnits(product.id);
+    expect(units.singleWhere((unit) => unit.isBaseUnit).unitName, 'كرتون');
+    expect((await service.getProduct(product.id))!.product.baseUnitName, 'كرتون');
+    await expectLater(
+      service.archiveUnit(units.singleWhere((unit) => unit.isBaseUnit).id),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('rejects duplicate category names under the same parent', () async {
+    await service.saveCategory(CatalogCategory(id: 'cat-a', name: 'مشروبات'));
+    await expectLater(
+      service.saveCategory(CatalogCategory(id: 'cat-b', name: 'مشروبات')),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('edits categories and protects categories linked to products', () async {
+    await service.saveCategory(
+      CatalogCategory(id: 'cat-edit', name: 'مشروبات'),
+    );
+    await service.saveCategory(
+      CatalogCategory(id: 'cat-edit', name: 'مشروبات باردة'),
+    );
+    final categories = await service.listCategories();
+    expect(categories.single.name, 'مشروبات باردة');
+
+    final product = CatalogProduct(
+      branchId: 'branch-1',
+      code: 'CATEGORY-1',
+      name: 'مياه',
+      categoryId: 'cat-edit',
+    );
+    await service.createProduct(product);
+    await expectLater(
+      service.archiveCategory('cat-edit'),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('edits an alternate unit and its barcode', () async {
+    final product = _product(code: 'UNIT-EDIT', name: 'منظف');
+    await service.createProduct(product);
+    await service.saveUnit(
+      CatalogUnit(
+        productId: product.id,
+        unitName: 'كرتون',
+        conversionFactor: 6,
+        barcode: '6291234567892',
+      ),
+    );
+    final carton = (await service.listUnits(product.id))
+        .singleWhere((unit) => unit.unitName == 'كرتون');
+    await service.saveUnit(
+      CatalogUnit(
+        id: carton.id,
+        productId: product.id,
+        unitName: 'صندوق',
+        conversionFactor: 12,
+        barcode: '6291234567893',
+      ),
+    );
+
+    final updated = await service.listUnits(product.id);
+    expect(updated.singleWhere((unit) => unit.id == carton.id).unitName, 'صندوق');
+    expect(
+      await service.findByBarcode('6291234567893'),
+      isNotNull,
+    );
+  });
+
+  test('product and unit data remain in SQLite after reopening', () async {
+    final directory = await Directory.systemTemp.createTemp('catalog-test-');
+    final path = '${directory.path}/catalog.db';
+    final product = _product(code: 'PERSIST-1', name: 'مخزون محلي');
+    var persistentDb = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        onCreate: (db, version) async => _createCatalogFixture(db),
+        version: 1,
+      ),
+    );
+    var persistentService = CatalogService(
+      repository: CatalogRepository(
+        database: persistentDb,
+        branchId: 'branch-1',
+      ),
+    );
+    await persistentService.createProduct(product);
+    await persistentDb.close();
+
+    persistentDb = await databaseFactoryFfi.openDatabase(path);
+    persistentService = CatalogService(
+      repository: CatalogRepository(
+        database: persistentDb,
+        branchId: 'branch-1',
+      ),
+    );
+    expect(await persistentService.getProduct(product.id), isNotNull);
+
+    await persistentDb.close();
+    await directory.delete(recursive: true);
+  });
+}
+
+CatalogProduct _product({required String code, required String name}) {
+  return CatalogProduct(
+    branchId: 'branch-1',
+    code: code,
+    name: name,
+    baseUnitName: 'حبة',
+  );
+}
+
+/// Minimal in-memory test fixture mirroring only the v8 catalog columns used
+/// by the repository. Production installs use Agent 01's canonical v8 schema.
+Future<void> _createCatalogFixture(DatabaseExecutor db) async {
+  await db.execute('''
+    CREATE TABLE product_categories (
+      id TEXT PRIMARY KEY,
+      parent_id TEXT REFERENCES product_categories(id),
+      name TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT,
+      updated_at TEXT,
+      deleted_at TEXT
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE products (
+      id TEXT PRIMARY KEY,
+      branch_id TEXT,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category_id TEXT REFERENCES product_categories(id),
+      is_scale_item INTEGER NOT NULL DEFAULT 0,
+      scale_plu_code TEXT,
+      base_unit_name TEXT NOT NULL DEFAULT 'حبة',
+      track_expiry INTEGER NOT NULL DEFAULT 0,
+      stock_base_qty REAL NOT NULL DEFAULT 0,
+      avg_cost REAL NOT NULL DEFAULT 0,
+      min_stock_qty REAL NOT NULL DEFAULT 0,
+      max_stock_qty REAL,
+      catalog_uuid TEXT,
+      catalog_version INTEGER,
+      pricing_currency_code TEXT,
+      target_margin_percent REAL,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT,
+      updated_at TEXT,
+      deleted_at TEXT
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE product_units_barcodes (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      unit_name TEXT NOT NULL,
+      conversion_factor REAL NOT NULL CHECK (conversion_factor > 0),
+      barcode TEXT,
+      retail_price REAL NOT NULL DEFAULT 0,
+      wholesale_price REAL NOT NULL DEFAULT 0,
+      purchase_price REAL NOT NULL DEFAULT 0,
+      is_base_unit INTEGER NOT NULL DEFAULT 0,
+      is_default_sale INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT,
+      updated_at TEXT,
+      deleted_at TEXT,
+      UNIQUE (product_id, unit_name)
+    )
+  ''');
+  await db.execute('''
+    CREATE UNIQUE INDEX uq_unit_barcode ON product_units_barcodes(barcode)
+    WHERE barcode IS NOT NULL AND deleted_at IS NULL
+  ''');
+  await db.execute('''
+    CREATE UNIQUE INDEX uq_one_base_unit ON product_units_barcodes(product_id)
+    WHERE is_base_unit = 1 AND deleted_at IS NULL
+  ''');
+}
