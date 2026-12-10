@@ -552,7 +552,7 @@ class InventoryRepository {
           whereArgs: [item['id']],
         );
         if (difference > 0.0000001) {
-          var batchId = _uuid.v4();
+          final batchId = _uuid.v4();
           await txn.insert('stock_batches', {
             'id': batchId,
             'product_id': productId,
