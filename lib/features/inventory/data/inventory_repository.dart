@@ -278,7 +278,9 @@ class InventoryRepository {
         batchId: batch['id']! as String,
         quantityBase: take,
         signedQuantityOverride:
-            movementType == InventoryMovementType.stocktakeAdjustment ? -take : null,
+            movementType == InventoryMovementType.stocktakeAdjustment
+                ? -take
+                : null,
         movementType: movementType,
         documentType: documentType,
         documentId: documentId,
