@@ -3,14 +3,14 @@
 **Owner:** Agent 02 — Catalog Management  
 **Feature branch:** `agent/02-catalog`  
 **Integration branch:** `integration/supermarket-erp`  
-**Status:** schema audit complete; Foundation migration contract pending  
+**Status:** schema audit complete; catalog vertical slice now implemented; Foundation monetary migration contract pending  
 **Reference:** approved Library artifact `supermarket_erp_sqlite_schema_repaired.sql`, version 1, 2,123 lines
 
 ## 1. Repository inspection
 
-The integration branch currently contains project policy and architecture documentation but no Flutter package manifest, Dart application source, checked-in SQLite schema, or migration registry at the expected paths. The README explicitly describes the repository as an initial documentation baseline.
+At the initial audit checkpoint, the integration branch contained project policy and architecture documentation but no Flutter package manifest or Dart application source. The Agent 02 branch was documentation-only at that point. This historical finding is retained to explain why the first PR commit contained only a schema proposal.
 
-Agent 02 branch is also documentation-only at this checkpoint. No application code, schema file, package manifest, or test harness was found in the inspected paths. This is a repository-state finding, not a claim that the application is complete.
+**Current repository update (2026-12-11):** the integration branch now contains a Flutter scaffold, `pubspec.yaml`, and `database/migrations/0001_initial_schema.sql`. Agent 01's branch now preserves the canonical v8 source at `database/schema/supermarket_erp_sqlite_schema_v8.sql` and documents `PRAGMA user_version=8`. Agent 02 has since added catalog models, validation, SQLite repository/service, RTL screens, and tests on its own branch. See `IMPLEMENTATION_STATUS.md` for the current implementation and verification status.
 
 ## 2. Approved existing catalog schema
 
@@ -28,7 +28,7 @@ Relevant source ranges in the approved file:
 - Lines 166–203: central catalog identity and reference units.
 - Lines 204–260: product categories, operational products, product units/barcodes and their indexes.
 
-**Do not create replacement catalog tables or a second database.** The checked-in canonical schema path and migration version must be confirmed by Agent 01, who owns schema/migration coordination.
+**Do not create replacement catalog tables or a second database.** Agent 01's current branch identifies `database/schema/supermarket_erp_sqlite_schema_v8.sql` as the canonical source and confirms schema version 8. This Foundation-owned file is not yet on the integration branch; Agent 02 will not copy or modify the shared schema file.
 
 ## 3. Catalog monetary columns requiring scaled integers
 
