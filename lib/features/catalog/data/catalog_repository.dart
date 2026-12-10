@@ -426,8 +426,5 @@ class CatalogRepository {
     }
   }
 
-  String _newId() {
-    final now = DateTime.now().microsecondsSinceEpoch;
-    return 'cat-$now-${branchId.hashCode.abs()}';
-  }
+  String _newId() => _catalogUuid.v4();
 }
