@@ -277,7 +277,8 @@ class InventoryRepository {
         warehouseId: warehouseId,
         batchId: batch['id']! as String,
         quantityBase: take,
-        signedQuantityOverride: movementType == InventoryMovementType.stocktakeAdjustment ? -take : null,
+        signedQuantityOverride:
+            movementType == InventoryMovementType.stocktakeAdjustment ? -take : null,
         movementType: movementType,
         documentType: documentType,
         documentId: documentId,
@@ -292,7 +293,9 @@ class InventoryRepository {
       remaining -= take;
     }
     if (remaining > 0.0000001) {
-      throw StateError('Insufficient available stock; negative stock is blocked.');
+      throw StateError(
+        'Insufficient available stock; negative stock is blocked.',
+      );
     }
     return allocations;
   }
@@ -338,7 +341,9 @@ class InventoryRepository {
           whereArgs: [targetBatchId, productId, warehouseId],
           limit: 1,
         );
-        if (matches.isEmpty) throw StateError('Batch does not belong to product/warehouse.');
+        if (matches.isEmpty) {
+          throw StateError('Batch does not belong to product/warehouse.');
+        }
       }
       await _postBatchMovement(
         txn,
@@ -384,7 +389,9 @@ class InventoryRepository {
                 : -quantityBase);
     final newQty = oldQty + signedQty;
     if (newQty < -0.0000001) {
-      throw StateError('Insufficient batch quantity; negative stock is blocked.');
+      throw StateError(
+        'Insufficient batch quantity; negative stock is blocked.',
+      );
     }
     await txn.update(
       'stock_batches',
@@ -482,7 +489,9 @@ class InventoryRepository {
         whereArgs: [stocktakeId],
         limit: 1,
       );
-      if (headers.isEmpty) throw StateError('Stocktake is not awaiting approval.');
+      if (headers.isEmpty) {
+        throw StateError('Stocktake is not awaiting approval.');
+      }
       final header = headers.single;
       final warehouseId = header['warehouse_id'] as String?;
       if (warehouseId == null) {
@@ -558,7 +567,9 @@ class InventoryRepository {
         where: "id = ? AND status = 'REVIEW'",
         whereArgs: [stocktakeId],
       );
-      if (changed != 1) throw StateError('Stocktake approval was already applied.');
+      if (changed != 1) {
+        throw StateError('Stocktake approval was already applied.');
+      }
     });
   }
 
@@ -594,7 +605,9 @@ class InventoryRepository {
         limit: 1,
       );
       if (source.single['branch_id'] != destination.single['branch_id']) {
-        throw StateError('Internal transfer must remain within one branch/device database.');
+        throw StateError(
+          'Internal transfer must remain within one branch/device database.',
+        );
       }
       final allocations = await _consumeFefo(
         txn,
@@ -710,12 +723,18 @@ class InventoryRepository {
         AND (p.branch_id IS NULL OR p.branch_id = w.branch_id)
       LIMIT 1
     ''', [warehouseId, productId]);
-    if (rows.isEmpty) throw StateError('Product or active warehouse is invalid.');
+    if (rows.isEmpty) {
+      throw StateError('Product or active warehouse is invalid.');
+    }
   }
 
   static void _requirePositiveQuantity(double quantity) {
     if (!quantity.isFinite || quantity <= 0) {
-      throw ArgumentError.value(quantity, 'quantityBase', 'Must be finite and positive.');
+      throw ArgumentError.value(
+        quantity,
+        'quantityBase',
+        'Must be finite and positive.',
+      );
     }
   }
 
