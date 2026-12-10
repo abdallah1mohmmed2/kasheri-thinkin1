@@ -49,8 +49,8 @@ The screen is deliberately not registered in `lib/app.dart` or global navigation
 - Branch-scoped product reads and writes. Repository construction requires a non-empty branch ID from the active branch session; product queries always filter by that branch.
 - Search by product name, product code, and active unit barcode using parameterized SQL and LIKE fallback.
 - Barcode lookup with digit/length validation.
-- Create and list categories; nested category parent validation, cycle prevention, duplicate sibling-name prevention, and guarded archive operation.
-- Create and list alternate units; positive finite conversion-factor validation; base-unit reassignment; one default-sale unit at a time; guarded base-unit archive.
+- Create, edit and archive categories; nested category parent validation, cycle prevention, duplicate sibling-name prevention, and guarded archive operation.
+- Create, edit and archive alternate units; positive finite conversion-factor validation; base-unit reassignment; one default-sale unit at a time; guarded base-unit archive.
 - Product scale flag and four-digit scale PLU validation.
 - Product expiry-tracking flag. No batch CRUD or stock/FEFO behavior is implemented here.
 - Arabic RTL responsive catalog screen, product form, category dialog, and unit/barcode dialog.
@@ -83,14 +83,16 @@ Coordination requests:
 ## 6. Tests and verification status
 
 Added repository tests for:
-- Product create/read and base-unit persistence.
+- Product create/read/update, activation/deactivation, and base-unit persistence.
 - Search by name, code and barcode.
 - Duplicate product code and duplicate active barcode rejection.
 - Category-cycle prevention.
-- Unit conversion validation and alternate-unit persistence.
+- Unit conversion validation, alternate-unit persistence, and base-unit reassignment.
 - Branch isolation.
 - File-backed SQLite persistence after closing and reopening.
 - Catalog screen rendering and opening the product form.
+- Scale PLU and barcode input validation.
+- Product reactivation, duplicate sibling categories, and base-unit archive protection.
 
 The test fixture is a minimal in-memory/file-backed catalog fixture for isolated repository tests only; it is not a replacement production schema. Production installation must use the canonical v8 schema owned by Foundation.
 
@@ -101,6 +103,6 @@ The test fixture is a minimal in-memory/file-backed catalog fixture for isolated
 1. Adopt Foundation's published SQLite runtime/active-branch contract and register the screen through the shared module/navigation owner.
 2. Implement scaled-integer price read/write after the v9 companion-column names and migration contract are approved.
 3. Add import/export when the shared file-picker/storage contract is available.
-4. Add edit/archive controls for existing categories and units in the UI.
+4. Add import/export when the shared file-picker/storage contract is available.
 5. Complete integration tests against the exact canonical v8 database, not only the isolated test fixture.
 6. Verify Android and Windows CI, format, analyze and tests; document exact outcomes.
