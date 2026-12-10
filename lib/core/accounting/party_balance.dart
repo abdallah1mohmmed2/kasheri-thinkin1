@@ -24,7 +24,7 @@ class PartyBalance {
   String label(CurrencyPrecision precision) {
     switch (status) {
       case PartyBalanceStatus.settled:
-        return 'مسدَّد (0.00)';
+        return 'مسدَّد (' + precision.format(Money.zero) + ')';
       case PartyBalanceStatus.remainingForParty:
         return 'متبقي له ' + precision.format(absoluteAmount);
       case PartyBalanceStatus.remainingFromParty:
