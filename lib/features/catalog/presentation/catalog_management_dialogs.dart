@@ -9,10 +9,10 @@ class CatalogCategoryDialog extends StatefulWidget {
   final CatalogService service;
 
   @override
-  State<_CategoryDialog> createState() => _CatalogCategoryDialogState();
+  State<CatalogCategoryDialog> createState() => _CatalogCategoryDialogState();
 }
 
-class CatalogCategoryDialogState extends State<_CategoryDialog> {
+class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
   final _name = TextEditingController();
   List<CatalogCategory> _categories = [];
   String? _parentId;
@@ -121,10 +121,10 @@ class CatalogUnitDialog extends StatefulWidget {
   final CatalogProduct product;
 
   @override
-  State<_UnitDialog> createState() => _CatalogUnitDialogState();
+  State<CatalogUnitDialog> createState() => _CatalogUnitDialogState();
 }
 
-class CatalogUnitDialogState extends State<_UnitDialog> {
+class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
   List<CatalogUnit> _units = [];
   final _name = TextEditingController();
   final _factor = TextEditingController(text: '1');
