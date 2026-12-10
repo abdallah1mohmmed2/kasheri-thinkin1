@@ -211,6 +211,7 @@ void main() {
 
     final units = await service.listUnits(product.id);
     expect(units.singleWhere((unit) => unit.isBaseUnit).unitName, 'كرتون');
+    expect((await service.getProduct(product.id))!.product.baseUnitName, 'كرتون');
     await expectLater(
       service.archiveUnit(units.singleWhere((unit) => unit.isBaseUnit).id),
       throwsA(isA<CatalogConflictException>()),
@@ -222,6 +223,60 @@ void main() {
     await expectLater(
       service.saveCategory(CatalogCategory(id: 'cat-b', name: 'مشروبات')),
       throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('edits categories and protects categories linked to products', () async {
+    await service.saveCategory(
+      CatalogCategory(id: 'cat-edit', name: 'مشروبات'),
+    );
+    await service.saveCategory(
+      CatalogCategory(id: 'cat-edit', name: 'مشروبات باردة'),
+    );
+    final categories = await service.listCategories();
+    expect(categories.single.name, 'مشروبات باردة');
+
+    final product = CatalogProduct(
+      branchId: 'branch-1',
+      code: 'CATEGORY-1',
+      name: 'مياه',
+      categoryId: 'cat-edit',
+    );
+    await service.createProduct(product);
+    await expectLater(
+      service.archiveCategory('cat-edit'),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('edits an alternate unit and its barcode', () async {
+    final product = _product(code: 'UNIT-EDIT', name: 'منظف');
+    await service.createProduct(product);
+    await service.saveUnit(
+      CatalogUnit(
+        productId: product.id,
+        unitName: 'كرتون',
+        conversionFactor: 6,
+        barcode: '6291234567892',
+      ),
+    );
+    final carton = (await service.listUnits(product.id))
+        .singleWhere((unit) => unit.unitName == 'كرتون');
+    await service.saveUnit(
+      CatalogUnit(
+        id: carton.id,
+        productId: product.id,
+        unitName: 'صندوق',
+        conversionFactor: 12,
+        barcode: '6291234567893',
+      ),
+    );
+
+    final updated = await service.listUnits(product.id);
+    expect(updated.singleWhere((unit) => unit.id == carton.id).unitName, 'صندوق');
+    expect(
+      await service.findByBarcode('6291234567893'),
+      isNotNull,
     );
   });
 
