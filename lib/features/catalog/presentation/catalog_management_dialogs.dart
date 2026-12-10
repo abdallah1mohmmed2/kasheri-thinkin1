@@ -16,6 +16,7 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
   final _name = TextEditingController();
   List<CatalogCategory> _categories = [];
   String? _parentId;
+  String? _editingId;
 
   @override
   void initState() {
@@ -34,17 +35,41 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
     if (mounted) setState(() => _categories = rows);
   }
 
+  void _editCategory(CatalogCategory category) {
+    setState(() {
+      _editingId = category.id;
+      _name.text = category.name;
+      _parentId = category.parentId;
+    });
+  }
+
+  Future<void> _archiveCategory(String id) async {
+    try {
+      await widget.service.archiveCategory(id);
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
+  }
+
   Future<void> _add() async {
     try {
       await widget.service.saveCategory(
         CatalogCategory(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          id: _editingId ?? DateTime.now().microsecondsSinceEpoch.toString(),
           name: _name.text,
           parentId: _parentId,
         ),
       );
-      _name.clear();
-      _parentId = null;
+      setState(() {
+        _name.clear();
+        _parentId = null;
+        _editingId = null;
+      });
       await _load();
     } catch (error) {
       if (mounted) {
@@ -96,6 +121,20 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
                           subtitle: Text(c.parentId == null
                               ? 'رئيسي'
                               : 'تصنيف فرعي'),
+                          trailing: Wrap(
+                            children: [
+                              IconButton(
+                                tooltip: 'تعديل التصنيف',
+                                onPressed: () => _editCategory(c),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'إيقاف التصنيف',
+                                onPressed: () => _archiveCategory(c.id),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
                         ))
                     .toList(),
               ),
@@ -108,7 +147,19 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('إغلاق'),
         ),
-        FilledButton(onPressed: _add, child: const Text('إضافة')),
+        if (_editingId != null)
+          TextButton(
+            onPressed: () => setState(() {
+              _editingId = null;
+              _name.clear();
+              _parentId = null;
+            }),
+            child: const Text('إلغاء التعديل'),
+          ),
+        FilledButton(
+          onPressed: _add,
+          child: Text(_editingId == null ? 'إضافة' : 'حفظ التعديل'),
+        ),
       ],
     );
   }
@@ -131,6 +182,7 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
   final _barcode = TextEditingController();
   bool _defaultSale = false;
   bool _baseUnit = false;
+  String? _editingUnitId;
 
   @override
   void initState() {
@@ -151,12 +203,24 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
     if (mounted) setState(() => _units = rows);
   }
 
+  void _editUnit(CatalogUnit unit) {
+    setState(() {
+      _editingUnitId = unit.id;
+      _name.text = unit.unitName;
+      _factor.text = unit.conversionFactor.toString();
+      _barcode.text = unit.barcode ?? '';
+      _baseUnit = unit.isBaseUnit;
+      _defaultSale = unit.isDefaultSale;
+    });
+  }
+
   Future<void> _add() async {
     final factor = double.tryParse(_factor.text);
     if (factor == null) return;
     try {
       await widget.service.saveUnit(
         CatalogUnit(
+          id: _editingUnitId,
           productId: widget.product.id,
           unitName: _name.text,
           conversionFactor: factor,
@@ -165,11 +229,14 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
           isDefaultSale: _defaultSale,
         ),
       );
-      _name.clear();
-      _factor.text = '1';
-      _barcode.clear();
-      _baseUnit = false;
-      _defaultSale = false;
+      setState(() {
+        _editingUnitId = null;
+        _name.clear();
+        _factor.text = '1';
+        _barcode.clear();
+        _baseUnit = false;
+        _defaultSale = false;
+      });
       await _load();
     } catch (error) {
       if (mounted) {
@@ -192,6 +259,7 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
             ..._units.map(
               (unit) => ListTile(
                 dense: true,
+                onTap: () => _editUnit(unit),
                 title: Text(unit.unitName),
                 subtitle: Text(
                   'التحويل: ${unit.conversionFactor} • '
@@ -259,7 +327,22 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('إغلاق'),
         ),
-        FilledButton(onPressed: _add, child: const Text('إضافة وحدة')),
+        if (_editingUnitId != null)
+          TextButton(
+            onPressed: () => setState(() {
+              _editingUnitId = null;
+              _name.clear();
+              _factor.text = '1';
+              _barcode.clear();
+              _baseUnit = false;
+              _defaultSale = false;
+            }),
+            child: const Text('إلغاء التعديل'),
+          ),
+        FilledButton(
+          onPressed: _add,
+          child: Text(_editingUnitId == null ? 'إضافة وحدة' : 'حفظ الوحدة'),
+        ),
       ],
     );
   }
