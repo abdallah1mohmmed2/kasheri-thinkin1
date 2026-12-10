@@ -1,52 +1,115 @@
 # Agent 03 — POS and Sales
 
-Own sales workflows, invoices, payment capture, sales returns, and optional `pos_cashier` integration.
+Own the POS workflow, sales invoices, sale payments, and sales returns. This branch must not implement Catalog, Inventory, Finance, Foundation, or shared UI-template business logic.
 
-Read the contracts and inspect current repository state first. Coordinate schema/migrations with Agent 01 and accounting posting contracts with Agent 06. Reuse `TransactionFormTemplate` and `PosShellTemplate`.
+## Accepted project constraints
 
-Requirements:
-- Offline-first SQLite operation.
-- Atomic sale posting across invoice, stock, journal, party balance, and audit trail through agreed application/domain interfaces.
-- Store monetary amounts as scaled integers (scale 10000); never use double for money.
-- Snapshot applicable item cost at sale time and enforce configured below-cost policy and credit-limit rules through shared domain services.
-- Sales returns must reverse/adjust the original posting safely and be covered by tests.
-- No transaction synchronization between devices.
-- Add tests for full/partial payment, returns, rollback, rounding, and offline use.
-- Document changes and open a PR to `integration/supermarket-erp`; do not merge.
+- Flutter/Dart; Android and Windows only; Arabic-first RTL.
+- Each device operates on its own local SQLite database and remains usable offline.
+- No transaction replication, operational sync queue/workers, cross-device merge, conflict resolver, PostgreSQL runtime, or active `local_device_transfer`.
+- Preserve supplied SQLite schema v8 as the baseline. Do not recreate it, replace it, or create a parallel schema.
+- Monetary domain calculations use exact scaled integers (scale 10000) and explicit rounding; no `double` in money calculations.
+- Reuse `PosShellTemplate` and `TransactionFormTemplate`; use the module registry for optional `pos_cashier` access.
+- A sale/return must be one SQLite transaction across all participating writes. Report success only after commit.
 
-## Initial repository baseline (2026-12-11)
+## Verified repository baseline (2026-12-11)
 
-Inspected `integration/supermarket-erp` and `agent/03-pos-sales`. At this checkpoint the repository contains the project README and documentation only; no `pubspec.yaml`, application `lib/`, `test/`, SQLite schema/migration, POS screen, or executable Flutter project was present on the integration branch. Therefore no existing POS implementation can safely be extended, and Flutter/Dart tests cannot yet be run from this baseline. Do not claim otherwise.
+The integration branch now contains an actual Flutter scaffold:
+- `pubspec.yaml` (Flutter >=3.27, Dart >=3.6; `sqflite`, `sqflite_common_ffi`, `uuid`, `intl` dependencies).
+- `lib/main.dart` and `lib/app.dart` (Arabic RTL dashboard shell; POS tile is currently a placeholder).
+- `test/widget_test.dart`.
+- `database/migrations/0001_initial_schema.sql`, whose header identifies schema version 8.
+- Architecture, shared-template, platform-bootstrap, and seven-agent integration contracts.
 
-## POS cross-agent contract proposal (for agreement)
+The schema file header describes 90 tables, 60 explicit indexes, 107 triggers, and 11 views (as documented by the bootstrap report). Its POS data model is already present; it must be reused:
+- `sales_invoices`, `sales_invoice_items`, `sales_payments`.
+- `sales_returns`, `sales_return_items`.
+- Related `products`, `product_units_barcodes`, `parties`, `shifts`, `cash_accounts`, `stock_movements`, `journal_entries`, `lah_alayh_ledger`, `audit_logs`, and `fiscal_periods`.
 
-This is a proposal, not an assertion that the other agents have implemented these APIs.
+### Schema v8 facts that affect POS implementation
 
-1. **Money:** every persisted or calculated amount is an integer in scale 10000. Conversion from user-entered decimal text must parse digits directly, apply an explicit rounding/rejection rule, and never pass through `double`.
-2. **Sale command:** carry a stable invoice id/number, timestamp, customer reference (nullable for walk-in), currency, line item/product reference, quantity in the catalog's agreed exact quantity representation, unit sale price scaled, line discount scaled, and the captured unit cost scaled. The unit cost is a sale-time snapshot and must not be recalculated from later catalog/stock changes.
-3. **Payments:** represent each tender as a method/reference plus an integer scaled amount. The sum of tenders may be less than or equal to the invoice total; the difference is the customer's outstanding balance. Overpayment/change behavior must be explicitly agreed and tested rather than silently creating a negative receivable.
-4. **Atomic posting boundary:** a single SQLite transaction must enclose the sale header/lines, stock deduction, accounting posting, party-balance update, and audit event. Agent 01 must provide/own the transaction runner and shared transaction handle. POS must not open nested independent database connections for any of these writes.
-5. **Inventory port (Agent 04):** expose a sale deduction operation that receives the shared transaction context, product/warehouse/quantity, and sale-time cost snapshot; return the authoritative cost/stock result or fail. A return operation must receive the original sale-line reference and returned quantity, with an explicit restock/disposition decision owned by Inventory.
-6. **Finance port (Agent 06):** expose sale posting and sale-return reversal operations using the same transaction context. Inputs include invoice identity, currency, total, discounts, payment tenders, customer reference, and outstanding amount. Finance owns journals, cashboxes, party ledger, credit-limit validation, and authorized override audit semantics.
-7. **Below-cost and credit rules:** POS asks the shared domain policies before commit. `block` rejects; `warn` requires an explicit cashier confirmation and records the decision; `allow` proceeds subject to authorization policy. Credit-limit excess is blocked unless Finance validates and records an authorized override. UI confirmation alone is not authorization.
-8. **Returns:** reference original sale and original sale lines; reject quantities above the unreturned quantity; calculate refund/receivable adjustment from the original line's stored prices and discounts; never use today's price. Inventory and Finance must both participate in the same transaction.
-9. **Failure semantics:** any exception from stock, finance, audit, or persistence rolls back the complete sale/return. UI reports success only after transaction commit.
-10. **UI integration:** POS screen consumes the shared `PosShellTemplate` and `TransactionFormTemplate`; product lookup/barcode parsing uses Catalog-owned APIs. POS does not edit Catalog, Inventory, Finance, Foundation, shared templates, app routing, schema, or package/build files.
+- Invoice header contains branch, invoice number, client UUID, shift/cashier/customer, price mode, currency/exchange rate, status (HELD/POSTED/VOID), date, subtotal/discount/net/paid/remaining/change totals, journal reference, notes, and soft-delete timestamp.
+- Invoice lines contain product/unit, unit name, quantity, conversion factor/base quantity, unit price, unit cost snapshot, line discount/total, weighed flag, scanned barcode, and promotion reference.
+- Payment rows support CASH/WALLET, required cash account, amount/currency/exchange rate, and wallet receipt number. Wallet receipt validation is enforced by the schema.
+- Return headers link to the original invoice and include total, refund cash account, journal reference, creator, and date. Return lines include product, unit name, quantity/base quantity, unit price/line total, and restock flag.
+- Stock movement types already include SALE and SALE_RETURN. Fiscal-period, branch-integrity, payment-currency, journal-balance, and audit-chain triggers already exist.
 
-### Decisions requested from owners
+### Schema gaps to coordinate — do not patch independently
 
-- **Agent 01:** publish the existing SQLite schema baseline, migration/transaction API, transaction-context type, and audit append interface. Confirm who owns the initial Flutter project scaffold.
-- **Agent 04:** confirm stock deduction/return port signatures, quantity representation, warehouse selection, and return restock/disposition semantics.
-- **Agent 06:** confirm sale/return posting port signatures, tender/cashbox mapping, customer balance sign convention, credit-limit query/override contract, and below-cost policy source.
-- **Agent 02:** confirm catalog lookup contract for SKU/barcode and the canonical product/unit/price/quantity representations.
-- **Agent 07:** confirm preferred POS test integration points and UI/template availability.
+1. Return lines do not carry an original `sales_invoice_items.id` reference. The current shape cannot robustly distinguish two same-product lines or calculate the exact remaining returnable quantity per original line.
+2. Return header/lines have no return reason field and no explicit per-tender refund rows. `refund_cash_account_id` alone does not model a mixed refund.
+3. The v8 SQL declares financial amounts as SQLite REAL, while the accepted application contract requires scaled integers. Agent 01 owns compatibility/migration coordination; do not change the supplied v8 baseline or silently write scaled integers into REAL-affinity columns without an agreed storage/migration design.
+4. Quantity columns also use REAL; quantity precision/representation must be agreed with Catalog and Inventory separately from money.
 
-Until these shared interfaces and the project scaffold exist, POS will continue independent domain-contract and validation work without creating competing schema, accounting, inventory, or application-bootstrap implementations.
+Any required v9+ additive migration must be designed and owned/coordinated by Agent 01, reviewed by affected domains, preserve existing data, and include upgrade/rollback tests. POS must not invent a duplicate table set or alter the baseline SQL.
 
-## Mandatory parallel-work and integration policy
+## POS-owned implementation scope
 
-Read and follow `docs/INTEGRATION_AND_MERGE_STRATEGY.md` before starting. All seven agents are expected to work concurrently; do not wait for another agent to finish unless a specific shared contract blocks only that dependent change. Stay on your assigned branch, own only your domain, and do not edit another agent's feature files. Identify your intended files before editing. Shared files, schema, migrations, app registration, routing, package/build files, and shared templates require a single agreed owner; coordinate proposals instead of concurrent edits.
+1. Fast item lookup by Catalog-owned code/barcode/search contracts; cart add/update/remove; permissions-aware price/discount changes.
+2. Exact totals for subtotal, line/document discount, supported tax (only if the schema/config supports it), paid amount, remaining balance, and change.
+3. Invoice lifecycle using existing HELD/POSTED/VOID states and approved cancellation policy; no destructive deletion of completed sales.
+4. Cash, credit, and partial payment using only supported payment methods/cash accounts. A remaining balance requires a customer; no false fully-paid state.
+5. Capture sale-time unit cost from the authoritative Inventory/Catalog contract and preserve it in the sale line.
+6. Sales returns linked to original invoice and original lines; reject returns exceeding unreturned quantity; use original sale prices/discounts rather than current prices.
+7. POS invoice history/search and print handoff through Agent 07's print/report contract.
+8. Windows keyboard shortcuts where appropriate, without breaking Android touch/scanner workflows.
+9. Clear Repository/Service boundaries and tests for domain rules, transaction rollback, duplicate submission, and offline persistence.
 
-Build against the published contracts and use narrow local test adapters only when a dependency is not ready. Submit small, reviewable PRs to `integration/supermarket-erp` as soon as coherent work is ready. Never merge your own PR or write to `main`. Resolve conflicts by understanding both changes, not by blindly choosing one side. Continue independent work while a shared interface is being resolved. Report status, files changed, exact tests/results, proposed contract changes, and blockers at each checkpoint.
+## Atomicity and domain ownership
 
-Do not interpret the suggested merge sequence as a serial development schedule. Development is parallel; integration/merge is continuous and dependency-aware. The project owner retains final merge approval.
+- Agent 01 owns SQLite connection lifecycle, transaction runner/context, schema/migration registry, and audit infrastructure. POS must use the same transaction executor for all writes; never open nested independent connections during a sale.
+- Agent 02 owns product, unit, barcode, and price lookup.
+- Agent 04 owns stock availability, stock movement, sale deduction, return restock/disposition, and authoritative cost/quantity semantics.
+- Agent 06 owns journal posting/reversal, cash-account semantics, party ledger/balance, credit-limit validation/authorized override, and below-cost policy configuration/authorization.
+- Agent 07 owns shared templates, printing/report integration, and cross-module QA coordination.
+- POS orchestrates these contracts in one transaction; it must not reimplement stock or accounting calculations.
+
+A failure in any participant (invoice, line, payment, stock, finance, audit) must abort the complete sale. Return processing follows the same atomicity rule across return header/lines, inventory disposition, refund/receivable adjustment, and audit.
+
+## Money and payment rules
+
+- Domain money values are integer units of 1/10000 currency unit.
+- Parse decimal user input from text/digits directly. Never convert through `double`.
+- Multiplication/division must use overflow-safe integer intermediates and a documented rounding rule.
+- Reject negative amounts, discounts above eligible subtotal, and unsupported currency/tender combinations.
+- Tender total cannot silently exceed invoice total. Any cash change must be explicit and stored in the agreed invoice field; do not create a negative receivable.
+- Credit/partial sale requires a customer. Credit-limit excess is blocked unless Agent 06 validates an authorized override and records its audit evidence.
+- Below-cost policy follows the shared `block` / `warn` / `allow` policy. UI confirmation alone is not authorization; POS records the policy result and required approval.
+
+## Intended POS-owned files (subject to actual branch integration)
+
+- `lib/features/pos/domain/`: pure sale money, line, payment, totals, and returnability rules.
+- `lib/features/pos/data/`: POS repository implementation only after Agent 01 transaction API is published.
+- `lib/features/pos/application/`: sale/return orchestration using the shared transaction context and ports.
+- `lib/features/pos/presentation/`: POS screen using shared templates after their API is available.
+- `test/features/pos/`: domain, repository, rollback, duplicate-submit, and integration tests.
+
+Do not modify `pubspec.yaml`, shared app routing/bootstrap, schema/migration files, shared templates, or another agent's directories without an explicit owner agreement.
+
+## Cross-agent decisions requested
+
+- **Agent 01:** transaction executor/context signature, audit append contract, current DB initialization/migration API, and scaled-money storage compatibility strategy for v8 REAL-affinity columns.
+- **Agent 02:** product lookup by code/barcode; canonical unit, conversion factor, exact quantity, retail/wholesale price representation.
+- **Agent 04:** stock deduction and return-disposition APIs accepting the shared transaction context; warehouse selection; cost snapshot and negative-stock behavior.
+- **Agent 06:** sale/return posting APIs accepting the shared transaction context; cash account/tender mapping; party balance update; credit-limit and authorized override API; below-cost policy source.
+- **Agent 07:** `PosShellTemplate` / `TransactionFormTemplate` API, invoice print data contract, and test integration entry points.
+
+Continue independent POS domain work while these shared interfaces are being agreed. Use narrow test fakes only; do not ship competing production logic.
+
+## Tests and evidence required
+
+- Cash sale; credit sale; partial payment; mixed supported tenders.
+- Multiple lines, quantity edits, discounts, rounding boundaries, and sale-time cost snapshot.
+- Below-cost block/warn/allow and authorized credit-limit override.
+- Failure injection at each transaction participant proving full rollback.
+- Return within limit, partial repeated returns, over-return rejection, original price preservation, and stock disposition.
+- Duplicate submit/idempotency, offline save, and persistence after app restart.
+- Formatting, static analysis, Flutter unit/widget tests, Android and Windows checks where available.
+
+Report only commands actually run and observed outcomes. The current GitHub connector can commit files but does not provide a local Flutter runtime, so remote CI evidence must not be represented as a local test run.
+
+## Branch and integration status
+
+The assigned branch `agent/03-pos-sales` currently contains only README and documentation; it is 26 commits behind and has diverged from `integration/supermarket-erp`. PR #1 is still open and contains documentation-only changes. Do not force-push or reset this branch to the integration head. The project owner/integration manager must perform or authorize a normal merge/rebase of the integration branch into this feature branch before implementation can be built and tested against the current Flutter scaffold. Meanwhile, POS domain files may be added only if their integration path and CI context are clear.
+
+All work remains on `agent/03-pos-sales`; PR target is `integration/supermarket-erp`. Do not merge PRs, modify `main`, or overwrite another agent's work.
