@@ -78,7 +78,9 @@ A failure in any participant (invoice, line, payment, stock, finance, audit) mus
 
 ## Intended POS-owned files (subject to actual branch integration)
 
-- `lib/features/pos/domain/`: pure sale money, line, payment, totals, and returnability rules.
+- `lib/features/pos/domain/sale_amounts.dart`: exact money, line and invoice totals.
+- `lib/features/pos/domain/sale_payment.dart`: validated CASH/WALLET payment drafts matching schema v8 tender constraints; persistence mapping remains deferred until Agent 01/06 agree on monetary storage and currency conversion.
+- `test/features/pos/sale_payment_test.dart`: cash/wallet validation, account, amount, exchange-rate, currency-code, and wallet receipt checks.
 - `lib/features/pos/data/`: POS repository implementation only after Agent 01 transaction API is published.
 - `lib/features/pos/application/`: sale/return orchestration using the shared transaction context and ports.
 - `lib/features/pos/presentation/`: POS screen using shared templates after their API is available.
