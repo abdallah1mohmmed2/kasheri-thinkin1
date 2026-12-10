@@ -10,6 +10,7 @@ class TreasuryValidator {
     if (draft.amount.scaled <= 0) {
       throw ArgumentError('Voucher amount must be positive.');
     }
+
     final cash = draft.cashAccount;
     if (cash != null) {
       _requireAvailable(cash);
@@ -24,6 +25,7 @@ class TreasuryValidator {
     final destination = draft.toAccount;
     _requireAvailable(source);
     _requireAvailable(destination);
+
     if (source.id == destination.id) {
       throw ArgumentError('Source and destination accounts must differ.');
     }
