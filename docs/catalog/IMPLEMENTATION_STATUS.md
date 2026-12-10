@@ -43,6 +43,8 @@ Relevant v8 constraints observed:
 
 The screen is deliberately not registered in `lib/app.dart` or global navigation because those are shared integration surfaces. Foundation/integration owner can register `CatalogScreen` once the active database and module registry are ready.
 
+Other modules should depend on the read-only `CatalogReader` interface for `searchProducts`, `getProduct`, `findByBarcode`, and `listUnits`; they should not query catalog tables directly. `CatalogService` implements this interface and applies validation to catalog writes.
+
 ## 3. Implemented behavior
 
 - Create and edit products; activate/deactivate products.
