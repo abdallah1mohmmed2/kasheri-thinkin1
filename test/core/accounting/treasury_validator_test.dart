@@ -14,7 +14,7 @@ void main() {
   test('accepts a valid receipt voucher', () {
     expect(
       () => validator.validateVoucher(
-        const VoucherDraft(
+        VoucherDraft(
           type: VoucherType.receipt,
           partyId: 'party-1',
           amount: Money.parse('10'),
