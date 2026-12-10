@@ -18,7 +18,9 @@ class AccountPolicy {
 
   void requirePostable(PostingAccountSnapshot account) {
     if (!account.canReceivePosting) {
-      throw StateError('The selected account is unavailable for new entries.');
+      throw StateError(
+        'The selected account is unavailable for new entries.',
+      );
     }
   }
 }
