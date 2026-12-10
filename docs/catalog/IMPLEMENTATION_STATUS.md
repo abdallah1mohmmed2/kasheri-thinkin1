@@ -95,6 +95,8 @@ Added repository tests for:
 - Catalog screen rendering and opening the product form.
 - Scale PLU and barcode input validation.
 - Product reactivation, duplicate sibling categories, and base-unit archive protection.
+- Category edit and archive protection while linked to a product.
+- Alternate-unit edit and barcode update.
 
 The test fixture is a minimal in-memory/file-backed catalog fixture for isolated repository tests only; it is not a replacement production schema. Production installation must use the canonical v8 schema owned by Foundation.
 
