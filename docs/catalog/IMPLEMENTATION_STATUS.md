@@ -48,7 +48,7 @@ Other modules should depend on the read-only `CatalogReader` interface for `sear
 ## 3. Implemented behavior
 
 - Create and edit products; activate/deactivate products.
-- Branch-scoped product reads and writes. Repository construction requires a non-empty branch ID from the active branch session; product queries always filter by that branch.
+- Branch-filtered product reads and writes. Repository construction requires a non-empty branch ID and product queries always filter by that value. **The repository does not itself authenticate the active session or verify branch membership**; Foundation must construct it only from the validated active-branch session provider before production integration.
 - Search by product name, product code, and active unit barcode using parameterized SQL and LIKE fallback.
 - Barcode lookup with digit/length validation.
 - Create, edit and archive categories; nested category parent validation, cycle prevention, duplicate sibling-name prevention, and guarded archive operation.
