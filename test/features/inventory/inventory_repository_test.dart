@@ -18,7 +18,9 @@ void main() {
     await db.execute('''
       CREATE TABLE products (
         id TEXT PRIMARY KEY,
-        branch_id TEXT REFERENCES branches(id)
+        branch_id TEXT REFERENCES branches(id),
+        code TEXT NOT NULL,
+        name TEXT NOT NULL
       )
     ''');
     await db.execute('''
@@ -87,7 +89,7 @@ void main() {
       )
     ''');
     await db.insert('branches', {'id': 'branch-1'});
-    await db.insert('products', {'id': 'product-1', 'branch_id': 'branch-1'});
+    await db.insert('products', {'id': 'product-1', 'branch_id': 'branch-1', 'code': 'P-1', 'name': 'Test Product'});
     await db.insert('warehouses', {
       'id': 'warehouse-a',
       'branch_id': 'branch-1',
