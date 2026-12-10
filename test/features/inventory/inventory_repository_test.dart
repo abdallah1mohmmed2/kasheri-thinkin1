@@ -282,5 +282,29 @@ void main() {
       );
       expect(await db.query('stock_movements'), hasLength(2));
     },
+
+  
+  test(
+    'stocktake rejects a warehouse belonging to another branch',
+    () async {
+      await db.insert('branches', {'id': 'branch-2'});
+      await db.insert('warehouses', {
+        'id': 'warehouse-other-branch',
+        'branch_id': 'branch-2',
+        'code': 'C',
+        'name': 'Other Branch',
+      });
+
+      await expectLater(
+        inventory.createStocktake(
+          branchId: 'branch-1',
+          warehouseId: 'warehouse-other-branch',
+          stocktakeNo: 'ST-CROSS-BRANCH',
+          isBlind: true,
+        ),
+        throwsStateError,
+      );
+      expect(await db.query('stocktakes'), isEmpty);
+    },
   );
 }
