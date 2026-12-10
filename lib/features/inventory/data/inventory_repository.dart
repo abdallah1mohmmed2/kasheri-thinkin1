@@ -544,6 +544,7 @@ class InventoryRepository {
             documentType: 'STOCKTAKE',
             documentId: stocktakeId,
             createdBy: approvedBy,
+            allowExpired: true,
           );
         }
       }
@@ -605,6 +606,7 @@ class InventoryRepository {
         documentType: 'WAREHOUSE_TRANSFER',
         documentId: transferId,
         createdBy: createdBy,
+        allowExpired: true,
       );
       for (final allocation in allocations) {
         final batch = await txn.query(
@@ -638,6 +640,61 @@ class InventoryRepository {
       }
     });
     return transferId;
+  }
+
+
+  Future<List<Map<String, Object?>>> getMovementHistory({
+    String? productId,
+    String? warehouseId,
+    int limit = 100,
+  }) async {
+    if (limit < 1 || limit > 1000) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 1000.');
+    }
+    final clauses = <String>[];
+    final args = <Object?>[];
+    if (productId != null) {
+      clauses.add('sm.product_id = ?');
+      args.add(productId);
+    }
+    if (warehouseId != null) {
+      clauses.add('sm.warehouse_id = ?');
+      args.add(warehouseId);
+    }
+    final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    return database.rawQuery('''
+      SELECT sm.*, p.name AS product_name, w.name AS warehouse_name,
+             sb.batch_no, sb.expiry_date
+      FROM stock_movements sm
+      JOIN products p ON p.id = sm.product_id
+      LEFT JOIN warehouses w ON w.id = sm.warehouse_id
+      LEFT JOIN stock_batches sb ON sb.id = sm.batch_id
+      $where
+      ORDER BY sm.created_at DESC, sm.id DESC
+      LIMIT ?
+    ''', [...args, limit]);
+  }
+
+  Future<List<Map<String, Object?>>> getExpiringBatches({
+    required String warehouseId,
+    required DateTime throughDate,
+    DateTime? fromDate,
+  }) {
+    final from = _dateOnly(fromDate ?? DateTime.now().toUtc());
+    final through = _dateOnly(throughDate);
+    if (through.compareTo(from) < 0) {
+      throw ArgumentError('throughDate must not precede fromDate.');
+    }
+    return database.rawQuery('''
+      SELECT sb.*, p.name AS product_name
+      FROM stock_batches sb
+      JOIN products p ON p.id = sb.product_id
+      WHERE sb.warehouse_id = ?
+        AND sb.qty_base > 0
+        AND sb.expiry_date IS NOT NULL
+        AND sb.expiry_date BETWEEN ? AND ?
+      ORDER BY sb.expiry_date, p.name COLLATE NOCASE, sb.id
+    ''', [warehouseId, from, through]);
   }
 
   Future<void> _validateProductWarehouse(
