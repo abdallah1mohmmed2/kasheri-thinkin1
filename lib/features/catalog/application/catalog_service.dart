@@ -2,7 +2,23 @@ import '../data/catalog_repository.dart';
 import '../domain/catalog_models.dart';
 import '../domain/catalog_validation.dart';
 
-class CatalogService {
+abstract interface class CatalogReader {
+  Future<List<CatalogProduct>> searchProducts(
+    String query, {
+    String? categoryId,
+    bool activeOnly = true,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  Future<CatalogProductDetails?> getProduct(String id);
+
+  Future<CatalogProductDetails?> findByBarcode(String rawBarcode);
+
+  Future<List<CatalogUnit>> listUnits(String productId);
+}
+
+class CatalogService implements CatalogReader {
   CatalogService({
     required CatalogRepository repository,
     CatalogValidator validator = const CatalogValidator(),
