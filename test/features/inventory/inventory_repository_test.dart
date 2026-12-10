@@ -89,7 +89,12 @@ void main() {
       )
     ''');
     await db.insert('branches', {'id': 'branch-1'});
-    await db.insert('products', {'id': 'product-1', 'branch_id': 'branch-1', 'code': 'P-1', 'name': 'Test Product'});
+    await db.insert('products', {
+      'id': 'product-1',
+      'branch_id': 'branch-1',
+      'code': 'P-1',
+      'name': 'Test Product',
+    });
     await db.insert('warehouses', {
       'id': 'warehouse-a',
       'branch_id': 'branch-1',
@@ -107,7 +112,9 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('receipts and FEFO consumption update batch balances and ledger', () async {
+  test(
+    'receipts and FEFO consumption update batch balances and ledger',
+    () async {
     await inventory.receiveStock(
       productId: 'product-1',
       warehouseId: 'warehouse-a',
@@ -138,9 +145,12 @@ void main() {
     );
     expect(balances.single.quantityBase, 5);
     expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(3));
-  });
+    },
+  );
 
-  test('insufficient stock rejects and rolls back all partial FEFO picks', () async {
+  test(
+    'insufficient stock rejects and rolls back all partial FEFO picks',
+    () async {
     await inventory.receiveStock(
       productId: 'product-1',
       warehouseId: 'warehouse-a',
@@ -165,7 +175,8 @@ void main() {
     );
     expect(balances.single.quantityBase, 2);
     expect(await db.rawQuery('SELECT * FROM stock_movements'), hasLength(1));
-  });
+    },
+  );
 
   test('warehouse transfer posts paired movements atomically', () async {
     await inventory.receiveStock(
@@ -184,7 +195,9 @@ void main() {
     );
 
     final balances = await inventory.getBalances(productId: 'product-1');
-    final byWarehouse = {for (final b in balances) b.warehouseId: b.quantityBase};
+    final byWarehouse = {
+      for (final b in balances) b.warehouseId: b.quantityBase,
+    };
     expect(byWarehouse['warehouse-a'], 2);
     expect(byWarehouse['warehouse-b'], 4);
     final transferRows = await db.query(
@@ -194,9 +207,12 @@ void main() {
     expect(transferRows, hasLength(2));
     expect(transferRows.map((r) => r['movement_type']).toSet(),
         {'TRANSFER_OUT', 'TRANSFER_IN'});
-  });
+    },
+  );
 
-  test('failed transfer-in rolls back transfer-out and destination batch', () async {
+  test(
+    'failed transfer-in rolls back transfer-out and destination batch',
+    () async {
     await inventory.receiveStock(
       productId: 'product-1',
       warehouseId: 'warehouse-a',
@@ -224,9 +240,12 @@ void main() {
     expect(balances.single.quantityBase, 5);
     expect(await db.query('stock_batches'), hasLength(1));
     expect(await db.query('stock_movements'), hasLength(1));
-  });
+    },
+  );
 
-  test('stocktake approval applies variance once and rejects duplicate approval', () async {
+  test(
+    'stocktake approval applies variance once and rejects duplicate approval',
+    () async {
     await inventory.receiveStock(
       productId: 'product-1',
       warehouseId: 'warehouse-a',
