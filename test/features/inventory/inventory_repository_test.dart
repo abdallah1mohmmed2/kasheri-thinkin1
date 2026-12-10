@@ -205,10 +205,11 @@ void main() {
       where: "doc_type = 'WAREHOUSE_TRANSFER'",
     );
     expect(transferRows, hasLength(2));
-    expect(transferRows.map((r) => r['movement_type']).toSet(),
-        {'TRANSFER_OUT', 'TRANSFER_IN'});
-    },
-  );
+    expect(
+      transferRows.map((r) => r['movement_type']).toSet(),
+      {'TRANSFER_OUT', 'TRANSFER_IN'},
+    );
+  });
 
   test(
     'failed transfer-in rolls back transfer-out and destination batch',
