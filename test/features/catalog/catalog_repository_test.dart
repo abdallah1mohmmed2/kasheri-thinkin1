@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -137,21 +139,36 @@ void main() {
   });
 
   test('product and unit data remain in SQLite after reopening', () async {
+    final directory = await Directory.systemTemp.createTemp('catalog-test-');
+    final path = '${directory.path}/catalog.db';
     final product = _product(code: 'PERSIST-1', name: 'مخزون محلي');
-    await service.createProduct(product);
-    await database.close();
-
-    database = await databaseFactoryFfi.openDatabase(
-      inMemoryDatabasePath,
-      options: OpenDatabaseOptions(onCreate: (db, version) async {
-        await _createCatalogFixture(db);
-      }, version: 1),
+    var persistentDb = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        onCreate: (db, version) async => _createCatalogFixture(db),
+        version: 1,
+      ),
     );
-    service = CatalogService(
-      repository: CatalogRepository(database: database, branchId: 'branch-1'),
+    var persistentService = CatalogService(
+      repository: CatalogRepository(
+        database: persistentDb,
+        branchId: 'branch-1',
+      ),
     );
+    await persistentService.createProduct(product);
+    await persistentDb.close();
 
-    expect(await service.getProduct(product.id), isNull);
+    persistentDb = await databaseFactoryFfi.openDatabase(path);
+    persistentService = CatalogService(
+      repository: CatalogRepository(
+        database: persistentDb,
+        branchId: 'branch-1',
+      ),
+    );
+    expect(await persistentService.getProduct(product.id), isNotNull);
+
+    await persistentDb.close();
+    await directory.delete(recursive: true);
   });
 }
 
