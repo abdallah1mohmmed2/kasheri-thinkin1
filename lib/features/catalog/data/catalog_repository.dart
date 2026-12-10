@@ -44,7 +44,7 @@ class CatalogRepository {
     }
   }
 
-  final DatabaseExecutor _database;
+  final Database _database;
   final String branchId;
 
   Future<List<CatalogCategory>> listCategories() async {
