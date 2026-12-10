@@ -422,16 +422,35 @@ class InventoryRepository {
     String? createdBy,
     String? notes,
   }) async {
+    final normalizedStocktakeNo = stocktakeNo.trim();
+    if (normalizedStocktakeNo.isEmpty) {
+      throw ArgumentError('Stocktake number is required.');
+    }
     final id = _uuid.v4();
-    await database.insert('stocktakes', {
-      'id': id,
-      'branch_id': branchId,
-      'warehouse_id': warehouseId,
-      'stocktake_no': stocktakeNo,
-      'status': 'COUNTING',
-      'is_blind': isBlind ? 1 : 0,
-      'started_by': createdBy,
-      'notes': notes,
+    await database.transaction((txn) async {
+      final warehouses = await txn.query(
+        'warehouses',
+        columns: ['branch_id'],
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [warehouseId],
+        limit: 1,
+      );
+      if (warehouses.isEmpty ||
+          warehouses.single['branch_id'] != branchId) {
+        throw StateError(
+          'Stocktake warehouse must belong to the selected branch.',
+        );
+      }
+      await txn.insert('stocktakes', {
+        'id': id,
+        'branch_id': branchId,
+        'warehouse_id': warehouseId,
+        'stocktake_no': normalizedStocktakeNo,
+        'status': 'COUNTING',
+        'is_blind': isBlind ? 1 : 0,
+        'started_by': createdBy,
+        'notes': notes,
+      });
     });
     return id;
   }
@@ -448,7 +467,7 @@ class InventoryRepository {
     await database.transaction((txn) async {
       final headers = await txn.query(
         'stocktakes',
-        columns: ['status'],
+        columns: ['status', 'warehouse_id', 'branch_id'],
         where: 'id = ?',
         whereArgs: [stocktakeId],
         limit: 1,
@@ -456,6 +475,11 @@ class InventoryRepository {
       if (headers.isEmpty || headers.single['status'] != 'COUNTING') {
         throw StateError('Stocktake is not open for counting.');
       }
+      final warehouseId = headers.single['warehouse_id'] as String?;
+      if (warehouseId == null) {
+        throw StateError('A warehouse is required to record stocktake counts.');
+      }
+      await _validateProductWarehouse(txn, productId, warehouseId);
       await txn.insert(
         'stocktake_items',
         {
@@ -504,8 +528,12 @@ class InventoryRepository {
         where: 'stocktake_id = ?',
         whereArgs: [stocktakeId],
       );
+      if (items.isEmpty) {
+        throw StateError('A stocktake must contain at least one counted item.');
+      }
       for (final item in items) {
         final productId = item['product_id']! as String;
+        await _validateProductWarehouse(txn, productId, warehouseId);
         final counted = (item['counted_base_qty'] as num).toDouble();
         final balanceRows = await txn.rawQuery(
           'SELECT COALESCE(SUM(qty_base), 0) AS qty FROM stock_batches '
