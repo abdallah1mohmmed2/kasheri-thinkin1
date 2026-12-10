@@ -193,7 +193,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             subtitle: Text(
                               'الكود: ${product.code} • الوحدة: '
                               '${product.baseUnitName}'
-                              '${category == null ? '' : ' • ${category.name}'}',
+                              '${category == null ? '' : ' • ${category.name}'}'
+                              '${product.isActive ? ' • نشط' : ' • متوقف'}',
                             ),
                             isThreeLine: false,
                             trailing: Wrap(
