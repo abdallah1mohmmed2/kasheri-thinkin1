@@ -1,0 +1,54 @@
+# Finance and Treasury — Implementation Notes
+
+## Current baseline
+
+- Runtime target: Flutter/Dart with device-local SQLite on Android and Windows.
+- Existing schema baseline: database/migrations/0001_initial_schema.sql, ending with PRAGMA user_version = 8.
+- Existing finance objects include chart_of_accounts, cash_accounts, journal_entries, journal_lines, vouchers, lah_alayh_ledger, cash_transfers, currencies, and currency_exchange_rates.
+- lah_alayh_ledger is documented in SQL as the sole source for party balances. The separate account_balances table named in a later requirement is not present in the inspected v8 migration.
+- The v8 migration stores financial amounts in SQLite REAL columns, including journal line amounts, cash account balance, party credit limit, vouchers, ledger amounts, and cash transfers. This does not provide exact scale-10000 integer persistence.
+
+## Exact money contract
+
+- Domain money is a signed 64-bit integer with scale 10000.
+- Parsing accepts decimal text only; financial calculations do not pass through double.
+- Excess fractional precision is rounded half away from zero at the parse boundary.
+- Currency display precision must be supplied explicitly from an approved currency configuration. Schema v8's currencies table does not define minor-unit precision.
+- Intermediate arithmetic uses BigInt and rejects signed 64-bit overflow.
+- Display rounding is half away from zero; stored values retain all four scaled decimal places.
+
+## Journal lifecycle
+
+1. Build an immutable draft with at least two lines.
+2. Validate every line has an account identifier and a positive amount.
+3. Sum both internal sides using exact scaled integers.
+4. Reject the draft unless the two totals are exactly equal.
+5. Persist draft, lines, posting state, balances, source-document link, and audit event in one SQLite transaction once the storage contract is available.
+6. Posted entries remain immutable. Corrections must use a new, traceable reversal/correction entry.
+
+The current slice implements steps 1–4 as a pure domain validator. Database posting is intentionally not wired to v8 REAL columns because converting scaled integers into those columns would not guarantee exactness.
+
+## Party balance presentation
+
+The accepted shared contract states positive = له, negative = عليه, zero = settled. The projection from the existing ledger is lah - alayh. User-facing labels are متبقي له, متبقي عليه, and مسدَّد (0.00) only.
+
+Credit exposure is the positive amount owed by the party (the magnitude of a negative signed balance). An override is only accepted when the caller has already established authorization; the authorization audit record must be written by the eventual posting transaction.
+
+## Required coordination with Agent 01
+
+- Provide a versioned, non-destructive exact-integer storage strategy for money fields currently declared REAL.
+- Define backfill, verification, and rollback behavior before new integer fields become authoritative.
+- Confirm the authoritative balance representation. The v8 migration has no account_balances table and derives party balances from lah_alayh_ledger.
+- Preserve v8 tables, triggers, views, seed data, and existing installations; do not replace the schema.
+
+No schema file or shared database bootstrap file is modified by Agent 06.
+
+## Current test coverage added
+
+- Exact decimal parsing and rounding.
+- Formatting at explicitly supplied currency precision.
+- Signed 64-bit overflow rejection.
+- Balanced multi-line journal validation and unbalanced/invalid journal rejection.
+- Party-balance projection and credit-limit boundary behavior.
+
+Tests are authored but must be run in Flutter CI; no local test result is claimed.
