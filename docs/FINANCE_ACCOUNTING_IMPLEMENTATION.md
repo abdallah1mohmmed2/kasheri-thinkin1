@@ -50,5 +50,6 @@ No schema file or shared database bootstrap file is modified by Agent 06.
 - Signed 64-bit overflow rejection.
 - Balanced multi-line journal validation and unbalanced/invalid journal rejection.
 - Party-balance projection and credit-limit boundary behavior.
+- Posting-account eligibility, voucher validation, and same-currency cash-transfer validation.
 
 Tests are authored but must be run in Flutter CI; no local test result is claimed.
