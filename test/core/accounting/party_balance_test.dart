@@ -20,6 +20,26 @@ void main() {
     );
   });
 
+  test('formats settled label using the configured currency precision', () {
+    const zeroDecimalPrecision = CurrencyPrecision(
+      code: 'JPY',
+      fractionDigits: 0,
+    );
+    const threeDecimalPrecision = CurrencyPrecision(
+      code: 'KWD',
+      fractionDigits: 3,
+    );
+
+    expect(
+      PartyBalance(Money.zero).label(zeroDecimalPrecision),
+      'مسدَّد (0)',
+    );
+    expect(
+      PartyBalance(Money.zero).label(threeDecimalPrecision),
+      'مسدَّد (0.000)',
+    );
+  });
+
   test('projects the signed balance from ledger totals', () {
     final balance = PartyBalance.fromLedger(
       lah: Money.parse('20'),
