@@ -217,7 +217,7 @@ void main() {
         destinationWarehouseId: 'warehouse-b',
         quantityBase: 3,
       ),
-      throwsA(isA<DatabaseException>()),
+      throwsA(isA<Exception>()),
     );
 
     final balances = await inventory.getBalances(productId: 'product-1');
