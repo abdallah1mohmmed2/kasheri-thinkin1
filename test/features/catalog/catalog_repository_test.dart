@@ -158,6 +158,73 @@ void main() {
     expect(find.text('إضافة صنف'), findsOneWidget);
   });
 
+  test('validates barcode length and scale PLU', () async {
+    await expectLater(
+      service.createProduct(
+        CatalogProduct(
+          branchId: 'branch-1',
+          code: 'BAD-PLU',
+          name: 'صنف موزون',
+          isScaleItem: true,
+          scalePluCode: '123',
+        ),
+      ),
+      throwsA(isA<CatalogValidationException>()),
+    );
+    await expectLater(
+      service.createProduct(
+        _product(code: 'BAD-BAR', name: 'باركود غير صحيح'),
+        baseBarcode: 'ABC123',
+      ),
+      throwsA(isA<CatalogValidationException>()),
+    );
+  });
+
+  test('updates product and allows reactivation', () async {
+    final product = _product(code: 'EDIT-1', name: 'اسم قديم');
+    await service.createProduct(product);
+    await service.updateProduct(
+      CatalogProduct(
+        id: product.id,
+        branchId: product.branchId,
+        code: product.code,
+        name: 'اسم جديد',
+        baseUnitName: product.baseUnitName,
+      ),
+    );
+    await service.setProductActive(product.id, false);
+    expect(await service.searchProducts('', activeOnly: false), hasLength(1));
+    await service.setProductActive(product.id, true);
+    expect((await service.getProduct(product.id))!.product.name, 'اسم جديد');
+  });
+
+  test('reassigns the base unit atomically and prevents archiving it', () async {
+    final product = _product(code: 'BASE-1', name: 'صنف الوحدات');
+    await service.createProduct(product);
+    final carton = CatalogUnit(
+      productId: product.id,
+      unitName: 'كرتون',
+      conversionFactor: 1,
+      isBaseUnit: true,
+    );
+    await service.saveUnit(carton);
+
+    final units = await service.listUnits(product.id);
+    expect(units.singleWhere((unit) => unit.isBaseUnit).unitName, 'كرتون');
+    await expectLater(
+      service.archiveUnit(units.singleWhere((unit) => unit.isBaseUnit).id),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
+  test('rejects duplicate category names under the same parent', () async {
+    await service.saveCategory(CatalogCategory(id: 'cat-a', name: 'مشروبات'));
+    await expectLater(
+      service.saveCategory(CatalogCategory(id: 'cat-b', name: 'مشروبات')),
+      throwsA(isA<CatalogConflictException>()),
+    );
+  });
+
   test('product and unit data remain in SQLite after reopening', () async {
     final directory = await Directory.systemTemp.createTemp('catalog-test-');
     final path = '${directory.path}/catalog.db';
