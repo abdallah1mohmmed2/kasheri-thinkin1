@@ -33,7 +33,7 @@ Owned file: `lib/features/inventory/data/inventory_repository.dart`
 - Atomic receipt into an existing or new batch with a corresponding stock movement.
 - Atomic outbound FEFO allocation, warehouse-scoped and deterministic (expiry, receipt time, batch ID); expired batches are excluded by default for sale-like consumption.
 - Negative stock rejection; if any batch movement or ledger insert fails, the SQLite transaction rolls back.
-- Stocktake create/count/review/approve; approval snapshots system quantity, records variance, and posts adjustment movements in the same transaction. Re-approval is rejected by status guard.
+- Stocktake create/count/review/approve; creation verifies the warehouse belongs to the selected branch, count/approval validate product-to-warehouse scope, empty stocktakes cannot be approved, and approval snapshots system quantity, records variance, and posts adjustment movements in the same transaction. Re-approval is rejected by status guard.
 - Same-branch internal warehouse transfer, represented by paired TRANSFER_OUT/TRANSFER_IN movements under one `doc_id`, with destination batch metadata preserved. Expired batches are included in physical stocktake/transfer handling so stock is not silently stranded.
 - Movement history query and expiry-window query.
 
@@ -46,6 +46,7 @@ Owned test file: `test/features/inventory/inventory_repository_test.dart`
 - Paired warehouse transfer.
 - Forced failure on TRANSFER_IN to verify the source decrement, destination batch, and transfer ledger all roll back.
 - Stocktake variance approval and duplicate-approval rejection.
+- Cross-branch stocktake warehouse rejection.
 
 Tests use a small SQLite fixture matching the schema v8 columns used by the repository. They do not yet execute the full 150 KB schema migration.
 
@@ -62,7 +63,7 @@ Tests use a small SQLite fixture matching the schema v8 columns used by the repo
 
 ## Tests and build evidence
 
-A push triggered the repository Flutter CI workflow on branch `agent/04-inventory`; the latest observed run was queued at the time of this update. No passing test/build result is claimed until GitHub reports a completed successful run. No local Dart/Flutter SDK is available in this execution environment.
+A push triggered the repository Flutter CI workflow on branch `agent/04-inventory`. An earlier run failed at `dart format --output=none --set-exit-if-changed .` because the two new Dart files needed formatting; both files were corrected. Subsequent runs remained queued during this update, so no passing test/build result is claimed until GitHub reports a completed successful run. No local Dart/Flutter SDK is available in this execution environment.
 
 ## Shared decisions requested
 
