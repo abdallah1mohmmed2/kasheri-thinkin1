@@ -5,7 +5,7 @@
 - Canonical source preserved in this repository: `database/schema/supermarket_erp_sqlite_schema_v8.sql`.
 - Source supplied by the project owner: `supermarket_erp_sqlite_schema_repaired(1).sql`.
 - SHA-256 of the supplied UTF-8 SQL: `9de0375306fa2e0cb0fae31abf2ef50608a340d6cec6a42462a1fd091512ea53`.
-- Source length: 144,303 UTF-8 bytes/chars in the inspected text representation; 2,124 lines.
+- Source length: 144,303 characters / 150,693 bytes; 2,124 lines.
 - Declared and executed `PRAGMA user_version`: **8**.
 - Runtime used for this baseline inspection: SQLite **3.46.1**.
 - The script executed successfully in a fresh in-memory database. `PRAGMA integrity_check` returned `ok`; `PRAGMA foreign_key_check` returned zero rows.
