@@ -30,7 +30,7 @@ The current slice implements steps 1–4 as a pure domain validator. Database po
 
 ## Party balance presentation
 
-The accepted shared contract states positive = له, negative = عليه, zero = settled. The projection from the existing ledger is lah - alayh. User-facing labels are متبقي له, متبقي عليه, and مسدَّد (0.00) only.
+The accepted shared contract states positive = له, negative = عليه, zero = settled. The projection from the existing ledger is lah - alayh. User-facing labels are متبقي له, متبقي عليه, and مسدَّد with zero formatted using the configured currency precision (for example, 0 / 0.00 / 0.000).
 
 Credit exposure is the positive amount owed by the party (the magnitude of a negative signed balance). An override is only accepted when the caller has already established authorization; the authorization audit record must be written by the eventual posting transaction.
 
