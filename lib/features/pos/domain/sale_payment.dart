@@ -81,25 +81,4 @@ final class SalePayment {
   final SaleMoney exchangeRate;
   final String? walletReceiptNumber;
 
-  /// The amount in invoice currency is calculated by the domain caller using
-  /// the configured currency conversion/rounding policy. This value is the
-  /// exact amount entered in the payment's own currency.
-  Map<String, Object?> toDatabaseValues({required String invoiceId}) => {
-        'invoice_id': invoiceId,
-        'method': method.databaseValue,
-        'cash_account_id': cashAccountId,
-        'amount': amount.scaled,
-        'currency_code': currencyCode,
-        'exchange_rate': exchangeRate.scaled,
-        'wallet_receipt_no': walletReceiptNumber,
-      };
-}
-
-final class SalePaymentException implements Exception {
-  const SalePaymentException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
 }
