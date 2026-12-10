@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/catalog_models.dart';
 
@@ -31,9 +32,11 @@ class CatalogPersistenceException implements Exception {
 
 /// Uses the existing v8 catalog tables. The branch ID must come from the
 /// active branch session owned by the Foundation module.
+const _catalogUuid = Uuid();
+
 class CatalogRepository {
   CatalogRepository({
-    required DatabaseExecutor database,
+    required Database database,
     required this.branchId,
   }) : _database = database {
     if (branchId.trim().isEmpty) {
@@ -176,7 +179,7 @@ class CatalogRepository {
     final rows = await _database.rawQuery(
       'SELECT p.* FROM products p WHERE ${clauses.join(' AND ')} '
       'ORDER BY p.name COLLATE NOCASE ASC LIMIT ? OFFSET ?',
-      [...args, limit.clamp(1, 200), offset < 0 ? 0 : offset],
+      [...args, limit.clamp(1, 200).toInt(), offset < 0 ? 0 : offset],
     );
     return rows.map(CatalogProduct.fromMap).toList(growable: false);
   }
