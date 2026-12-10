@@ -277,6 +277,7 @@ class InventoryRepository {
         warehouseId: warehouseId,
         batchId: batch['id']! as String,
         quantityBase: take,
+        signedQuantityOverride: movementType == InventoryMovementType.stocktakeAdjustment ? -take : null,
         movementType: movementType,
         documentType: documentType,
         documentId: documentId,
@@ -364,6 +365,7 @@ class InventoryRepository {
     String? documentType,
     String? documentId,
     String? createdBy,
+    double? signedQuantityOverride,
   }) async {
     final current = await txn.query(
       'stock_batches',
@@ -374,11 +376,12 @@ class InventoryRepository {
     );
     if (current.isEmpty) throw StateError('Stock batch not found.');
     final oldQty = (current.single['qty_base'] as num).toDouble();
-    final signedQty = movementType == InventoryMovementType.stocktakeAdjustment
-        ? quantityBase
-        : movementType.isInbound
+    final signedQty = signedQuantityOverride ??
+        (movementType == InventoryMovementType.stocktakeAdjustment
             ? quantityBase
-            : -quantityBase;
+            : movementType.isInbound
+                ? quantityBase
+                : -quantityBase);
     final newQty = oldQty + signedQty;
     if (newQty < -0.0000001) {
       throw StateError('Insufficient batch quantity; negative stock is blocked.');
@@ -619,7 +622,7 @@ class InventoryRepository {
           'batch_no': sourceBatch['batch_no'],
           'expiry_date': sourceBatch['expiry_date'],
           'qty_base': 0,
-          'unit_cost': 0,
+          'unit_cost': sourceBatch['unit_cost'],
         });
         await _postBatchMovement(
           txn,
