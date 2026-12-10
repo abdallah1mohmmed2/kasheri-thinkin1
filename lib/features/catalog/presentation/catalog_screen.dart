@@ -361,7 +361,11 @@ class _ProductDialogState extends State<_ProductDialog> {
                 ),
                 TextFormField(
                   controller: _unit,
-                  decoration: const InputDecoration(labelText: 'الوحدة الأساسية'),
+                  readOnly: widget.product != null,
+                  decoration: const InputDecoration(
+                    labelText: 'الوحدة الأساسية',
+                    helperText: 'لتغييرها استخدم إدارة الوحدات والباركود',
+                  ),
                   validator: (v) =>
                       v == null || v.trim().isEmpty ? 'أدخل الوحدة' : null,
                 ),
