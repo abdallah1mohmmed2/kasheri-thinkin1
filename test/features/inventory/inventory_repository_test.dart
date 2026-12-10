@@ -129,14 +129,14 @@ void main() {
         batchNo: 'EARLY',
         expiryDate: '2027-01-31',
       );
-  
+
       final allocations = await inventory.consumeFefo(
         productId: 'product-1',
         warehouseId: 'warehouse-a',
         quantityBase: 2,
         movementType: InventoryMovementType.sale,
       );
-  
+
       expect(allocations, hasLength(1));
       expect(allocations.single.batchNo, 'EARLY');
       final balances = await inventory.getBalances(
@@ -158,7 +158,7 @@ void main() {
         batchNo: 'ONE',
         expiryDate: '2027-01-31',
       );
-  
+
       await expectLater(
         inventory.consumeFefo(
           productId: 'product-1',
@@ -168,7 +168,7 @@ void main() {
         ),
         throwsStateError,
       );
-  
+
       final balances = await inventory.getBalances(
         productId: 'product-1',
         warehouseId: 'warehouse-a',
@@ -225,7 +225,7 @@ void main() {
         WHEN NEW.movement_type = 'TRANSFER_IN'
         BEGIN SELECT RAISE(ABORT, 'forced transfer failure'); END
       ''');
-  
+
       await expectLater(
         inventory.transferStock(
           productId: 'product-1',
@@ -235,7 +235,7 @@ void main() {
         ),
         throwsA(isA<Exception>()),
       );
-  
+
       final balances = await inventory.getBalances(productId: 'product-1');
       expect(balances.single.quantityBase, 5);
       expect(await db.query('stock_batches'), hasLength(1));
@@ -266,7 +266,7 @@ void main() {
       );
       await inventory.submitStocktakeForReview(id);
       await inventory.approveStocktake(stocktakeId: id, approvedBy: 'user-1');
-  
+
       final balance = await inventory.getBalances(
         productId: 'product-1',
         warehouseId: 'warehouse-a',
