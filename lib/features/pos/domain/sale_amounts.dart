@@ -80,6 +80,11 @@ final class SaleMoney implements Comparable<SaleMoney> {
   @override
   int compareTo(SaleMoney other) => scaled.compareTo(other.scaled);
 
+  bool operator <(SaleMoney other) => compareTo(other) < 0;
+  bool operator <=(SaleMoney other) => compareTo(other) <= 0;
+  bool operator >(SaleMoney other) => compareTo(other) > 0;
+  bool operator >=(SaleMoney other) => compareTo(other) >= 0;
+
   @override
   bool operator ==(Object other) =>
       other is SaleMoney && other.scaled == scaled;
