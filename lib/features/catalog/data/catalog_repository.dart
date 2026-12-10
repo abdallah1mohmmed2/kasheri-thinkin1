@@ -407,7 +407,6 @@ class CatalogRepository {
       LIMIT 1
       ''',
       [unitId, branchId],
-      limit: 1,
     );
     if (rows.isEmpty) {
       throw const CatalogNotFoundException('الوحدة غير موجودة');
