@@ -14,6 +14,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate native Android and Windows runners
+        run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
@@ -30,6 +32,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate native Android and Windows runners
+        shell: bash
+        run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
