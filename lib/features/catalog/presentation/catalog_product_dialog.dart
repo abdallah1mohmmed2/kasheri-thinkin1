@@ -15,10 +15,10 @@ class CatalogProductDialog extends StatefulWidget {
   final CatalogProduct? product;
 
   @override
-  State<_ProductDialog> createState() => _CatalogProductDialogState();
+  State<CatalogProductDialog> createState() => _CatalogProductDialogState();
 }
 
-class CatalogProductDialogState extends State<_ProductDialog> {
+class _CatalogProductDialogState extends State<CatalogProductDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _code;
   late final TextEditingController _name;
