@@ -282,8 +282,8 @@ void main() {
       );
       expect(await db.query('stock_movements'), hasLength(2));
     },
+  );
 
-  
   test(
     'stocktake rejects a warehouse belonging to another branch',
     () async {
