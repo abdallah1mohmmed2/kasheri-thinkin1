@@ -8,6 +8,7 @@ import 'package:supermarket_erp/features/catalog/application/catalog_service.dar
 import 'package:supermarket_erp/features/catalog/data/catalog_repository.dart';
 import 'package:supermarket_erp/features/catalog/domain/catalog_models.dart';
 import 'package:supermarket_erp/features/catalog/domain/catalog_validation.dart';
+import 'package:supermarket_erp/features/catalog/presentation/catalog_screen.dart';
 
 void main() {
   late Database database;
@@ -137,6 +138,24 @@ void main() {
 
     expect(results.map((item) => item.code), ['LOCAL-1']);
     expect(await service.getProduct('other-product'), isNull);
+  });
+
+  testWidgets('catalog screen renders RTL catalog actions', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: CatalogScreen(service: service),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('إدارة الأصناف'), findsOneWidget);
+    expect(find.text('صنف جديد'), findsOneWidget);
+    await tester.tap(find.text('صنف جديد'));
+    await tester.pumpAndSettle();
+    expect(find.text('إضافة صنف'), findsOneWidget);
   });
 
   test('product and unit data remain in SQLite after reopening', () async {
