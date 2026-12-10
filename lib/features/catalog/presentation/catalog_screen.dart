@@ -43,7 +43,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
     });
     try {
       final results = await Future.wait([
-        widget.service.searchProducts(_searchController.text),
+        widget.service.searchProducts(
+          _searchController.text,
+          activeOnly: false,
+        ),
         widget.service.listCategories(),
       ]);
       if (!mounted) return;
