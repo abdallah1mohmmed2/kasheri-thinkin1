@@ -94,6 +94,28 @@ class SQLiteSchemaV8Tests(unittest.TestCase):
                 ).fetchone()[0]
                 self.assertEqual(count, actual)
 
+    def test_reopening_existing_v8_preserves_user_data(self) -> None:
+        self.connection.execute(
+            "UPDATE system_settings SET setting_value='persisted-value' "
+            "WHERE setting_key='general.business_name'"
+        )
+        self.connection.commit()
+        self.connection.close()
+        reopened = open_database(self.db_path)
+        try:
+            self.assertEqual(8, reopened.execute("PRAGMA user_version").fetchone()[0])
+            self.assertEqual(
+                "persisted-value",
+                reopened.execute(
+                    "SELECT setting_value FROM system_settings "
+                    "WHERE setting_key='general.business_name' LIMIT 1"
+                ).fetchone()[0],
+            )
+            self.assertEqual(1, reopened.execute("SELECT COUNT(*) FROM branches").fetchone()[0])
+        finally:
+            reopened.close()
+        self.connection = open_database(self.db_path)
+
     def test_foreign_key_violation_is_rejected(self) -> None:
         with self.assertRaises(sqlite3.IntegrityError):
             self.connection.execute(
@@ -209,10 +231,28 @@ class SQLiteSchemaV8Tests(unittest.TestCase):
         self.connection.commit()
 
         restored = open_database(restore_path)
+        pre_restore_path = Path(self.temp_dir.name) / "pre-restore.sqlite"
         try:
+            restored.execute("CREATE TABLE restore_marker(value TEXT)")
+            restored.execute("INSERT INTO restore_marker(value) VALUES ('preserve-me')")
+            restored.commit()
+            pre_restore = sqlite3.connect(pre_restore_path)
+            restored.backup(pre_restore)
+            pre_restore.close()
+
             snapshot = sqlite3.connect(backup_path)
             snapshot.backup(restored)
             snapshot.close()
+            pre_restore_check = sqlite3.connect(pre_restore_path)
+            try:
+                self.assertEqual(
+                    "preserve-me",
+                    pre_restore_check.execute(
+                        "SELECT value FROM restore_marker"
+                    ).fetchone()[0],
+                )
+            finally:
+                pre_restore_check.close()
             self.assertEqual(
                 original_name,
                 restored.execute(
