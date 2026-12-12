@@ -36,8 +36,7 @@ extension InventoryMovementTypeSql on InventoryMovementType {
         InventoryMovementType.saleReturn ||
         InventoryMovementType.unpackIn ||
         InventoryMovementType.transferIn ||
-        InventoryMovementType.opening =>
-          true,
+        InventoryMovementType.opening => true,
         _ => false,
       };
 }
