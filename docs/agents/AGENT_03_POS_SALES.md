@@ -124,3 +124,76 @@ All work remains on `agent/03-pos-sales`; PR target is `integration/supermarket-
 - Use published contracts and narrow test adapters only where a dependency is not ready; continue independent work while blocked interfaces are resolved.
 - Submit reviewable PRs to `integration/supermarket-erp` as coherent work is ready. Never merge an agent's own PR, write to `main`, reset branch history, or force-push to discard work.
 - Resolve future conflicts by understanding and retaining both sides' intended changes. Report exact commands and observed test/build outcomes; do not describe unrun checks as passing.
+
+
+## Handoff record — 2026-12-12 (Agent 03)
+
+This section records the actual work completed in this branch and the exact state to resume from.
+
+### Branch and pull request
+
+- Repository: `abdallah1mohmmed2/kasheri-thinkin1`.
+- Working branch: `agent/03-pos-sales`.
+- Integration target: `integration/supermarket-erp`.
+- PR: [#1](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/pull/1).
+- Latest verified PR head: `40910f4ae0d645bce7d5a376936391b1c91888b7`.
+- PR state at this check: open, not merged; GitHub reports mergeable.
+- Do not merge without explicit project-owner approval.
+
+### Foundation synchronization performed
+
+- Compared the assigned branch with `integration/supermarket-erp`; the branch had diverged and the integration branch contained the required Flutter foundation.
+- Merged integration into the assigned branch using a normal two-parent merge commit:
+  `6d7ebda6d30570cf1b67276c48d1726c38592320`.
+- This retained the pre-existing POS branch commits and brought in the Flutter scaffold, CI workflow, platform bootstrap script, and SQLite schema v8 baseline.
+- Verified the following foundation files were present: `pubspec.yaml`, `analysis_options.yaml`, `lib/main.dart`, `lib/app.dart`, `test/widget_test.dart`, `database/migrations/0001_initial_schema.sql`, `.github/workflows/flutter-ci.yml`, and `scripts/bootstrap_platforms.sh`.
+- Android and Windows runner directories are generated during CI by the bootstrap script; they are not committed as part of the foundation.
+- Preserved schema v8 and did not modify another agent's implementation files.
+
+### POS implementation committed
+
+1. `lib/features/pos/domain/sale_amounts.dart`
+   - Added `SaleMoney`, representing currency values as scaled integers with scale 10000.
+   - Decimal text parsing and rounding use integer/BigInt arithmetic; no floating-point conversion is used for money.
+   - Added overflow-aware arithmetic and ratio multiplication.
+   - Added line and invoice total calculations, line/document discounts, paid/remaining amounts, and validation for empty invoices, invalid discounts/payments, implicit overpayment, and credit balances without a customer.
+   - Rounding at the fifth decimal place is half away from zero.
+2. `test/features/pos/sale_amounts_test.dart`
+   - Covers parsing, rounding, invalid/out-of-range input, formatting, ratio arithmetic, overflow, discounts, cash/partial-credit totals, overpayment, and empty invoices.
+3. `lib/features/pos/domain/sale_payment.dart`
+   - Added CASH/WALLET payment draft validation.
+   - Requires cash account, positive amount and exchange rate, and a three-letter currency code.
+   - WALLET requires a receipt number of at least six characters; CASH rejects a wallet receipt.
+   - Maps methods to schema values `CASH` and `WALLET`.
+   - Added `SalePaymentException` after CI exposed its missing declaration.
+   - Persistence mapping remains intentionally deferred until Agents 01 and 06 agree on the schema v8 REAL-affinity money columns and currency conversion.
+4. `test/features/pos/sale_payment_test.dart`
+   - Covers valid cash/wallet drafts and invalid account, amount, rate, currency, and receipt cases.
+5. `docs/agents/AGENT_03_POS_SALES.md`
+   - Records schema v8 facts/gaps, domain ownership, atomicity, monetary rules, cross-agent contracts, and this handoff history.
+
+### Commits and CI debugging history
+
+- Foundation merge: `6d7ebda6d30570cf1b67276c48d1726c38592320`.
+- Formatting correction attempt: `bbb88ff4e350e512ea657e581731d5e70b7729ba`.
+- Latest POS payment exception/format adjustment: `40910f4ae0d645bce7d5a376936391b1c91888b7`.
+- Earlier CI run 183 exposed Dart formatting differences in `sale_amounts.dart` and `sale_payment.dart`, then Windows analysis found the missing `SalePaymentException`. The payment exception was added and the switch expression indentation adjusted.
+- Latest inspected workflow run: [run 292](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49017577549), on head `40910f4ae0d645bce7d5a376936391b1c91888b7`.
+- Windows job `150771237299`: **success**. Platform generation, `flutter pub get`, `flutter analyze --no-fatal-infos`, `flutter test`, and `flutter build windows` all completed successfully.
+- Android job `150771237541`: **failure at formatting step**. Platform generation and `flutter pub get` succeeded; `dart format --output=none --set-exit-if-changed .` reported that both `lib/features/pos/domain/sale_amounts.dart` and `lib/features/pos/domain/sale_payment.dart` would be changed, then exited 1. Android analyze, tests, and APK build were skipped as a result.
+- Therefore there is currently no passing Android CI result for this head. Do not report Android build/tests as passed.
+- The execution environment used for the earlier work did not have a local Flutter/Dart executable; the above pass/fail evidence is from GitHub Actions, not a local run.
+- SonarCloud posted a Quality Gate passed comment on PR #1 with zero new issues and zero security hotspots; this does not replace the failed Android formatting gate.
+
+### Exact next actions for the next session
+
+1. Stay on `agent/03-pos-sales`; inspect the latest branch head and PR #1 before writing, because the branch may have advanced after this handoff.
+2. Apply the Dart formatter to the two files named in run 292, preferably using the same Flutter/Dart stable toolchain used by CI (run 292 used Flutter 3.50.3). Commit only the formatter changes to the assigned branch.
+3. Re-run CI and verify Android format, analyze, unit tests, and `flutter build apk --debug`; verify Windows remains green too.
+4. Inspect any new failure logs and fix only POS-owned files. Do not claim success until the corresponding job steps are green.
+5. Continue POS work after cross-agent contracts are available: repository and sale/return orchestration using Agent 01's transaction API; Agent 02's item/unit/barcode/price API; Agent 04's stock/cost APIs; Agent 06's accounting/cash/credit APIs; Agent 07's shared UI/print contracts.
+6. Do not change schema v8, add a competing persistence model, edit shared files owned by another agent, merge PR #1, modify `main`, force-push, or discard history.
+
+### Current implementation completeness
+
+The committed work is a tested-domain foundation slice, **not a complete POS feature**. There is not yet a production POS screen, cart repository, invoice persistence, atomic sale/return transaction orchestration, stock/accounting posting integration, or end-to-end offline sale flow in this branch. Those remain planned and depend in part on the shared contracts listed above. The current tests cover the pure money and payment-validation domain only.
