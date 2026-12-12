@@ -4,7 +4,10 @@ import 'package:sqflite/sqflite.dart';
 class SqlScriptRunner {
   const SqlScriptRunner._();
 
-  static Future<void> execute(DatabaseExecutor database, String source) async {
+  static Future<void> execute(
+    DatabaseExecutor database,
+    String source,
+  ) async {
     for (final statement in splitStatements(source)) {
       final sql = statement.trim();
       if (sql.isEmpty || _isConnectionControl(sql)) continue;
@@ -54,7 +57,8 @@ class SqlScriptRunner {
       final word = token.toString().toUpperCase();
       token = StringBuffer();
       if (initialTokens.length < 3) initialTokens.add(word);
-      isTrigger = isTrigger ||
+      isTrigger =
+          isTrigger ||
           (initialTokens.length >= 2 &&
               initialTokens[0] == 'CREATE' &&
               initialTokens[1] == 'TRIGGER') ||
