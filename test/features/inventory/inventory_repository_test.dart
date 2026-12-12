@@ -34,10 +34,31 @@ void main() {
       )
     ''');
     await db.execute('''
+      CREATE TABLE storage_locations (
+        id TEXT PRIMARY KEY,
+        warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+        aisle TEXT,
+        shelf TEXT,
+        label TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
+        updated_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
+        deleted_at TEXT,
+        UNIQUE (warehouse_id, aisle, shelf)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE product_locations (
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        location_id TEXT NOT NULL REFERENCES storage_locations(id) ON DELETE CASCADE,
+        PRIMARY KEY (product_id, location_id)
+      )
+    ''');
+    await db.execute('''
       CREATE TABLE stock_batches (
         id TEXT PRIMARY KEY,
         product_id TEXT NOT NULL REFERENCES products(id),
         warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+        location_id TEXT REFERENCES storage_locations(id),
         batch_no TEXT,
         expiry_date TEXT,
         qty_base REAL NOT NULL DEFAULT 0 CHECK(qty_base >= 0),
@@ -307,4 +328,81 @@ void main() {
       expect(await db.query('stocktakes'), isEmpty);
     },
   );
+
+  test('storage locations are scoped, assignable and safely deactivated', () async {
+    final locationId = await inventory.createStorageLocation(
+      warehouseId: 'warehouse-a',
+      label: '  Shelf A1  ',
+      aisle: ' A ',
+      shelf: ' 1 ',
+    );
+    expect(await inventory.listStorageLocations(warehouseId: 'warehouse-a'),
+        hasLength(1));
+    expect(await inventory.listStorageLocations(warehouseId: 'warehouse-b'),
+        isEmpty);
+
+    await inventory.assignProductToLocation(
+      productId: 'product-1',
+      locationId: locationId,
+    );
+    expect(await db.query('product_locations'), hasLength(1));
+
+    await inventory.removeProductFromLocation(
+      productId: 'product-1',
+      locationId: locationId,
+    );
+    expect(await db.query('product_locations'), isEmpty);
+
+    await inventory.deactivateStorageLocation(locationId);
+    expect(await inventory.listStorageLocations(warehouseId: 'warehouse-a'),
+        isEmpty);
+    await expectLater(
+      inventory.assignProductToLocation(
+        productId: 'product-1',
+        locationId: locationId,
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('storage location cannot be deactivated while stock remains there',
+      () async {
+    final locationId = await inventory.createStorageLocation(
+      warehouseId: 'warehouse-a',
+      label: 'Shelf B2',
+    );
+    await db.insert('stock_batches', {
+      'id': 'located-batch',
+      'product_id': 'product-1',
+      'warehouse_id': 'warehouse-a',
+      'location_id': locationId,
+      'qty_base': 2,
+    });
+
+    await expectLater(
+      inventory.deactivateStorageLocation(locationId),
+      throwsStateError,
+    );
+    expect(await inventory.listStorageLocations(warehouseId: 'warehouse-a'),
+        hasLength(1));
+  });
+
+  test('storage location creation rejects inactive or missing warehouse',
+      () async {
+    await expectLater(
+      inventory.createStorageLocation(
+        warehouseId: 'missing-warehouse',
+        label: 'Shelf C3',
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      inventory.createStorageLocation(
+        warehouseId: 'warehouse-a',
+        label: '   ',
+      ),
+      throwsArgumentError,
+    );
+    expect(await db.query('storage_locations'), isEmpty);
+  });
 }
