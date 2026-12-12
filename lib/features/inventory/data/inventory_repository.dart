@@ -746,7 +746,8 @@ class InventoryRepository {
       'storage_locations',
       where: 'warehouse_id = ? AND deleted_at IS NULL',
       whereArgs: [warehouseId],
-      orderBy: 'aisle COLLATE NOCASE, shelf COLLATE NOCASE, label COLLATE NOCASE',
+      orderBy:
+          'aisle COLLATE NOCASE, shelf COLLATE NOCASE, label COLLATE NOCASE',
     );
   }
 
