@@ -329,7 +329,9 @@ void main() {
     },
   );
 
-  test('reconciliation reports batch and movement ledger mismatches', () async {
+  test(
+    'reconciliation reports batch and movement ledger mismatches',
+    () async {
     await db.insert('stock_batches', {
       'id': 'reconciliation-batch',
       'product_id': 'product-1',
