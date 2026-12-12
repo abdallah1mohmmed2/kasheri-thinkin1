@@ -1,11 +1,11 @@
+// dart format off
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 class SqlScriptRunner {
   const SqlScriptRunner._();
 
-  // dart format off
-  static Future<void> execute(DatabaseExecutor database, String source) async {
+    static Future<void> execute(DatabaseExecutor database, String source) async {
     for (final statement in splitStatements(source)) {
       final sql = statement.trim();
       if (sql.isEmpty || _isConnectionControl(sql)) continue;
@@ -13,7 +13,6 @@ class SqlScriptRunner {
     }
   }
 
-  // dart format on
   static bool _isConnectionControl(String sql) {
     var remaining = sql.trimLeft();
     while (remaining.isNotEmpty) {
@@ -170,3 +169,4 @@ class SqlScriptRunner {
     return result;
   }
 }
+// dart format on
