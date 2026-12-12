@@ -35,7 +35,7 @@ Owned file: `lib/features/inventory/data/inventory_repository.dart`
 - Negative stock rejection; if any batch movement or ledger insert fails, the SQLite transaction rolls back.
 - Stocktake create/count/review/approve; creation verifies the warehouse belongs to the selected branch, count/approval validate product-to-warehouse scope, empty stocktakes cannot be approved, and approval snapshots system quantity, records variance, and posts adjustment movements in the same transaction. Re-approval is rejected by status guard.
 - Same-branch internal warehouse transfer, represented by paired TRANSFER_OUT/TRANSFER_IN movements under one `doc_id`, with destination batch metadata preserved. Expired batches are included in physical stocktake/transfer handling so stock is not silently stranded.
-- Movement history query and expiry-window query.\n- Storage-location list/create, product-location assignment/removal, and safe soft-deactivation (blocked while positive stock remains in the location).
+- Movement history query and expiry-window query.\n- Storage-location list/create, product-location assignment/removal, and safe soft-deactivation (blocked while positive stock remains in the location).\n- Read-only batch-vs-movement reconciliation query, with warehouse/product filters and configurable tolerance.
 
 Movement convention in this service: inbound movements use positive `qty_base`; outbound movements use negative `qty_base`; stocktake adjustments use signed quantity. Batch quantities remain nonnegative. This convention must be adopted by Agents 03/05/06 when integrating their posting workflows.
 
@@ -44,7 +44,7 @@ Owned test file: `test/features/inventory/inventory_repository_test.dart`
 - Receipt then FEFO allocation and balance reconciliation.
 - Insufficient stock rejection and rollback of partial FEFO picks.
 - Paired warehouse transfer.
-- Forced failure on TRANSFER_IN to verify the source decrement, destination batch, and transfer ledger all roll back.
+- Forced failure on TRANSFER_IN to verify the source decrement, destination batch, and transfer ledger all roll back.\n- Storage-location scope, assignment, soft-deactivation, and stock-presence guards.\n- Batch-vs-movement ledger mismatch detection and clean-ledger behavior.
 - Stocktake variance approval and duplicate-approval rejection.
 - Cross-branch stocktake warehouse rejection.
 
@@ -59,11 +59,11 @@ Tests use a small SQLite fixture matching the schema v8 columns used by the repo
 5. **Disposal:** the stock movement vocabulary includes WRITE_OFF, but a complete disposal workflow must also create `write_offs` with correct warehouse/batch traceability and scaled cost valuation. The current v8 write-off row has no warehouse column and its unit_cost is REAL; no misleading zero-cost disposal document is created by this slice.
 6. **UI and reports:** Arabic RTL warehouse, storage-location, stocktake, batch, expiry and movement screens are not yet connected to the app navigation. Query primitives exist, but no UI completion is claimed.
 7. **Storage locations:** basic lifecycle and product assignment are implemented. Editing location metadata and dedicated location screens remain pending.
-8. **Reconciliation:** no movement-ledger-vs-batch reconciliation job has been added yet.
+8. **Reconciliation:** a read-only mismatch query is available; no scheduled repair/reconciliation job or automatic stock correction is implemented.
 
 ## Tests and build evidence
 
-A push triggered Flutter CI run `49016768018` (run #264) for commit `08f088ce96e5e76ccfe35b9b7755cbf891a15596`; it was observed in progress during this update. The earlier formatting failure was corrected and a prior run (`49015799716`) passed Android and Windows. The new storage-location tests have not yet been confirmed by a completed run. No local Dart/Flutter SDK is available in this execution environment.
+A prior Flutter CI run (`49015799716`) passed Android format/analyze/test/APK build and Windows analyze/test/build. The first run after adding storage locations failed only at Dart formatting; the exact formatter output was applied. The latest CI run for the inventory/reconciliation code (`49017142321`, run #282) was queued at the time of this documentation update; no result is claimed until it completes. No local Dart/Flutter SDK is available in this execution environment.
 
 ## Shared decisions requested
 
