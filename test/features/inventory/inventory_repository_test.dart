@@ -329,6 +329,40 @@ void main() {
     },
   );
 
+  test('reconciliation reports batch and movement ledger mismatches', () async {
+    await db.insert('stock_batches', {
+      'id': 'reconciliation-batch',
+      'product_id': 'product-1',
+      'warehouse_id': 'warehouse-a',
+      'qty_base': 4,
+    });
+
+    var discrepancies = await inventory.getStockReconciliation(
+      warehouseId: 'warehouse-a',
+      productId: 'product-1',
+    );
+    expect(discrepancies, hasLength(1));
+    expect(discrepancies.single['batch_quantity'], 4);
+    expect(discrepancies.single['movement_quantity'], 0);
+    expect(discrepancies.single['variance'], 4);
+
+    await db.insert('stock_movements', {
+      'id': 'reconciliation-movement',
+      'product_id': 'product-1',
+      'warehouse_id': 'warehouse-a',
+      'batch_id': 'reconciliation-batch',
+      'movement_type': 'OPENING',
+      'qty_base': 4,
+    });
+    expect(
+      await inventory.getStockReconciliation(
+        warehouseId: 'warehouse-a',
+        productId: 'product-1',
+      ),
+      isEmpty,
+    );
+  });
+
   test('storage locations are scoped, assignable and safely deactivated',
       () async {
     final locationId = await inventory.createStorageLocation(
