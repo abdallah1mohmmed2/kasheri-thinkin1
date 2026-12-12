@@ -15,9 +15,8 @@ class Money implements Comparable<Money> {
   factory Money.fromScaled(int value) => Money._(value);
 
   factory Money.parse(String value) {
-    final match = RegExp(
-      r'^([+-]?)(\d+)(?:\.(\d+))?$',
-    ).firstMatch(value.trim());
+    final match = RegExp(r'^([+-]?)(\\d+)(?:\\.(\\d+))?$')
+        .firstMatch(value.trim());
     if (match == null) {
       throw FormatException('Invalid monetary amount', value);
     }
