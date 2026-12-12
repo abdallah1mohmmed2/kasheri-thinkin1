@@ -4,10 +4,7 @@ import 'package:sqflite/sqflite.dart';
 class SqlScriptRunner {
   const SqlScriptRunner._();
 
-  static Future<void> execute(
-    DatabaseExecutor database,
-    String source,
-  ) async {
+  static Future<void> execute(DatabaseExecutor database, String source) async {
     for (final statement in splitStatements(source)) {
       final sql = statement.trim();
       if (sql.isEmpty || _isConnectionControl(sql)) continue;
