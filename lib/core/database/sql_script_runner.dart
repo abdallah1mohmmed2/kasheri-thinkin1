@@ -7,13 +7,33 @@ class SqlScriptRunner {
   static Future<void> execute(DatabaseExecutor database, String source) async {
     for (final statement in splitStatements(source)) {
       final sql = statement.trim();
-      if (sql.isEmpty ||
-          RegExp(r'^(BEGIN|COMMIT|END|ROLLBACK)\b', caseSensitive: false).hasMatch(sql) ||
-          RegExp(r'^PRAGMA\b', caseSensitive: false).hasMatch(sql)) {
-        continue;
-      }
+      if (sql.isEmpty || _isConnectionControl(sql)) continue;
       await database.execute(sql);
     }
+  }
+
+  static bool _isConnectionControl(String sql) {
+    var remaining = sql.trimLeft();
+    while (remaining.isNotEmpty) {
+      if (remaining.startsWith('--')) {
+        final newline = remaining.indexOf('\n');
+        if (newline == -1) return false;
+        remaining = remaining.substring(newline + 1).trimLeft();
+        continue;
+      }
+      if (remaining.startsWith('/*')) {
+        final end = remaining.indexOf('*/', 2);
+        if (end == -1) return false;
+        remaining = remaining.substring(end + 2).trimLeft();
+        continue;
+      }
+      break;
+    }
+    return RegExp(
+      r'^(BEGIN(?:\\s+TRANSACTION)?|COMMIT|END|ROLLBACK)\\b',
+      caseSensitive: false,
+    ).hasMatch(remaining) ||
+        RegExp(r'^PRAGMA\\b', caseSensitive: false).hasMatch(remaining);
   }
 
   @visibleForTesting
@@ -35,9 +55,13 @@ class SqlScriptRunner {
       token = StringBuffer();
       if (initialTokens.length < 3) initialTokens.add(word);
       isTrigger = isTrigger ||
-          (initialTokens.length >= 2 && initialTokens[0] == 'CREATE' && initialTokens[1] == 'TRIGGER') ||
-          (initialTokens.length >= 3 && initialTokens[0] == 'CREATE' &&
-              (initialTokens[1] == 'TEMP' || initialTokens[1] == 'TEMPORARY') &&
+          (initialTokens.length >= 2 &&
+              initialTokens[0] == 'CREATE' &&
+              initialTokens[1] == 'TRIGGER') ||
+          (initialTokens.length >= 3 &&
+              initialTokens[0] == 'CREATE' &&
+              (initialTokens[1] == 'TEMP' ||
+                  initialTokens[1] == 'TEMPORARY') &&
               initialTokens[2] == 'TRIGGER');
       if (!isTrigger) return;
       if (word == 'CASE') {
