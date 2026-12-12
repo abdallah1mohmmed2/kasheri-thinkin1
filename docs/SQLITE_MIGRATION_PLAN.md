@@ -18,10 +18,13 @@
 ## Initial migration stages
 
 ### Stage A — v8 baseline integration (no schema changes)
-- Preserve the supplied v8 SQL exactly.
-- Install in a temporary database.
-- Check object counts, `integrity_check`, `foreign_key_check`, WAL mode, seeded rows, and critical triggers.
-- Existing v8 databases are opened in place; never execute the entire create/seed script over them.
+- Preserve the supplied v8 SQL exactly and bundle `database/migrations/0001_initial_schema.sql` as a Flutter asset.
+- `SqlScriptRunner` executes statements individually and keeps trigger bodies intact; source `BEGIN`/`COMMIT` and PRAGMA directives are handled by the connection lifecycle.
+- `SqliteDatabase` uses sqflite on Android and sqflite_common_ffi on Windows/desktop, enables foreign keys, busy timeout and WAL, and installs v8 only into a genuinely empty database.
+- A non-empty database with `user_version=0` is rejected; schema versions below 8 are rejected until a reviewed, data-preserving migration exists; future versions are not downgraded.
+- `DatabaseHealthService` reports schema version, integrity, foreign-key violations and user-table count.
+- Existing v8 databases are opened in place; the create/seed script is never replayed over them.
+- The database service and script-runner tests cover fresh installation, trigger-aware parsing, health checks and transaction rollback. Android/Windows CI is the authoritative runtime check.
 
 ### Stage B — v9 additive foundation (proposal only)
 Potential additions, subject to app contract review:
