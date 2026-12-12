@@ -93,8 +93,9 @@ class CatalogService implements CatalogReader {
     return _repository.listUnits(productId);
   }
 
-  Future<void> saveUnit(CatalogUnit unit) {
-    return _repository.saveUnit(_validator.validateUnit(unit));
+  Future<void> saveUnit(CatalogUnit unit) async {
+    final validUnit = _validator.validateUnit(unit);
+    await _repository.saveUnit(validUnit);
   }
 
   Future<void> archiveUnit(String unitId) {
