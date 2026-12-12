@@ -8,7 +8,7 @@ enum SalePaymentMethod {
   String get databaseValue => switch (this) {
     SalePaymentMethod.cash => 'CASH',
     SalePaymentMethod.wallet => 'WALLET',
-      };
+  };
 }
 
 /// Validated payment row data before it is persisted by the POS repository.
@@ -80,7 +80,6 @@ final class SalePayment {
   final String currencyCode;
   final SaleMoney exchangeRate;
   final String? walletReceiptNumber;
-
 }
 
 /// Validation failure for a malformed POS tender draft.
