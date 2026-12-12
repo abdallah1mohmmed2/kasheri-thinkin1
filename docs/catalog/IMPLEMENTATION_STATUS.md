@@ -100,13 +100,12 @@ Added repository tests for:
 
 The test fixture is a minimal in-memory/file-backed catalog fixture for isolated repository tests only; it is not a replacement production schema. Production installation must use the canonical v8 schema owned by Foundation.
 
-**Not yet verified:** `dart format`, `flutter analyze`, `flutter test`, Android build, Windows build. The current execution environment does not provide Flutter or Dart binaries. CI results must be checked before this PR is marked ready.
+**Verification history:** the first CI run failed because five Dart files needed formatting and the widget test lacked Flutter Material imports. A formatter workflow was run successfully on the Agent 02 branch and then removed. The missing imports and interface override annotations were corrected. CI has been triggered again for the corrected branch; do not treat the feature as verified until both Android and Windows jobs complete successfully.
 
 ## 7. Remaining work before feature completion
 
 1. Adopt Foundation's published SQLite runtime/active-branch contract and register the screen through the shared module/navigation owner.
 2. Implement scaled-integer price read/write after the v9 companion-column names and migration contract are approved.
 3. Add import/export when the shared file-picker/storage contract is available.
-4. Add import/export when the shared file-picker/storage contract is available.
-5. Complete integration tests against the exact canonical v8 database, not only the isolated test fixture.
-6. Verify Android and Windows CI, format, analyze and tests; document exact outcomes.
+4. Complete integration tests against the exact canonical v8 database, not only the isolated test fixture.
+5. Verify Android and Windows CI, format, analyze and tests; document exact outcomes.
