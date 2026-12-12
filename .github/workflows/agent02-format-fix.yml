@@ -1,6 +1,8 @@
 name: Agent 02 format fix
 on:
-  workflow_dispatch:
+  push:
+    branches: [agent/02-catalog]
+    paths: [.github/workflows/agent02-format-fix.yml]
 permissions:
   contents: write
 jobs:
