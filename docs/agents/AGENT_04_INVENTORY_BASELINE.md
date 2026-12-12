@@ -1,6 +1,6 @@
 # Agent 04 — Inventory baseline, implementation and integration status
 
-Status: first local-SQLite inventory service slice committed; CI is pending. This is not a claim that the full inventory module is complete.
+Status: local-SQLite inventory service slice plus storage-location lifecycle committed. The latest CI run is in progress; this is not a claim that the full inventory module is complete.
 
 ## Current repository baseline
 
@@ -35,7 +35,7 @@ Owned file: `lib/features/inventory/data/inventory_repository.dart`
 - Negative stock rejection; if any batch movement or ledger insert fails, the SQLite transaction rolls back.
 - Stocktake create/count/review/approve; creation verifies the warehouse belongs to the selected branch, count/approval validate product-to-warehouse scope, empty stocktakes cannot be approved, and approval snapshots system quantity, records variance, and posts adjustment movements in the same transaction. Re-approval is rejected by status guard.
 - Same-branch internal warehouse transfer, represented by paired TRANSFER_OUT/TRANSFER_IN movements under one `doc_id`, with destination batch metadata preserved. Expired batches are included in physical stocktake/transfer handling so stock is not silently stranded.
-- Movement history query and expiry-window query.
+- Movement history query and expiry-window query.\n- Storage-location list/create, product-location assignment/removal, and safe soft-deactivation (blocked while positive stock remains in the location).
 
 Movement convention in this service: inbound movements use positive `qty_base`; outbound movements use negative `qty_base`; stocktake adjustments use signed quantity. Batch quantities remain nonnegative. This convention must be adopted by Agents 03/05/06 when integrating their posting workflows.
 
@@ -57,13 +57,13 @@ Tests use a small SQLite fixture matching the schema v8 columns used by the repo
 3. **Agent 05 / purchasing:** purchase invoice/return posting adapter is not yet wired. Agent 05 must call the inventory transaction port so invoice, cost update, batch and movement commit/rollback together.
 4. **Agent 03 / POS:** sale and sale-return posting adapter is not yet wired. The FEFO allocation primitive is available; sale invoice/payment/COGS remain owned by Agents 03/06.
 5. **Disposal:** the stock movement vocabulary includes WRITE_OFF, but a complete disposal workflow must also create `write_offs` with correct warehouse/batch traceability and scaled cost valuation. The current v8 write-off row has no warehouse column and its unit_cost is REAL; no misleading zero-cost disposal document is created by this slice.
-6. **UI and reports:** Arabic RTL warehouse, stocktake, batch, expiry and movement screens are not yet connected to the app navigation. Query primitives exist, but no UI completion is claimed.
-7. **Storage locations:** CRUD for `storage_locations` and `product_locations` remains pending.
+6. **UI and reports:** Arabic RTL warehouse, storage-location, stocktake, batch, expiry and movement screens are not yet connected to the app navigation. Query primitives exist, but no UI completion is claimed.
+7. **Storage locations:** basic lifecycle and product assignment are implemented. Editing location metadata and dedicated location screens remain pending.
 8. **Reconciliation:** no movement-ledger-vs-batch reconciliation job has been added yet.
 
 ## Tests and build evidence
 
-A push triggered the repository Flutter CI workflow on branch `agent/04-inventory`. An earlier run failed at `dart format --output=none --set-exit-if-changed .` because the two new Dart files needed formatting; both files were corrected. Subsequent runs remained queued during this update, so no passing test/build result is claimed until GitHub reports a completed successful run. No local Dart/Flutter SDK is available in this execution environment.
+A push triggered Flutter CI run `49016768018` (run #264) for commit `08f088ce96e5e76ccfe35b9b7755cbf891a15596`; it was observed in progress during this update. The earlier formatting failure was corrected and a prior run (`49015799716`) passed Android and Windows. The new storage-location tests have not yet been confirmed by a completed run. No local Dart/Flutter SDK is available in this execution environment.
 
 ## Shared decisions requested
 
