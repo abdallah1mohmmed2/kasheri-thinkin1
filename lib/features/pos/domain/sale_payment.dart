@@ -6,8 +6,8 @@ enum SalePaymentMethod {
   wallet;
 
   String get databaseValue => switch (this) {
-        SalePaymentMethod.cash => 'CASH',
-        SalePaymentMethod.wallet => 'WALLET',
+    SalePaymentMethod.cash => 'CASH',
+    SalePaymentMethod.wallet => 'WALLET',
       };
 }
 
@@ -81,4 +81,14 @@ final class SalePayment {
   final SaleMoney exchangeRate;
   final String? walletReceiptNumber;
 
+}
+
+/// Validation failure for a malformed POS tender draft.
+final class SalePaymentException implements Exception {
+  const SalePaymentException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
