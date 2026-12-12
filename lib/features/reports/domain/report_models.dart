@@ -87,7 +87,10 @@ class ReportPartyBalance {
   }
 
   String label(ReportAmount Function(int scaled) amountFactory) {
-    final amount = amountFactory(signedScaled.abs()).formatted;
+    final signedAmount = amountFactory(signedScaled).formatted;
+    final amount = signedAmount.startsWith('-')
+        ? signedAmount.substring(1)
+        : signedAmount;
     switch (status) {
       case ReportPartyBalanceStatus.settled:
         return 'مسدَّد (${amountFactory(0).formatted})';
