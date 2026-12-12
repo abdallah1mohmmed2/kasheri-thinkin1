@@ -3,6 +3,7 @@ import '../domain/catalog_models.dart';
 import '../domain/catalog_validation.dart';
 
 abstract interface class CatalogReader {
+  @override
   Future<List<CatalogProduct>> searchProducts(
     String query, {
     String? categoryId,
@@ -11,10 +12,13 @@ abstract interface class CatalogReader {
     int offset = 0,
   });
 
+  @override
   Future<CatalogProductDetails?> getProduct(String id);
 
+  @override
   Future<CatalogProductDetails?> findByBarcode(String rawBarcode);
 
+  @override
   Future<List<CatalogUnit>> listUnits(String productId);
 }
 
