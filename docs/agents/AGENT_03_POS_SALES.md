@@ -197,3 +197,14 @@ This section records the actual work completed in this branch and the exact stat
 ### Current implementation completeness
 
 The committed work is a tested-domain foundation slice, **not a complete POS feature**. There is not yet a production POS screen, cart repository, invoice persistence, atomic sale/return transaction orchestration, stock/accounting posting integration, or end-to-end offline sale flow in this branch. Those remain planned and depend in part on the shared contracts listed above. The current tests cover the pure money and payment-validation domain only.
+
+
+## CI and documentation correction — 2026-12-12 (follow-up)
+
+- Latest branch head inspected before this correction: `e41ae6b04dc2fd75055913dcaf9b4d60dd00c991`.
+- Latest inspected CI run: [run 301](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49018527280), head `e41ae6b04dc2fd75055913dcaf9b4d60dd00c991`.
+- Windows job passed, including analyze, tests, and Windows build.
+- Android job failed at `dart format --output=none --set-exit-if-changed .`; analyze, tests, and APK build were skipped. The formatter identified `sale_amounts.dart` and `sale_payment.dart` as needing formatting.
+- This follow-up normalizes the reported POS Dart formatting and corrects the README's outdated description of the repository. It does not claim Android is fixed until a subsequent Android CI run completes successfully.
+- PR #1 remains open and targets `integration/supermarket-erp`; no merge was performed.
+- Scope remains unchanged: domain foundations only; operational POS persistence, atomic sale/return orchestration, stock/accounting integration, and end-to-end offline flow remain outstanding.
