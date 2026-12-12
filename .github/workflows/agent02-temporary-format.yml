@@ -1,0 +1,28 @@
+name: Agent 02 temporary formatter
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  format-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/02-catalog
+          persist-credentials: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: dart format lib/features/catalog test/features/catalog
+      - name: Commit formatted catalog files
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/features/catalog test/features/catalog
+          git commit -m "Format Agent 02 catalog Dart files"
+          git push origin HEAD:agent/02-catalog
