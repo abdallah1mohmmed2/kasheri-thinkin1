@@ -150,6 +150,11 @@ void main() {
         ),
       ),
     );
+    // sqflite_common_ffi uses real asynchronous work guarded by a timeout.
+    // Let the initial catalog query finish outside the widget test's fake clock.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pump();
 
     expect(find.text('إدارة الأصناف'), findsOneWidget);
