@@ -143,10 +143,14 @@ final class SaleTotals {
     required bool hasCustomer,
   }) {
     if (lines.isEmpty) {
-      throw const SaleAmountException('A sale must contain at least one line.');
+      throw const SaleAmountException(
+        'A sale must contain at least one line.',
+      );
     }
     if (documentDiscount.isNegative) {
-      throw const SaleAmountException('Document discount cannot be negative.');
+      throw const SaleAmountException(
+        'Document discount cannot be negative.',
+      );
     }
 
     var subtotal = SaleMoney.zero;
