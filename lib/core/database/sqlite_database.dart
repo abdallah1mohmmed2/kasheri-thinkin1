@@ -48,7 +48,9 @@ class SqliteDatabase {
         await db.rawQuery('PRAGMA journal_mode = WAL');
         final result = await db.rawQuery('PRAGMA foreign_keys');
         if (result.isEmpty || result.first.values.first != 1) {
-          throw StateError('SQLite foreign-key enforcement could not be enabled.');
+          throw StateError(
+            'SQLite foreign-key enforcement could not be enabled.',
+          );
         }
       },
       onCreate: (db, version) async {
