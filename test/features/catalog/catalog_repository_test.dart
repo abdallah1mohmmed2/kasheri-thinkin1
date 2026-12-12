@@ -150,12 +150,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.text('إدارة الأصناف'), findsOneWidget);
     expect(find.text('صنف جديد'), findsOneWidget);
     await tester.tap(find.text('صنف جديد'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('إضافة صنف'), findsOneWidget);
   });
 
