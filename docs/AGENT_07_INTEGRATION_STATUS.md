@@ -1,104 +1,35 @@
-# Agent 07 — Integration Status and QA Evidence
+# Agent 07 — Reports, Integration, and QA
 
-Date: 2026-12-11
-Repository: `abdallah1mohmmed2/kasheri-thinkin1`
-Owner branch: `agent/07-reports-integration-qa`
-Integration target: `integration/supermarket-erp`
+## Current implementation status
 
-## 1. Scope and guardrails
+- Foundation synchronized with `integration/supermarket-erp` at commit `10119c0b2ca656890fed1a0cfcd50c39ae08d5fa`.
+- Current branch: `agent/07-reports-integration-qa`.
+- The report UI template, print/export packages, database query layer, and report navigation are not yet present on the synchronized integration baseline.
+- Added a data-source-neutral report domain slice:
+  - Inclusive calendar-date range filter.
+  - Display-only scaled-integer monetary formatting with explicit currency precision.
+  - Party-balance labels «متبقي له», «متبقي عليه», «مسدَّد» only.
+  - Immutable report metadata and unique column-key validation.
+- This slice deliberately does not query SQLite, recalculate source totals, introduce a second accounting engine, or modify shared app registration/package/schema files.
 
-Agent 07 owns report framework, official Arabic RTL PDF output, thermal receipt layouts, cross-module QA, integration coordination, and release-readiness reporting. It does not own catalog, POS, inventory, purchasing, finance, database migrations, or shared application bootstrap. No PR is merged by this agent; `main` is not modified.
+## Cross-agent contract review
 
-Accepted contracts require Android and Windows only, local-first SQLite with one independent database per device, offline operation, and no operational transaction synchronization. PostgreSQL is future/contingency scope, not a current report data source. Monetary values use scaled integers at scale 10000; financial calculations must not use floating point. Party balances are rendered as «له/عليه» and settled, without exposing internal debit/credit terminology. Reuse `ReportTemplate`.
+- Agent 03 has a POS domain slice on `agent/03-pos-sales`, including exact sale amounts and payment validation; it is not yet merged into integration.
+- Agent 04 has an inventory repository slice on `agent/04-inventory`; it is not yet merged into integration. Its quantities are currently represented as floating-point values, so report quantity formatting must follow its eventual approved quantity precision contract.
+- Agent 06 has finance domain models on `agent/06-finance-treasury`, including `Money` (scale 10000) and `PartyBalance`; it is not yet merged into integration. Report-side formatting is intentionally isolated pending agreement on the canonical shared import/API.
+- Agent 05 currently has no commits ahead of integration in the observed branch snapshot; no purchase report source contract is available.
+- Do not copy feature code across agent branches or bind production reports to unmerged APIs. The report adapters remain blocked on reviewed integration contracts.
 
-## 2. Repository evidence observed
+## Next integration gates
 
-Initial branch comparison before synchronization:
-- Agent 07 was 1 commit ahead and 26 commits behind `integration/supermarket-erp`.
-- Its sole unique commit added this status document.
-- The integration branch was at `10119c0b2ca656890fed1a0cfcd50c39ae08d5fa`; Agent 07 was at `daae3999aaaec964ca0ec23510742b7e0669735f`.
+1. Agree with Agent 06 whether reports should format `Money` directly or receive a report-safe presentation DTO, including currency precision source.
+2. Agree with Agents 03–05 on read-only query contracts and date/status/return semantics.
+3. Reuse the shared `ReportTemplate` once implemented by its designated owner; do not create a competing shared template.
+4. Add SQLite report queries only after the official database lifecycle/transaction handle is published by Agent 01.
+5. Add PDF/thermal output only after package/build ownership is coordinated and Android/Windows print constraints are verified.
 
-The integration branch contains:
-- `README.md` describing the local-first, offline SQLite product decision.
-- `docs/INTEGRATION_AND_MERGE_STRATEGY.md` defining exclusive ownership, shared-file controls, PR review, and parallel work.
-- `docs/ARCHITECTURE_DECISIONS.md` defining platform, storage, backup, and exact-money constraints.
-- `docs/TEMPLATES_AND_MODULES_CONTRACT.md` defining `ReportTemplate`, RTL, scaled-integer money, and presentation rules.
-- Agent 01–07 scope documents.
+## QA evidence
 
-## 3. Mandatory foundation synchronization
-
-### Before
-- Branch: `agent/07-reports-integration-qa`
-- Ahead: 1
-- Behind: 26
-- Unique work: `docs/AGENT_07_INTEGRATION_STATUS.md` (97 lines)
-- Required foundation files checked: none of the eight requested files existed at the checked paths on Agent 07.
-
-### Method
-Integrated the exact integration-branch tree into Agent 07 using a merge commit with the prior Agent 07 commit as first parent and the integration commit as second parent. Re-added the Agent 07 status document to the integration tree. This preserved the prior Agent 07 commit as history and retained its document without rewriting history. No force update was used. No integration/main/other-agent branch was changed.
-
-### Foundation file audit after synchronization
-
-| Path | Result on synchronized Agent 07 |
-|---|---|
-| `pubspec.yaml` | Present; inherited from integration |
-| `analysis_options.yaml` | Present; inherited from integration |
-| `lib/main.dart` | Present; inherited from integration |
-| `lib/app.dart` | Present; inherited from integration |
-| `test/widget_test.dart` | Present; inherited from integration |
-| `database/migrations/0001_initial_schema.sql` | Present; inherited unchanged; schema v8 retained |
-| `.github/workflows/flutter-ci.yml` | Present; inherited from integration |
-| `scripts/bootstrap_platforms.sh` | Present; inherited from integration |
-| `android/`, `windows/` | Generated by the documented bootstrap script at build time; not committed as generated artifacts |
-
-The schema file's existing header describes REAL monetary columns. This synchronization did not modify or replace schema v8. That discrepancy must be reviewed by Agent 01 against the accepted scaled-integer money contract before any schema migration is proposed.
-
-## 4. Conflicts and preservation
-
-No content conflict was encountered in the selected tree-based integration because Agent 07's unique change was a separate documentation file absent from integration. That file was retained in the synchronized tree. The existing CI workflow and schema were taken unchanged from integration. No agent-owned feature implementation was overwritten.
-
-## 5. QA matrix — actual results
-
-| Check | Result |
-|---|---|
-| Git ancestry and branch comparison | Verified before sync; re-check required after update |
-| Required file presence | Verified by successful fetch from integration before sync; post-sync verification required |
-| Flutter SDK / `flutter pub get` | Not run in this environment |
-| `dart format --output=none --set-exit-if-changed .` | Not run |
-| `flutter analyze --no-fatal-infos` | Not run |
-| `flutter test` | Not run |
-| Android debug APK build | Not run |
-| Windows build | Not run |
-| Native runner bootstrap | Not run; `android/` and `windows/` are generated by CI script |
-
-No test or build is claimed as passing.
-
-## 6. Dependency map
-
-| Work item | Depends on | Agent 07 action |
-|---|---|---|
-| Report shell and filters | Shared `ReportTemplate` and Design Tokens (Agent 01/shared UI owner) | Reuse the published template; do not create a competing shared template |
-| Sales report | Posted sales/returns and payment source contract (Agent 03), money/accounting contract (Agent 06) | Agree read-only report query/DTO |
-| Purchase report | Purchase/return and landed-cost source contract (Agent 05), stock/cost semantics (Agents 04/06) | Agree read-only report query/DTO |
-| Stock report | Warehouse movement, stocktake, expiry and valuation semantics (Agent 04), costing rules (Agent 06) | Reconcile quantities and valuation against source records |
-| Party balances | Agent 06's authoritative account-balance contract | Display «له/عليه» and settled without exposing internal terminology |
-| Profit/cost report | Sale-time cost snapshot and weighted-average costing (Agents 03–06) | Do not derive profit from current catalog prices |
-| PDF and thermal output | Report DTOs, shared fonts/assets, Android/Windows print/export packages | Validate RTL, totals, page/receipt boundaries, and rendering on both targets |
-| Schema-dependent reports | Existing SQLite v8 schema and migration decisions (Agent 01) | Review schema compatibility; no direct schema edits |
-
-## 7. Immediate coordination requests
-
-1. Agent 01: review the schema's monetary storage declarations against the scaled-integer contract and own any proposed migration.
-2. Agents 03–06: publish report-safe read contracts/DTOs for sales, inventory valuation, purchases, and party/account balances. Include return handling, date semantics, currency precision, and rounding.
-3. Agent 06: confirm the report-facing meaning/sign of the authoritative party balance field and reconciliation entry point.
-4. All agents: report status, changed files, exact tests/results, contract changes, blockers, and next independently executable task.
-
-## 8. Current status
-
-Status: **Foundation synchronization commit prepared; runtime QA remains pending.**
-
-Completed: initial divergence measured, missing foundation files identified on Agent 07, integration baseline inspected, prior Agent 07 documentation preserved in the planned merge tree, and test limitations recorded.
-
-Not completed: actual Flutter commands/builds, report implementation, PDF/thermal implementation, end-to-end tests, PR review, and release-readiness approval.
-
-No PR has been merged. No writes were made to `main`, `integration/supermarket-erp`, or another agent's branch.
+- Tests added for date boundaries, reversed ranges, scaled-integer formatting, negative values, signed 64-bit minimum, party-balance wording, immutable report columns, and duplicate column rejection.
+- Local Flutter/Dart SDK is unavailable in this execution environment; these tests have not been run locally.
+- No CI result is claimed until GitHub Actions reports a completed run for this branch.
