@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/core/database/database_health_service.dart';
 import 'package:supermarket_erp/core/database/sql_script_runner.dart';
@@ -34,7 +33,9 @@ void main() {
 
   test('fresh local database installs canonical v8 and passes health checks', () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-db-');
-    final provider = SqliteDatabase(databasePath: directory.path + '/test.sqlite');
+    final provider = SqliteDatabase(
+      databasePath: '${directory.path}/test.sqlite',
+    );
     try {
       final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
       expect(schema, contains('PRAGMA user_version = 8'));
@@ -53,7 +54,9 @@ void main() {
 
   test('transaction helper rolls back writes after an exception', () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-db-');
-    final provider = SqliteDatabase(databasePath: directory.path + '/test.sqlite');
+    final provider = SqliteDatabase(
+      databasePath: '${directory.path}/test.sqlite',
+    );
     try {
       final db = await provider.database;
       await expectLater(
