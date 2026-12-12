@@ -53,7 +53,9 @@ final class SaleMoney implements Comparable<SaleMoney> {
 
   SaleMoney multiplyByRatio(int numerator, int denominator) {
     if (denominator <= 0 || numerator < 0) {
-      throw ArgumentError('Ratio must be non-negative with a positive divisor.');
+      throw ArgumentError(
+        'Ratio must be non-negative with a positive divisor.',
+      );
     }
     final product = BigInt.from(scaled) * BigInt.from(numerator);
     final divisor = BigInt.from(denominator);
