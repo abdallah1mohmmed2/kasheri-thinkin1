@@ -3,7 +3,6 @@ import '../domain/catalog_models.dart';
 import '../domain/catalog_validation.dart';
 
 abstract interface class CatalogReader {
-  @override
   Future<List<CatalogProduct>> searchProducts(
     String query, {
     String? categoryId,
@@ -12,13 +11,10 @@ abstract interface class CatalogReader {
     int offset = 0,
   });
 
-  @override
   Future<CatalogProductDetails?> getProduct(String id);
 
-  @override
   Future<CatalogProductDetails?> findByBarcode(String rawBarcode);
 
-  @override
   Future<List<CatalogUnit>> listUnits(String productId);
 }
 
@@ -34,6 +30,7 @@ class CatalogService implements CatalogReader {
   String get branchId => _repository.branchId;
   final CatalogValidator _validator;
 
+  @override
   Future<List<CatalogProduct>> searchProducts(
     String query, {
     String? categoryId,
@@ -50,10 +47,12 @@ class CatalogService implements CatalogReader {
     );
   }
 
+  @override
   Future<CatalogProductDetails?> getProduct(String id) {
     return _repository.getProduct(id);
   }
 
+  @override
   Future<CatalogProductDetails?> findByBarcode(String rawBarcode) async {
     final barcode = _validator.normalizeBarcode(rawBarcode);
     if (barcode == null) return null;
@@ -89,6 +88,7 @@ class CatalogService implements CatalogReader {
     return _repository.archiveCategory(categoryId);
   }
 
+  @override
   Future<List<CatalogUnit>> listUnits(String productId) {
     return _repository.listUnits(productId);
   }
