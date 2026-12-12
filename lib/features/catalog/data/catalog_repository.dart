@@ -61,7 +61,7 @@ class CatalogRepository {
       columns: ['id'],
       where: 'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
           'AND deleted_at IS NULL AND id <> ?',
-      whereArgs: [category.name, category.parentId, category.id],
+      whereArgs: [category.name, category.parentId ?? '', category.id],
       limit: 1,
     );
     if (duplicate.isNotEmpty) {
