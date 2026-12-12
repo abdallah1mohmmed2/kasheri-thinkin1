@@ -16,7 +16,7 @@ class Money implements Comparable<Money> {
 
   factory Money.parse(String value) {
     final match = RegExp(
-      r'^([+-]?)(\d+)(?:\.(\d+))?$',
+      r'^([+-]?)(\\d+)(?:\\.(\\d+))?$',
     ).firstMatch(value.trim());
     if (match == null) {
       throw FormatException('Invalid monetary amount', value);
@@ -26,7 +26,8 @@ class Money implements Comparable<Money> {
     final whole = BigInt.parse(match.group(2)!);
     final fraction = match.group(3) ?? '';
     final kept = fraction.padRight(4, '0').substring(0, 4);
-    var magnitude = whole * BigInt.from(moneyScale) +
+    var magnitude =
+        whole * BigInt.from(moneyScale) +
         (kept.isEmpty ? BigInt.zero : BigInt.parse(kept));
 
     if (fraction.length > 4 && int.parse(fraction[4]) >= 5) {
@@ -73,8 +74,7 @@ class Money implements Comparable<Money> {
 
     final base = BigInt.from(_pow10(fractionDigits));
     final whole = rounded ~/ base;
-    final fraction =
-        (rounded % base).toString().padLeft(fractionDigits, '0');
+    final fraction = (rounded % base).toString().padLeft(fractionDigits, '0');
     return '$sign$whole.$fraction';
   }
 
@@ -117,6 +117,5 @@ class CurrencyPrecision {
   final String code;
   final int fractionDigits;
 
-  String format(Money amount) =>
-      amount.toDecimal(fractionDigits: fractionDigits);
+  String format(Money amount) => amount.toDecimal(fractionDigits: fractionDigits);
 }
