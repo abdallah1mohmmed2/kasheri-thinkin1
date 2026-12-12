@@ -1,0 +1,22 @@
+name: Agent 04 formatter diagnostic
+
+on:
+  push:
+    branches:
+      - agent/04-inventory
+    paths:
+      - ".github/workflows/agent04-format-diagnostic.yml"
+
+jobs:
+  formatter-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Show exact Dart formatter changes
+        run: |
+          dart format lib/features/inventory/data/inventory_repository.dart test/features/inventory/inventory_repository_test.dart
+          git diff --no-ext-diff -- lib/features/inventory/data/inventory_repository.dart test/features/inventory/inventory_repository_test.dart
