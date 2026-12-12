@@ -30,10 +30,10 @@ class SqlScriptRunner {
       break;
     }
     return RegExp(
-      r'^(BEGIN(?:\\s+TRANSACTION)?|COMMIT|END|ROLLBACK)\\b',
+      r'^(BEGIN(?:\s+TRANSACTION)?|COMMIT|END|ROLLBACK)\b',
       caseSensitive: false,
     ).hasMatch(remaining) ||
-        RegExp(r'^PRAGMA\\b', caseSensitive: false).hasMatch(remaining);
+        RegExp(r'^PRAGMA\b', caseSensitive: false).hasMatch(remaining);
   }
 
   @visibleForTesting
