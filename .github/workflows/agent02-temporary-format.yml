@@ -1,6 +1,7 @@
 name: Agent 02 temporary formatter
 on:
-  workflow_dispatch:
+  push:
+    branches: [agent/02-catalog]
 permissions:
   contents: write
 jobs:
