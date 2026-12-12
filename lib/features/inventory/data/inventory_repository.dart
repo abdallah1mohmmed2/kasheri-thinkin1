@@ -684,6 +684,59 @@ class InventoryRepository {
     return transferId;
   }
 
+  /// Returns only product/warehouse pairs whose batch balance differs from
+  /// the signed movement ledger. Movement quantities follow the repository's
+  /// inbound-positive/outbound-negative convention.
+  Future<List<Map<String, Object?>>> getStockReconciliation({
+    String? warehouseId,
+    String? productId,
+    double tolerance = 0.0000001,
+  }) async {
+    if (!tolerance.isFinite || tolerance < 0) {
+      throw ArgumentError.value(tolerance, 'tolerance');
+    }
+    final batchClauses = <String>[];
+    final movementClauses = <String>[];
+    final args = <Object?>[];
+    if (warehouseId != null) {
+      batchClauses.add('warehouse_id = ?');
+      movementClauses.add('warehouse_id = ?');
+      args.add(warehouseId);
+    }
+    if (productId != null) {
+      batchClauses.add('product_id = ?');
+      movementClauses.add('product_id = ?');
+      args.add(productId);
+    }
+    final batchWhere =
+        batchClauses.isEmpty ? '' : 'WHERE ${batchClauses.join(' AND ')}';
+    final movementWhere = movementClauses.isEmpty
+        ? ''
+        : 'WHERE ${movementClauses.join(' AND ')}';
+    return database.rawQuery('''
+      SELECT product_id, warehouse_id,
+             SUM(batch_quantity) AS batch_quantity,
+             SUM(movement_quantity) AS movement_quantity,
+             SUM(batch_quantity) - SUM(movement_quantity) AS variance
+      FROM (
+        SELECT product_id, warehouse_id, SUM(qty_base) AS batch_quantity,
+               0 AS movement_quantity
+        FROM stock_batches
+        $batchWhere
+        GROUP BY product_id, warehouse_id
+        UNION ALL
+        SELECT product_id, warehouse_id, 0 AS batch_quantity,
+               SUM(qty_base) AS movement_quantity
+        FROM stock_movements
+        $movementWhere
+        GROUP BY product_id, warehouse_id
+      )
+      GROUP BY product_id, warehouse_id
+      HAVING ABS(SUM(batch_quantity) - SUM(movement_quantity)) > ?
+      ORDER BY product_id, warehouse_id
+    ''', [...args, ...args, tolerance]);
+  }
+
   Future<List<Map<String, Object?>>> getMovementHistory({
     String? productId,
     String? warehouseId,
