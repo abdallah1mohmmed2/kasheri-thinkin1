@@ -34,12 +34,16 @@ void main() {
   test(
     'fresh local database installs canonical v8 and passes health checks',
     () async {
-      final directory = await Directory.systemTemp.createTemp('supermarket-db-');
+      final directory = await Directory.systemTemp.createTemp(
+        'supermarket-db-',
+      );
       final provider = SqliteDatabase(
         databasePath: '${directory.path}/test.sqlite',
       );
       try {
-        final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
+        final schema = await rootBundle.loadString(
+          SqliteDatabase.schemaAsset,
+        );
         expect(schema, contains('PRAGMA user_version = 8'));
         final db = await provider.database;
         final report = await DatabaseHealthService(db).inspect();
@@ -47,7 +51,10 @@ void main() {
         expect(report.integrityOk, isTrue);
         expect(report.foreignKeyViolations, 0);
         expect(report.userTableCount, greaterThanOrEqualTo(90));
-        expect((await db.rawQuery('PRAGMA foreign_keys')).first.values.first, 1);
+        expect(
+          (await db.rawQuery('PRAGMA foreign_keys')).first.values.first,
+          1,
+        );
       } finally {
         await provider.close();
         await directory.delete(recursive: true);
