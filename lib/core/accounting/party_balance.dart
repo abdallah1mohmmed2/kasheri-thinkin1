@@ -24,11 +24,11 @@ class PartyBalance {
   String label(CurrencyPrecision precision) {
     switch (status) {
       case PartyBalanceStatus.settled:
-        return 'مسدَّد (' + precision.format(Money.zero) + ')';
+        return 'مسدَّد (${precision.format(Money.zero)})';
       case PartyBalanceStatus.remainingForParty:
-        return 'متبقي له ' + precision.format(absoluteAmount);
+        return 'متبقي له ${precision.format(absoluteAmount)}';
       case PartyBalanceStatus.remainingFromParty:
-        return 'متبقي عليه ' + precision.format(absoluteAmount);
+        return 'متبقي عليه ${precision.format(absoluteAmount)}';
     }
   }
 
@@ -70,7 +70,8 @@ class CreditLimitPolicy {
         ? currentBalance.absoluteAmount
         : Money.zero;
     final exposure = currentExposure + additionalCredit;
-    final exceeded = creditLimit.scaled > 0 && exposure > creditLimit;
+    final exceeded =
+        creditLimit.scaled > 0 && exposure.compareTo(creditLimit) > 0;
     return CreditLimitDecision(
       allowed: !exceeded || authorizedOverride,
       exposure: exposure,
