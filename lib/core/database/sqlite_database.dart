@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -65,8 +65,8 @@ class SqliteDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         throw UnsupportedError(
-          'Database schema v' + oldVersion.toString() +
-              ' is not supported. A reviewed data-preserving migration is required.',
+          'Database schema v$oldVersion is not supported. '
+          'A reviewed data-preserving migration is required.',
         );
       },
     );
