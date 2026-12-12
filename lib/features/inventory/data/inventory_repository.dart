@@ -36,7 +36,8 @@ extension InventoryMovementTypeSql on InventoryMovementType {
         InventoryMovementType.saleReturn ||
         InventoryMovementType.unpackIn ||
         InventoryMovementType.transferIn ||
-        InventoryMovementType.opening => true,
+        InventoryMovementType.opening =>
+          true,
         _ => false,
       };
 }
@@ -56,8 +57,7 @@ class WarehouseRecord {
   final String name;
   final bool isSalesFloor;
 
-  factory WarehouseRecord.fromMap(Map<String, Object?> row) =>
-      WarehouseRecord(
+  factory WarehouseRecord.fromMap(Map<String, Object?> row) => WarehouseRecord(
         id: row['id']! as String,
         branchId: row['branch_id']! as String,
         code: row['code']! as String,
@@ -435,8 +435,7 @@ class InventoryRepository {
         whereArgs: [warehouseId],
         limit: 1,
       );
-      if (warehouses.isEmpty ||
-          warehouses.single['branch_id'] != branchId) {
+      if (warehouses.isEmpty || warehouses.single['branch_id'] != branchId) {
         throw StateError(
           'Stocktake warehouse must belong to the selected branch.',
         );
@@ -684,7 +683,6 @@ class InventoryRepository {
     });
     return transferId;
   }
-
 
   Future<List<Map<String, Object?>>> getMovementHistory({
     String? productId,
