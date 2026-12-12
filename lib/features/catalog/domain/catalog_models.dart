@@ -25,11 +25,11 @@ class CatalogCategory {
   }
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'parent_id': parentId,
-        'name': name,
-        'sort_order': sortOrder,
-      };
+    'id': id,
+    'parent_id': parentId,
+    'name': name,
+    'sort_order': sortOrder,
+  };
 }
 
 class CatalogProduct {
@@ -76,18 +76,18 @@ class CatalogProduct {
   }
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'branch_id': branchId,
-        'code': code,
-        'name': name,
-        'category_id': categoryId,
-        'is_scale_item': isScaleItem ? 1 : 0,
-        'scale_plu_code': scalePluCode,
-        'base_unit_name': baseUnitName,
-        'track_expiry': trackExpiry ? 1 : 0,
-        'pricing_currency_code': pricingCurrencyCode,
-        'is_active': isActive ? 1 : 0,
-      };
+    'id': id,
+    'branch_id': branchId,
+    'code': code,
+    'name': name,
+    'category_id': categoryId,
+    'is_scale_item': isScaleItem ? 1 : 0,
+    'scale_plu_code': scalePluCode,
+    'base_unit_name': baseUnitName,
+    'track_expiry': trackExpiry ? 1 : 0,
+    'pricing_currency_code': pricingCurrencyCode,
+    'is_active': isActive ? 1 : 0,
+  };
 }
 
 class CatalogUnit {
@@ -122,14 +122,14 @@ class CatalogUnit {
   }
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'product_id': productId,
-        'unit_name': unitName,
-        'conversion_factor': conversionFactor,
-        'barcode': barcode,
-        'is_base_unit': isBaseUnit ? 1 : 0,
-        'is_default_sale': isDefaultSale ? 1 : 0,
-      };
+    'id': id,
+    'product_id': productId,
+    'unit_name': unitName,
+    'conversion_factor': conversionFactor,
+    'barcode': barcode,
+    'is_base_unit': isBaseUnit ? 1 : 0,
+    'is_default_sale': isDefaultSale ? 1 : 0,
+  };
 }
 
 class CatalogProductDetails {

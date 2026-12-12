@@ -73,19 +73,15 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
         isActive: old?.isActive ?? true,
       );
       if (old == null) {
-        await widget.service.createProduct(
-          product,
-          baseBarcode: _barcode.text,
-        );
+        await widget.service.createProduct(product, baseBarcode: _barcode.text);
       } else {
         await widget.service.updateProduct(product);
       }
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -163,8 +159,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
                     decoration: const InputDecoration(
                       labelText: 'رمز PLU (4 أرقام)',
                     ),
-                    validator: (v) => _scale &&
-                            (v == null || !RegExp(r'^\d{4}$').hasMatch(v))
+                    validator: (v) =>
+                        _scale && (v == null || !RegExp(r'^\d{4}$').hasMatch(v))
                         ? 'أدخل أربعة أرقام'
                         : null,
                   ),
@@ -205,4 +201,3 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
     );
   }
 }
-

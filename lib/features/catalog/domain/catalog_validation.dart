@@ -67,9 +67,7 @@ class CatalogValidator {
       );
     }
     if (category.parentId == category.id) {
-      throw const CatalogValidationException(
-        'لا يمكن جعل التصنيف أباً لنفسه',
-      );
+      throw const CatalogValidationException('لا يمكن جعل التصنيف أباً لنفسه');
     }
     return CatalogCategory(
       id: category.id,

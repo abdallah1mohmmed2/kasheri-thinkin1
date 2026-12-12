@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,9 +21,12 @@ void main() {
   setUp(() async {
     database = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
-      options: OpenDatabaseOptions(onCreate: (db, version) async {
-        await _createCatalogFixture(db);
-      }, version: 1),
+      options: OpenDatabaseOptions(
+        onCreate: (db, version) async {
+          await _createCatalogFixture(db);
+        },
+        version: 1,
+      ),
     );
     service = CatalogService(
       repository: CatalogRepository(database: database, branchId: 'branch-1'),
@@ -81,11 +85,7 @@ void main() {
 
   test('prevents category hierarchy cycles', () async {
     final root = CatalogCategory(id: 'root', name: 'مواد غذائية');
-    final child = CatalogCategory(
-      id: 'child',
-      name: 'حبوب',
-      parentId: root.id,
-    );
+    final child = CatalogCategory(id: 'child', name: 'حبوب', parentId: root.id);
     await service.saveCategory(root);
     await service.saveCategory(child);
 
@@ -199,25 +199,31 @@ void main() {
     expect((await service.getProduct(product.id))!.product.name, 'اسم جديد');
   });
 
-  test('reassigns the base unit atomically and prevents archiving it', () async {
-    final product = _product(code: 'BASE-1', name: 'صنف الوحدات');
-    await service.createProduct(product);
-    final carton = CatalogUnit(
-      productId: product.id,
-      unitName: 'كرتون',
-      conversionFactor: 1,
-      isBaseUnit: true,
-    );
-    await service.saveUnit(carton);
+  test(
+    'reassigns the base unit atomically and prevents archiving it',
+    () async {
+      final product = _product(code: 'BASE-1', name: 'صنف الوحدات');
+      await service.createProduct(product);
+      final carton = CatalogUnit(
+        productId: product.id,
+        unitName: 'كرتون',
+        conversionFactor: 1,
+        isBaseUnit: true,
+      );
+      await service.saveUnit(carton);
 
-    final units = await service.listUnits(product.id);
-    expect(units.singleWhere((unit) => unit.isBaseUnit).unitName, 'كرتون');
-    expect((await service.getProduct(product.id))!.product.baseUnitName, 'كرتون');
-    await expectLater(
-      service.archiveUnit(units.singleWhere((unit) => unit.isBaseUnit).id),
-      throwsA(isA<CatalogConflictException>()),
-    );
-  });
+      final units = await service.listUnits(product.id);
+      expect(units.singleWhere((unit) => unit.isBaseUnit).unitName, 'كرتون');
+      expect(
+        (await service.getProduct(product.id))!.product.baseUnitName,
+        'كرتون',
+      );
+      await expectLater(
+        service.archiveUnit(units.singleWhere((unit) => unit.isBaseUnit).id),
+        throwsA(isA<CatalogConflictException>()),
+      );
+    },
+  );
 
   test('rejects duplicate category names under the same parent', () async {
     await service.saveCategory(CatalogCategory(id: 'cat-a', name: 'مشروبات'));
@@ -274,11 +280,11 @@ void main() {
     );
 
     final updated = await service.listUnits(product.id);
-    expect(updated.singleWhere((unit) => unit.id == carton.id).unitName, 'صندوق');
     expect(
-      await service.findByBarcode('6291234567893'),
-      isNotNull,
+      updated.singleWhere((unit) => unit.id == carton.id).unitName,
+      'صندوق',
     );
+    expect(await service.findByBarcode('6291234567893'), isNotNull);
   });
 
   test('product and unit data remain in SQLite after reopening', () async {

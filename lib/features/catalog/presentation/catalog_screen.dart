@@ -6,10 +6,7 @@ import 'catalog_management_dialogs.dart';
 import 'catalog_product_dialog.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({
-    required this.service,
-    super.key,
-  });
+  const CatalogScreen({required this.service, super.key});
 
   final CatalogService service;
 
@@ -87,7 +84,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<void> _manageUnits(CatalogProduct product) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => CatalogUnitDialog(service: widget.service, product: product),
+      builder: (_) =>
+          CatalogUnitDialog(service: widget.service, product: product),
     );
     _load();
   }
@@ -102,9 +100,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   void _showError(Object error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error.toString())),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error.toString())));
   }
 
   @override
@@ -235,4 +232,3 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 }
-

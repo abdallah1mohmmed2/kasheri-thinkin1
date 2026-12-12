@@ -35,10 +35,8 @@ class CatalogPersistenceException implements Exception {
 const _catalogUuid = Uuid();
 
 class CatalogRepository {
-  CatalogRepository({
-    required Database database,
-    required this.branchId,
-  }) : _database = database {
+  CatalogRepository({required Database database, required this.branchId})
+    : _database = database {
     if (branchId.trim().isEmpty) {
       throw ArgumentError.value(branchId, 'branchId', 'Must not be empty');
     }
@@ -61,13 +59,16 @@ class CatalogRepository {
     final duplicate = await _database.query(
       'product_categories',
       columns: ['id'],
-      where: 'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
+      where:
+          'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
           'AND deleted_at IS NULL AND id <> ?',
       whereArgs: [category.name, category.parentId, category.id],
       limit: 1,
     );
     if (duplicate.isNotEmpty) {
-      throw const CatalogConflictException('يوجد تصنيف بالاسم نفسه تحت الأب نفسه');
+      throw const CatalogConflictException(
+        'يوجد تصنيف بالاسم نفسه تحت الأب نفسه',
+      );
     }
     try {
       final existing = await _database.query(
@@ -85,10 +86,10 @@ class CatalogRepository {
         'deleted_at': null,
       };
       if (existing.isEmpty) {
-        await _database.insert(
-          'product_categories',
-          {'id': category.id, ...values},
-        );
+        await _database.insert('product_categories', {
+          'id': category.id,
+          ...values,
+        });
       } else {
         await _database.update(
           'product_categories',
@@ -107,7 +108,9 @@ class CatalogRepository {
     final visited = <String>{};
     while (parentId != null) {
       if (parentId == category.id || !visited.add(parentId)) {
-        throw const CatalogConflictException('توجد حلقة غير صالحة في التصنيفات');
+        throw const CatalogConflictException(
+          'توجد حلقة غير صالحة في التصنيفات',
+        );
       }
       final rows = await _database.query(
         'product_categories',
@@ -236,7 +239,9 @@ class CatalogRepository {
     String? baseBarcode,
   }) async {
     if (product.branchId != branchId) {
-      throw const CatalogConflictException('لا يمكن إنشاء صنف خارج الفرع النشط');
+      throw const CatalogConflictException(
+        'لا يمكن إنشاء صنف خارج الفرع النشط',
+      );
     }
     await _database.transaction((txn) async {
       try {
@@ -260,7 +265,9 @@ class CatalogRepository {
 
   Future<void> updateProduct(CatalogProduct product) async {
     if (product.branchId != branchId) {
-      throw const CatalogConflictException('لا يمكن تعديل صنف خارج الفرع النشط');
+      throw const CatalogConflictException(
+        'لا يمكن تعديل صنف خارج الفرع النشط',
+      );
     }
     final current = await _database.query(
       'products',
@@ -277,7 +284,9 @@ class CatalogRepository {
         'غيّر الوحدة الأساسية من شاشة إدارة الوحدات حتى تبقى علاقة الوحدة متطابقة',
       );
     }
-    final values = product.toMap()..remove('id')..remove('branch_id');
+    final values = product.toMap()
+      ..remove('id')
+      ..remove('branch_id');
     values['updated_at'] = DateTime.now().toUtc().toIso8601String();
     try {
       await _database.update(
@@ -381,7 +390,9 @@ class CatalogRepository {
           );
         }
       } on DatabaseException catch (error) {
-        throw CatalogConflictException('تعارض في اسم الوحدة أو الباركود: $error');
+        throw CatalogConflictException(
+          'تعارض في اسم الوحدة أو الباركود: $error',
+        );
       }
       if (unit.isBaseUnit) {
         await txn.update(
@@ -417,7 +428,8 @@ class CatalogRepository {
     final count = await _database.update(
       'product_units_barcodes',
       {'deleted_at': DateTime.now().toUtc().toIso8601String()},
-      where: 'id = ? AND product_id IN '
+      where:
+          'id = ? AND product_id IN '
           '(SELECT id FROM products WHERE branch_id = ?)',
       whereArgs: [unitId, branchId],
     );

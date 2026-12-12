@@ -49,9 +49,8 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -73,9 +72,8 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -115,27 +113,29 @@ class _CatalogCategoryDialogState extends State<CatalogCategoryDialog> {
               child: ListView(
                 shrinkWrap: true,
                 children: _categories
-                    .map((c) => ListTile(
-                          dense: true,
-                          title: Text(c.name),
-                          subtitle: Text(c.parentId == null
-                              ? 'رئيسي'
-                              : 'تصنيف فرعي'),
-                          trailing: Wrap(
-                            children: [
-                              IconButton(
-                                tooltip: 'تعديل التصنيف',
-                                onPressed: () => _editCategory(c),
-                                icon: const Icon(Icons.edit_outlined),
-                              ),
-                              IconButton(
-                                tooltip: 'إيقاف التصنيف',
-                                onPressed: () => _archiveCategory(c.id),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          ),
-                        ))
+                    .map(
+                      (c) => ListTile(
+                        dense: true,
+                        title: Text(c.name),
+                        subtitle: Text(
+                          c.parentId == null ? 'رئيسي' : 'تصنيف فرعي',
+                        ),
+                        trailing: Wrap(
+                          children: [
+                            IconButton(
+                              tooltip: 'تعديل التصنيف',
+                              onPressed: () => _editCategory(c),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'إيقاف التصنيف',
+                              onPressed: () => _archiveCategory(c.id),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -240,9 +240,8 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -293,7 +292,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
             ),
             TextField(
               controller: _factor,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'معامل التحويل إلى الوحدة الأساسية',
               ),
@@ -301,7 +302,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
             TextField(
               controller: _barcode,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'الباركود (اختياري)'),
+              decoration: const InputDecoration(
+                labelText: 'الباركود (اختياري)',
+              ),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
