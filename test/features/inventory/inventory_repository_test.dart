@@ -329,7 +329,8 @@ void main() {
     },
   );
 
-  test('storage locations are scoped, assignable and safely deactivated', () async {
+  test('storage locations are scoped, assignable and safely deactivated',
+      () async {
     final locationId = await inventory.createStorageLocation(
       warehouseId: 'warehouse-a',
       label: '  Shelf A1  ',
