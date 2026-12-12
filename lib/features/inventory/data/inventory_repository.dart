@@ -738,6 +738,128 @@ class InventoryRepository {
     ''', [warehouseId, from, through]);
   }
 
+  /// Lists active storage locations in one active warehouse.
+  Future<List<Map<String, Object?>>> listStorageLocations({
+    required String warehouseId,
+  }) {
+    return database.query(
+      'storage_locations',
+      where: 'warehouse_id = ? AND deleted_at IS NULL',
+      whereArgs: [warehouseId],
+      orderBy: 'aisle COLLATE NOCASE, shelf COLLATE NOCASE, label COLLATE NOCASE',
+    );
+  }
+
+  /// Creates a location only under an active warehouse.
+  Future<String> createStorageLocation({
+    required String warehouseId,
+    required String label,
+    String? aisle,
+    String? shelf,
+  }) async {
+    final normalizedLabel = label.trim();
+    if (normalizedLabel.isEmpty) {
+      throw ArgumentError('Storage location label is required.');
+    }
+    final id = _uuid.v4();
+    await database.transaction((txn) async {
+      final warehouses = await txn.query(
+        'warehouses',
+        columns: ['id'],
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [warehouseId],
+        limit: 1,
+      );
+      if (warehouses.isEmpty) {
+        throw StateError('Active warehouse not found.');
+      }
+      await txn.insert('storage_locations', {
+        'id': id,
+        'warehouse_id': warehouseId,
+        'aisle': _normalizeOptionalText(aisle),
+        'shelf': _normalizeOptionalText(shelf),
+        'label': normalizedLabel,
+      });
+    });
+    return id;
+  }
+
+  /// Assigns a product to a location after checking branch/warehouse scope.
+  Future<void> assignProductToLocation({
+    required String productId,
+    required String locationId,
+  }) async {
+    await database.transaction((txn) async {
+      final rows = await txn.rawQuery('''
+        SELECT sl.warehouse_id, w.branch_id, p.branch_id AS product_branch_id
+        FROM storage_locations sl
+        JOIN warehouses w ON w.id = sl.warehouse_id
+        JOIN products p ON p.id = ?
+        WHERE sl.id = ? AND sl.deleted_at IS NULL
+          AND w.deleted_at IS NULL
+          AND (p.branch_id IS NULL OR p.branch_id = w.branch_id)
+        LIMIT 1
+      ''', [productId, locationId]);
+      if (rows.isEmpty) {
+        throw StateError('Product or active storage location is invalid.');
+      }
+      await txn.insert(
+        'product_locations',
+        {'product_id': productId, 'location_id': locationId},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    });
+  }
+
+  Future<void> removeProductFromLocation({
+    required String productId,
+    required String locationId,
+  }) async {
+    await database.delete(
+      'product_locations',
+      where: 'product_id = ? AND location_id = ?',
+      whereArgs: [productId, locationId],
+    );
+  }
+
+  /// Soft-deactivates an empty location; batches/history remain intact.
+  Future<void> deactivateStorageLocation(String locationId) async {
+    await database.transaction((txn) async {
+      final locations = await txn.query(
+        'storage_locations',
+        columns: ['id'],
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [locationId],
+        limit: 1,
+      );
+      if (locations.isEmpty) {
+        throw StateError('Storage location not found or inactive.');
+      }
+      final batches = await txn.rawQuery(
+        'SELECT COUNT(*) AS count FROM stock_batches '
+        'WHERE location_id = ? AND qty_base > 0',
+        [locationId],
+      );
+      if ((batches.single['count'] as num).toInt() > 0) {
+        throw StateError('Cannot deactivate a location containing stock.');
+      }
+      final changed = await txn.update(
+        'storage_locations',
+        {'deleted_at': DateTime.now().toUtc().toIso8601String()},
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [locationId],
+      );
+      if (changed != 1) {
+        throw StateError('Storage location could not be deactivated.');
+      }
+    });
+  }
+
+  static String? _normalizeOptionalText(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
+  }
+
   Future<void> _validateProductWarehouse(
     Transaction txn,
     String productId,
