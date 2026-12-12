@@ -161,8 +161,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
                     ),
                     validator: (v) =>
                         _scale && (v == null || !RegExp(r'^\d{4}$').hasMatch(v))
-                        ? 'أدخل أربعة أرقام'
-                        : null,
+                            ? 'أدخل أربعة أرقام'
+                            : null,
                   ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

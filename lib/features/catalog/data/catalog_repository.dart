@@ -36,7 +36,7 @@ const _catalogUuid = Uuid();
 
 class CatalogRepository {
   CatalogRepository({required Database database, required this.branchId})
-    : _database = database {
+      : _database = database {
     if (branchId.trim().isEmpty) {
       throw ArgumentError.value(branchId, 'branchId', 'Must not be empty');
     }
@@ -59,8 +59,7 @@ class CatalogRepository {
     final duplicate = await _database.query(
       'product_categories',
       columns: ['id'],
-      where:
-          'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
+      where: 'name = ? AND COALESCE(parent_id, \'\') = COALESCE(?, \'\') '
           'AND deleted_at IS NULL AND id <> ?',
       whereArgs: [category.name, category.parentId, category.id],
       limit: 1,
@@ -428,8 +427,7 @@ class CatalogRepository {
     final count = await _database.update(
       'product_units_barcodes',
       {'deleted_at': DateTime.now().toUtc().toIso8601String()},
-      where:
-          'id = ? AND product_id IN '
+      where: 'id = ? AND product_id IN '
           '(SELECT id FROM products WHERE branch_id = ?)',
       whereArgs: [unitId, branchId],
     );

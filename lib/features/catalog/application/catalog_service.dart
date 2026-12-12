@@ -22,8 +22,8 @@ class CatalogService implements CatalogReader {
   CatalogService({
     required CatalogRepository repository,
     CatalogValidator validator = const CatalogValidator(),
-  }) : _repository = repository,
-       _validator = validator;
+  })  : _repository = repository,
+        _validator = validator;
 
   final CatalogRepository _repository;
 
