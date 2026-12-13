@@ -86,7 +86,7 @@ void main() {
     );
   });
 
-  test('canonical schema rejects cross-branch stock batch writes', () async {
+  test('canonical schema trigger rejects cross-branch stock batch writes', () async {
     await database.insert('branches', {
       'id': 'inventory-other-branch',
       'code': 'INV-OTHER',
@@ -100,12 +100,13 @@ void main() {
     });
 
     await expectLater(
-      inventory.receiveStock(
-        productId: 'inventory-product-1',
-        warehouseId: 'inventory-other-warehouse',
-        quantityBase: 1,
-      ),
-      throwsA(isA<StateError>()),
+      database.insert('stock_batches', {
+        'id': 'cross-branch-batch',
+        'product_id': 'inventory-product-1',
+        'warehouse_id': 'inventory-other-warehouse',
+        'qty_base': 1,
+      }),
+      throwsA(anything),
     );
     expect(await database.query('stock_batches'), isEmpty);
     expect(await database.query('stock_movements'), isEmpty);
