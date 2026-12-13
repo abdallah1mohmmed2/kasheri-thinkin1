@@ -141,7 +141,9 @@ void main() {
     expect(await service.getProduct('other-product'), isNull);
   });
 
-  testWidgets('catalog screen renders RTL catalog actions', (tester) async {
+  testWidgets(
+    'catalog screen renders RTL catalog actions',
+    (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Directionality(
@@ -165,8 +167,9 @@ void main() {
     expect(find.text('إضافة صنف'), findsOneWidget);
   });
 
-  testWidgets('catalog search shows a clear empty state and resets filters',
-      (tester) async {
+  testWidgets(
+    'catalog search shows a clear empty state and resets filters',
+    (tester) async {
     await service.createProduct(_product(code: 'UI-001', name: 'أرز بسمتي'));
     await tester.pumpWidget(
       MaterialApp(
@@ -202,8 +205,9 @@ void main() {
     expect(find.text('أرز بسمتي'), findsOneWidget);
   });
 
-  testWidgets('catalog status chips isolate inactive products',
-      (tester) async {
+  testWidgets(
+    'catalog status chips isolate inactive products',
+    (tester) async {
     final active = _product(code: 'ACTIVE-UI', name: 'صنف نشط');
     final inactive = _product(code: 'INACTIVE-UI', name: 'صنف متوقف');
     await service.createProduct(active);
