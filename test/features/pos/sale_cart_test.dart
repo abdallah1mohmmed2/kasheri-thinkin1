@@ -32,6 +32,14 @@ void main() {
       expect(split.lineCount, 2);
     });
 
+    test('does not merge same product/unit with a different cost snapshot', () {
+      final cart = SaleCart.empty().add(line());
+      expect(
+        () => cart.add(line(cost: '1.2500')),
+        throwsA(isA<SaleCartException>()),
+      );
+    });
+
     test('updates and removes lines immutably', () {
       final original = SaleCart.empty().add(line());
       final updated = original.updateQuantity('p1::each', 25000);
