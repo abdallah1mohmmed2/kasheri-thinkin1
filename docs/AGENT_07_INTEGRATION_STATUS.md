@@ -8,8 +8,11 @@
 - Existing tests cover date boundaries/reversed ranges, amount precision/rounding/negative values/int64 minimum, party-balance wording, and immutable/unique columns.
 - The previous Android CI attempt failed only at the formatting gate: Dart reported both report model and test files as changed by `dart format`. The Windows job passed analysis, tests, and Windows build.
 - The test file formatting was corrected in `9ae5da77fdb70c74130def0f572ce817adf611ab`. A follow-up CI run showed the report model still needed one formatter-specific line-wrap adjustment; that correction is in `b7eefce2335f74636fbd51840639dfac1e3181a9`.
-- CI run `49133312235` confirmed the test file now passes formatting, but the model file still failed the formatter gate. The model was corrected in `b7eefce2335f74636fbd51840639dfac1e3181a9`; the next run must confirm the gate. No green result is claimed.
-- Report SQL queries, SQLite adapters, PDF/thermal output, report navigation/UI, and full-schema integration tests are not implemented yet.
+- CI run `49133312235` confirmed the test file passed formatting, but the model file still failed the formatter gate. The model was corrected in `b7eefce2335f74636fbd51840639dfac1e3181a9`.
+- SQLite query adapter and FFI tests were added afterward; the latest branch head requires a fresh CI run before any pass can be claimed.
+- Added `SqliteReportQueries` with parameterized, branch-scoped read-only queries for sales invoices, sales returns, inventory batches, purchase invoices, and party ledger entries. These return source values without financial aggregation, currency conversion, or quantity rounding.
+- Added in-memory SQLite FFI tests covering the five query paths and required branch scope. These tests use minimal table fixtures, not the complete Schema v8 migration; full-schema integration remains open.
+- PDF/thermal output, report navigation/UI, and currency-safe financial totals remain unimplemented.
 
 This layer deliberately does not recalculate source totals, introduce a second accounting engine, or modify shared app registration, package manifests, or schema.
 
@@ -24,8 +27,8 @@ This layer deliberately does not recalculate source totals, introduce a second a
 
 ## Remaining acceptance blockers
 
-1. Publish and review SQLite database access contracts and feature query interfaces.
-2. Implement parameterized, branch-scoped SQLite report queries for sales, inventory, purchases, and finance without duplicating accounting calculations.
+1. Integrate and review Agent 01's SQLite lifecycle contract; `SqliteReportQueries` currently accepts the already-open `DatabaseExecutor` so it does not create a competing connection.
+2. Expand query coverage against the full schema and confirm return/status semantics with Agents 03–06.
 3. Add uniform read-only adapters that map feature-owned results to report rows and preserve currency/quantity precision.
 4. Complete PDF and thermal receipt/report templates using the shared report template and approved fonts/layout.
 5. Add integration tests against a database created from the complete Schema v8 migration and realistic fixture data, including branch isolation, date boundaries, returns/voids, currencies, and empty-result cases.
@@ -35,5 +38,5 @@ This layer deliberately does not recalculate source totals, introduce a second a
 
 - Previous CI run `49014775694`: Windows succeeded through analyze, tests, and Windows build; Android failed at `dart format --output=none --set-exit-if-changed .`, identifying the two report files above.
 - Formatting fixes were pushed; latest CI run `49133312235` is queued.
-- Local Flutter/Dart SDK is unavailable here, so no local test or build pass is claimed.
+- Local Flutter/Dart SDK is unavailable here, so no local test or build pass is claimed. The new query test fixtures still require CI validation.
 - PR #6 remains open and is not merged.
