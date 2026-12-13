@@ -19,9 +19,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: InventoryScreen(
-          repository: repository,
-          branchId: branchId,
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: InventoryScreen(
+            repository: repository,
+            branchId: branchId,
+          ),
         ),
       ),
     );
