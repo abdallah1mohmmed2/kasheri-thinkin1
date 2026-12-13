@@ -86,6 +86,17 @@ class FinancePostingService {
             session.branchId, draft.currencyCode);
         final cashChartId = cash['account_id'] as String?;
         if (cashChartId == null) throw StateError('Cash account has no chart account.');
+        final cashSide = draft.type == VoucherType.receipt
+            ? JournalSide.debit
+            : JournalSide.credit;
+        if (!journalLines.any((line) =>
+            line.accountId == cashChartId &&
+            line.side == cashSide &&
+            line.amount == draft.amount)) {
+          throw ArgumentError(
+            'The voucher journal must post the exact voucher amount to its cash account.',
+          );
+        }
         await _journal(txn, session, journalId, journalDraft,
             draft.currencyCode, 'VOUCHER', id);
         final no = 'VCH-' + DateTime.now().microsecondsSinceEpoch.toString();
