@@ -188,7 +188,7 @@ void main() {
         currencyCode: 'YER',
       );
       expect(ledger.single['doc_no'], 'S-1');
-  });
+    });
 
   test('rejects empty branch scope', () {
     expect(
