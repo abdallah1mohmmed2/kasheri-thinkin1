@@ -35,6 +35,15 @@ final class SaleReturnLine {
     if (previouslyRefundedTotal > originalLineNetTotal) {
       throw const SaleReturnException('Previous refunds exceed the original line total.');
     }
+    final expectedPreviousRefund = originalLineNetTotal.multiplyByRatio(
+      previouslyReturnedQuantityScaled,
+      soldQuantityScaled,
+    );
+    if (previouslyRefundedTotal != expectedPreviousRefund) {
+      throw const SaleReturnException(
+        'Previous refunded amount does not match the original sale-line allocation.',
+      );
+    }
   }
 
   final String originalInvoiceLineId;
