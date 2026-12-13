@@ -125,6 +125,15 @@ void main() {
       'unit_price': 10,
       'line_total': 10,
     });
+    await db.insert('sales_invoices', {
+      'id': 'sale-cross-party',
+      'branch_id': 'branch-a',
+      'invoice_no': 'S-CROSS',
+      'invoice_date': '2026-12-02',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-b',
+    });
     final sales = await reports.sales(
       branchId: 'branch-a',
       range: range,
@@ -133,6 +142,15 @@ void main() {
     expect(sales, hasLength(1));
     expect(sales.single['invoice_no'], 'S-1');
     expect(sales.single['line_count'], 1);
+    expect(sales.single['party_name'], 'عميل الفرع الأول');
+    expect(
+      sales.any((row) => row['invoice_no'] == 'S-CROSS'),
+      isTrue,
+    );
+    expect(
+      sales.firstWhere((row) => row['invoice_no'] == 'S-CROSS')['party_name'],
+      isNull,
+    );
 
     await db.insert('sales_returns', {
       'id': 'return-a',
@@ -224,6 +242,16 @@ void main() {
       'effective_base_cost': 5,
       'line_total': 5,
     });
+    await db.insert('purchase_invoices', {
+      'id': 'purchase-cross-party',
+      'branch_id': 'branch-a',
+      'invoice_no': 'P-CROSS',
+      'invoice_date': '2026-12-06',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-b',
+      'warehouse_id': 'warehouse-a',
+    });
     final purchases = await reports.purchases(
       branchId: 'branch-a',
       range: range,
@@ -231,6 +259,10 @@ void main() {
     expect(purchases, hasLength(1));
     expect(purchases.single['supplier_name'], 'عميل الفرع الأول');
     expect(purchases.single['line_count'], 1);
+    expect(
+      purchases.any((row) => row['invoice_no'] == 'P-CROSS'),
+      isFalse,
+    );
 
     await db.insert('lah_alayh_ledger', {
       'id': 'ledger-a',
@@ -271,6 +303,95 @@ void main() {
       range: range,
     );
     expect(rows, isEmpty);
+  });
+
+  test('filters sales by inclusive dates and optional status', () async {
+    for (final entry in [
+      ('before', '2026-11-30', 'POSTED'),
+      ('from', '2026-12-01', 'DRAFT'),
+      ('through', '2026-12-31T23:59:59Z', 'POSTED'),
+      ('after', '2027-01-01', 'POSTED'),
+    ]) {
+      await db.insert('sales_invoices', {
+        'id': 'date-${entry.$1}',
+        'branch_id': 'branch-a',
+        'invoice_no': entry.$1,
+        'invoice_date': entry.$2,
+        'status': entry.$3,
+        'currency_code': 'YER',
+      });
+    }
+
+    final posted = await reports.sales(
+      branchId: 'branch-a',
+      range: range,
+      status: 'POSTED',
+    );
+    expect(posted.map((row) => row['invoice_no']), ['through']);
+    final allStatuses = await reports.sales(
+      branchId: 'branch-a',
+      range: range,
+    );
+    expect(
+      allStatuses.map((row) => row['invoice_no']).toSet(),
+      {'from', 'through'},
+    );
+  });
+
+  test('inventory filters preserve quantity and follow FEFO ordering', () async {
+    for (final batch in [
+      ('later', '2027-03-01', 2),
+      ('earlier', '2027-01-01', 3),
+      ('no-expiry', null, 4),
+      ('zero', '2026-12-20', 0),
+    ]) {
+      await db.insert('stock_batches', {
+        'id': batch.$1,
+        'product_id': 'product-a',
+        'warehouse_id': 'warehouse-a',
+        'batch_no': batch.$1,
+        'expiry_date': batch.$2,
+        'qty_base': batch.$3,
+        'received_at': '2026-12-01',
+      });
+    }
+    final batches = await reports.inventoryBatches(
+      branchId: 'branch-a',
+      warehouseId: 'warehouse-a',
+      productId: 'product-a',
+    );
+    expect(
+      batches.map((row) => row['batch_no']),
+      ['earlier', 'later'],
+    );
+    final includingZero = await reports.inventoryBatches(
+      branchId: 'branch-a',
+      positiveStockOnly: false,
+    );
+    expect(includingZero, hasLength(4));
+  });
+
+  test('rejects empty branch scope for every query', () async {
+    expect(
+      () => reports.sales(branchId: ' ', range: range),
+      throwsArgumentError,
+    );
+    expect(
+      () => reports.salesReturns(branchId: '', range: range),
+      throwsArgumentError,
+    );
+    expect(
+      () => reports.inventoryBatches(branchId: '  '),
+      throwsArgumentError,
+    );
+    expect(
+      () => reports.purchases(branchId: '', range: range),
+      throwsArgumentError,
+    );
+    expect(
+      () => reports.partyLedger(branchId: '', range: range),
+      throwsArgumentError,
+    );
   });
 
   test('rejects empty branch scope', () {
