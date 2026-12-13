@@ -104,3 +104,15 @@ The schema-backed query tests explicitly disable foreign-key enforcement because
 - Printing remains gated: no shared report template implementation, approved PDF/thermal API, font/assets ownership, or platform package/build contract is present in the integration tree. No PDF or thermal implementation is claimed.
 - Agent 01 PR #5 remains open/unmerged and describes lifecycle plus scaled-money sidecar work on its own branch; none of those files are yet available on `integration/supermarket-erp`. Agent 07 does not copy or reimplement them.
 - PR #6 remains open and unmerged. No other agent branch or integration branch was changed.
+
+
+## CI failure diagnosis and correction — 2026-12-13
+
+- PR CI run `49159702216` failed on the expanded test commit.
+- Android failure was formatting-only in `sqlite_report_queries_test.dart`; Windows reached tests after analysis succeeded.
+- Three test assumptions were corrected:
+  1. Sales uses a LEFT JOIN for optional party metadata. A document referencing another branch's party remains in the report, but its party columns are null. The test now asserts both document rows and separately verifies the foreign party name is not exposed.
+  2. Schema v8 sales status CHECK permits HELD/POSTED/VOID, not DRAFT. The date-boundary test now uses HELD.
+  3. FEFO query includes positive-stock batches without an expiry date after dated batches. The expected ordering now includes the no-expiry batch.
+- Removed the unnecessary sqflite import reported by Windows analysis.
+- A fresh Android/Windows CI run is required for this correction; no green status is claimed yet.
