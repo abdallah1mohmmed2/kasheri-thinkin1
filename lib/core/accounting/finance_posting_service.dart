@@ -314,33 +314,38 @@ class FinancePostingService {
   Future<String> _idempotent({required BranchSessionContext session,
     required String requestId,required String method,required String path,
     required String hash,required String action,required String entityType,
-    required String entityId,required Future<String> Function(Transaction) operation}) {
+    required String entityId,required Future<String> Function(Transaction) operation}) async {
     if(requestId.trim().isEmpty) throw ArgumentError('requestId is required.');
-    return runner.run<String>(session:session,action:action,entityType:entityType,
-      entityId:entityId,requestId:requestId,newData:{'request_hash':hash},
-      operation:(txn) async {
-        final found=await txn.query('idempotency_keys',where:'key=?',
-          whereArgs:[requestId],limit:1);
-        if(found.isNotEmpty) {
-          final row=found.single;
-          if(row['user_id']!=session.userId || row['request_hash']!=hash ||
-             row['request_method']!=method || row['request_path']!=path) {
-            throw StateError('Idempotency key was used for a different request.');
+    try {
+      return await runner.run<String>(session:session,action:action,entityType:entityType,
+        entityId:entityId,requestId:requestId,newData:{'request_hash':hash},
+        operation:(txn) async {
+          final found=await txn.query('idempotency_keys',where:'key=?',
+            whereArgs:[requestId],limit:1);
+          if(found.isNotEmpty) {
+            final row=found.single;
+            if(row['user_id']!=session.userId || row['request_hash']!=hash ||
+               row['request_method']!=method || row['request_path']!=path) {
+              throw StateError('Idempotency key was used for a different request.');
+            }
+            final body=row['response_body'] as String?;
+            if(body==null) throw StateError('Idempotency response is incomplete.');
+            final previousId=(jsonDecode(body) as Map<String,dynamic>)['id'] as String;
+            throw _IdempotentReplay(previousId);
           }
-          final body=row['response_body'] as String?;
-          if(body==null) throw StateError('Idempotency response is incomplete.');
-          return (jsonDecode(body) as Map<String,dynamic>)['id'] as String;
-        }
-        await txn.insert('idempotency_keys',{
-          'key':requestId,'user_id':session.userId,'request_method':method,
-          'request_path':path,'request_hash':hash,'response_status':201,
+          await txn.insert('idempotency_keys',{
+            'key':requestId,'user_id':session.userId,'request_method':method,
+            'request_path':path,'request_hash':hash,'response_status':201,
+          });
+          final result=await operation(txn);
+          await txn.update('idempotency_keys',{'response_body':jsonEncode({'id':result})},
+            where:'key=?',whereArgs:[requestId]);
+          _onStage?.call('idempotency_saved');
+          return result;
         });
-        final result=await operation(txn);
-        await txn.update('idempotency_keys',{'response_body':jsonEncode({'id':result})},
-          where:'key=?',whereArgs:[requestId]);
-        _onStage?.call('idempotency_saved');
-        return result;
-      });
+    } on _IdempotentReplay catch (replay) {
+      return replay.documentId;
+    }
   }
 
   static Map<String,Object?> _lineMap(JournalLineDraft l)=>{
@@ -349,4 +354,10 @@ class FinancePostingService {
   };
   static String _hash(Map<String,Object?> value)=>
     sha256.convert(utf8.encode(jsonEncode(value))).toString();
+}
+
+
+class _IdempotentReplay implements Exception {
+  const _IdempotentReplay(this.documentId);
+  final String documentId;
 }
