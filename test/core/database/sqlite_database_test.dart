@@ -454,9 +454,12 @@ void main() {
         );
       });
       expect(await AuditService().verifyChain(db), isTrue);
+      // Simulate file-level tampering by bypassing the database guard.
+      // The production trigger must remain enabled in normal operation.
+      await db.execute('DROP TRIGGER trg_audit_no_update');
       await db.update(
         'audit_logs',
-        {'new_data': '{\"value\":\"tampered\"}'},
+        {'new_data': jsonEncode({'value': 'tampered'})},
         where: 'action = ?',
         whereArgs: ['AUDIT_CHAIN_TEST'],
       );
