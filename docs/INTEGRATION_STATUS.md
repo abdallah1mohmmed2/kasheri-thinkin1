@@ -1,7 +1,5 @@
 # Parallel Agent Execution Status
 
-This board tracks actual worker execution and integration evidence. A branch or prompt being present is not proof that an autonomous agent has started.
-
 Integration branch: `integration/supermarket-erp`
 Policy: `docs/INTEGRATION_AND_MERGE_STRATEGY.md`
 
@@ -9,26 +7,20 @@ Policy: `docs/INTEGRATION_AND_MERGE_STRATEGY.md`
 
 | Agent | Branch | Execution status | PR | Last verified evidence |
 |---|---|---|---|---|
-| 01 Foundation/security | `agent/01-foundation-security` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 02 Catalog | `agent/02-catalog` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 03 POS/sales | `agent/03-pos-sales` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 04 Inventory | `agent/04-inventory` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 05 Purchasing | `agent/05-purchasing` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 06 Finance/treasury | `agent/06-finance-treasury` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
-| 07 Reports/integration/QA | `agent/07-reports-integration-qa` | Not started / no worker execution evidence | — | Branch and assignment docs exist |
+| 01 Foundation/security | `agent/01-foundation-security` | In progress | [PR #5](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/pull/5) | v8/v9 foundation, current v10 module registry work; latest CI for v10 pending |
+| 02 Catalog | `agent/02-catalog` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
+| 03 POS/sales | `agent/03-pos-sales` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
+| 04 Inventory | `agent/04-inventory` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
+| 05 Purchasing | `agent/05-purchasing` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
+| 06 Finance/treasury | `agent/06-finance-treasury` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
+| 07 Reports/integration/QA | `agent/07-reports-integration-qa` | Not started / no worker evidence | — | Branch assignment only; no worker launch evidence |
 
-## Update protocol
+## Coordination
+The seven-agent plan explicitly requires parallel work; Agents 02–07 must not wait for unrelated Agent 01 tasks. Shared contracts now include the preserved v8 schema, v9 scaled-money store, session/transaction/audit services, and v10 module/dashboard/settings registry.
 
-Only change an agent to **In progress** after a worker has actually been launched and its branch/work assignment confirmed. Record the worker/session identifier if the execution platform provides one. Change to **PR ready** only when a real PR URL exists. Record test commands and outcomes, not intentions.
-
-Suggested status values: Not started, In progress, Blocked, PR ready, Changes requested, Merged, Failed/paused.
+A branch and a prompt do not launch an autonomous worker. This board records only verified execution and PR evidence; it does not mark unlaunched agents as running.
 
 ## Integration queue
-
 | PR | Agent/domain | Files/schema affected | Review owner | CI/tests | Decision |
 |---|---|---|---|---|---|
-| — | No PRs recorded yet | — | — | — | — |
-
-## Current note
-
-The repository documentation and branch assignments define parallel execution, but this board deliberately records no agents as running. Starting seven simultaneous workers requires an available agent orchestration facility; creating branches and prompts alone does not launch workers.
+| #5 | 01 Foundation | SQLite lifecycle, v9/v10 migrations, shared module registry | Agent 01 + Agent 07 | v10 CI pending | Keep open; do not merge automatically |
