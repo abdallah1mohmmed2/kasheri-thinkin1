@@ -1,6 +1,6 @@
 # Agent 05 — Purchasing Progress
 
-Updated: 2026-12-12
+Updated: 2026-12-13
 
 ## Foundation synchronization
 - Working branch: `agent/05-purchasing`.
@@ -21,12 +21,17 @@ Updated: 2026-12-12
   - Covers create/read, branch isolation, search, active filtering, soft deactivation, and validation.
 
 ## Shared-contract blocker
-Schema v8 currently stores monetary fields in `REAL` in purchase invoices/items, supplier returns, vouchers, cash accounts, and journal lines. The shared templates and Agent 05/06 contracts require scaled-integer money (scale 10000). Agent 01's own assignment requires a compatibility report and a non-destructive migration/deprecation decision before changing this legacy schema.
+Schema v8 currently stores monetary fields in `REAL` in purchase invoices/items, supplier returns, vouchers, cash accounts, and journal lines. The shared templates and Agent 05/06 contracts require scaled-integer money (scale 10000).
 
-Purchase posting, payment allocation, accounting entries, inventory receipt/return, and acquisition-cost calculation are therefore not implemented against guessed APIs or unsafe floating-point persistence.
+As of 2026-12-13, Issue #10 has the Agent 05 contract request but no replies from Agents 01, 04, or 06. The exact v9 migration/transaction contract, inventory receipt/return transaction port, and finance posting contract are still unconfirmed.
+
+Purchase posting, payment allocation, accounting entries, inventory receipt/return, and acquisition-cost calculation remain unimplemented. They will not be built against guessed APIs, legacy REAL money writes, or multiple independently committed transactions.
 
 Coordination issue: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues/10
 
 ## Verification
-- The branch push triggered Flutter CI run #214 (run ID 49014650652). At the time of this update it was queued; no test result is claimed yet.
+- Flutter CI run #219 (run ID `49014725980`) on commit `e052983aa74a1d94f2ad5d38ce081e980692b50d` completed successfully.
+- Android: format, analyze, tests, and debug APK build passed.
+- Windows: analyze, tests, and Windows build passed.
+- This CI validates the current supplier repository slice only; it does not establish that full purchasing workflows are complete.
 - No local Flutter/Dart executable run was performed in this session.
