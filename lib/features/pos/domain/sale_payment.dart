@@ -6,9 +6,9 @@ enum SalePaymentMethod {
   wallet;
 
   String get databaseValue => switch (this) {
-    SalePaymentMethod.cash => 'CASH',
-    SalePaymentMethod.wallet => 'WALLET',
-  };
+        SalePaymentMethod.cash => 'CASH',
+        SalePaymentMethod.wallet => 'WALLET',
+      };
 }
 
 /// Validated payment row data before it is persisted by the POS repository.
