@@ -36,7 +36,8 @@ extension InventoryMovementTypeSql on InventoryMovementType {
         InventoryMovementType.saleReturn ||
         InventoryMovementType.unpackIn ||
         InventoryMovementType.transferIn ||
-        InventoryMovementType.opening => true,
+        InventoryMovementType.opening =>
+          true,
         _ => false,
       };
 }
@@ -709,9 +710,8 @@ class InventoryRepository {
     }
     final batchWhere =
         batchClauses.isEmpty ? '' : 'WHERE ${batchClauses.join(' AND ')}';
-    final movementWhere = movementClauses.isEmpty
-        ? ''
-        : 'WHERE ${movementClauses.join(' AND ')}';
+    final movementWhere =
+        movementClauses.isEmpty ? '' : 'WHERE ${movementClauses.join(' AND ')}';
     return database.rawQuery('''
       SELECT product_id, warehouse_id,
              SUM(batch_quantity) AS batch_quantity,
