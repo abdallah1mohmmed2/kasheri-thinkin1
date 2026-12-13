@@ -22,9 +22,12 @@ final class SaleCartLine {
         'Quantity and unit conversion factor must be positive.',
       );
     }
-    if (unitPrice.isNegative || unitCostSnapshot.isNegative ||
+    if (unitPrice.isNegative ||
+        unitCostSnapshot.isNegative ||
         discount.isNegative) {
-      throw const SaleCartException('Price, cost, and discount cannot be negative.');
+      throw const SaleCartException(
+        'Price, cost, and discount cannot be negative.',
+      );
     }
     if (discount > gross) {
       throw const SaleCartException('Line discount exceeds the line amount.');
@@ -103,7 +106,8 @@ final class SaleCart {
           current.unitCostSnapshot != line.unitCostSnapshot ||
           current.discount != line.discount) {
         throw const SaleCartException(
-          'A matching product/unit already exists with different price or cost; update that line explicitly.',
+          'A matching product/unit already exists with different price or cost; '
+          'update that line explicitly.',
         );
       }
       final combined = BigInt.from(current.quantityScaled) +
