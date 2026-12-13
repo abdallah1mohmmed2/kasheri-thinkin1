@@ -202,6 +202,41 @@ void main() {
     expect(find.text('أرز بسمتي'), findsOneWidget);
   });
 
+  testWidgets('catalog status chips isolate inactive products',
+      (tester) async {
+    final active = _product(code: 'ACTIVE-UI', name: 'صنف نشط');
+    final inactive = _product(code: 'INACTIVE-UI', name: 'صنف متوقف');
+    await service.createProduct(active);
+    await service.createProduct(inactive);
+    await service.setProductActive(inactive.id, false);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: CatalogScreen(service: service),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+
+    expect(find.text('صنف نشط'), findsOneWidget);
+    expect(find.text('صنف متوقف'), findsOneWidget);
+    await tester.tap(find.text('المتوقفة'));
+    await tester.pump();
+
+    expect(find.text('صنف متوقف'), findsOneWidget);
+    expect(find.text('صنف نشط'), findsNothing);
+    await tester.tap(find.text('النشطة'));
+    await tester.pump();
+
+    expect(find.text('صنف نشط'), findsOneWidget);
+    expect(find.text('صنف متوقف'), findsNothing);
+  });
+
   test('validates barcode length and scale PLU', () async {
     await expectLater(
       service.createProduct(
