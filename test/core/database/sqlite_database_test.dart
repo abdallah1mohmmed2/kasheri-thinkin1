@@ -423,7 +423,7 @@ void main() {
     }
   });
 
-  test('audit service verifies the full hash chain, () async {
+  test('audit service verifies the full hash chain') async {
     final directory =
         await Directory.systemTemp.createTemp('supermarket-audit-chain-');
     final provider =
