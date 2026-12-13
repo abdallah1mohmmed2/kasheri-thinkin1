@@ -378,4 +378,48 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+  test('device-bound sessions reject a context without the matching device',
+      () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-device-session-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/session.sqlite');
+    try {
+      final db = await provider.database;
+      final branch =
+          (await db.query('branches', columns: ['id'], limit: 1)).single;
+      final role = (await db.query('roles', columns: ['id'], limit: 1)).single;
+      await db.insert('users', {
+        'id': 'device-user',
+        'firebase_uid': 'firebase-device-user',
+        'role_id': role['id'],
+        'full_name': 'Device Test',
+      });
+      await db.insert('user_branch_memberships', {
+        'id': 'device-membership',
+        'user_id': 'device-user',
+        'branch_id': branch['id'],
+        'is_active': 1,
+      });
+      final service = BranchSessionService(db);
+      final context = await service.activate(
+        userId: 'device-user',
+        branchId: branch['id'] as String,
+        deviceId: 'device-a',
+      );
+      await service.validate(context);
+      await expectLater(
+        service.validate(BranchSessionContext(
+          sessionId: context.sessionId,
+          userId: context.userId,
+          branchId: context.branchId,
+        )),
+        throwsA(isA<StateError>()),
+      );
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
 }
