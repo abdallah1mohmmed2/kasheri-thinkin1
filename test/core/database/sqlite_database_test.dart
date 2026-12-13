@@ -503,10 +503,12 @@ void main() {
         actions.saveActions(['local_device_transfer']),
         throwsA(isA<ArgumentError>()),
       );
+      await modules.setEnabled('pos_cashier', enabled: false);
       await expectLater(
         actions.saveActions(['pos_cashier']),
         throwsA(isA<StateError>()),
       );
+      await modules.setEnabled('pos_cashier', enabled: true);
       await actions.saveActions(['pos_cashier', 'catalog']);
       expect(await actions.actions(), ['pos_cashier', 'catalog']);
       final settings = AppSettingsStore(db);
