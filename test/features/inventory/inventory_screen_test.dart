@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supermarket_erp/features/inventory/data/inventory_repository.dart';
+import 'package:supermarket_erp/features/inventory/presentation/inventory_screen.dart';
+
+import 'full_schema_test_support.dart';
+
+void main() {
+  testWidgets('inventory workspace renders Arabic tabs and creates a warehouse',
+      (tester) async {
+    final database = await openFullSchemaInventoryDatabase();
+    addTearDown(database.close);
+    final branchId = (await database.query(
+      'branches',
+      columns: ['id'],
+      limit: 1,
+    )).single['id'] as String;
+    final repository = InventoryRepository(database);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InventoryScreen(
+          repository: repository,
+          branchId: branchId,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('إدارة المخزون'), findsOneWidget);
+    expect(find.text('المستودعات'), findsOneWidget);
+    expect(find.text('الأرصدة'), findsOneWidget);
+    expect(find.text('الصلاحية'), findsOneWidget);
+    expect(find.text('الحركات'), findsOneWidget);
+    expect(find.text('لا توجد مستودعات لهذا الفرع'), findsOneWidget);
+
+    await tester.tap(find.text('مستودع جديد'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'UI-WH-01');
+    await tester.enterText(find.byType(TextField).at(1), 'مستودع الواجهة');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مستودع الواجهة'), findsOneWidget);
+    expect(
+      await repository.listWarehouses(branchId),
+      hasLength(1),
+    );
+  });
+}
