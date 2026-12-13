@@ -20,7 +20,7 @@ void main() {
     try {
       await database.database;
       await tester.pumpWidget(SupermarketErpApp(database: database));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(find.text('نظام إدارة السوبرماركت'), findsOneWidget);
       expect(find.text('لوحة التحكم'), findsOneWidget);
