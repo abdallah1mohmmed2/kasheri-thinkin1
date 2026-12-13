@@ -7,12 +7,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'sql_script_runner.dart';
 import 'v9_scaled_money_migration.dart';
+import 'v10_module_registry_migration.dart';
 
 class SqliteDatabase {
   SqliteDatabase({this.databasePath});
 
   static const schemaAsset = 'database/migrations/0001_initial_schema.sql';
-  static const schemaVersion = 9;
+  static const schemaVersion = 10;
   static const databaseFileName = 'supermarket_erp.sqlite';
 
   final String? databasePath;
@@ -79,10 +80,14 @@ class SqliteDatabase {
         }
         await SqlScriptRunner.execute(db, schema);
         await V9ScaledMoneyMigration.apply(db);
+        await V10ModuleRegistryMigration.apply(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion == 8 && newVersion == 9) {
+        if (oldVersion < 9 && newVersion >= 9) {
           await V9ScaledMoneyMigration.apply(db);
+        }
+        if (oldVersion < 10 && newVersion >= 10) {
+          await V10ModuleRegistryMigration.apply(db);
           return;
         }
         throw UnsupportedError(
