@@ -18,7 +18,8 @@ class BranchSessionContext {
 }
 
 class BranchSessionService {
-  BranchSessionService(this.database, {AuditService audit = const AuditService()})
+  BranchSessionService(this.database,
+      {AuditService audit = const AuditService()})
       : _audit = audit;
 
   final Database database;
@@ -41,7 +42,8 @@ class BranchSessionService {
         LIMIT 1
       ''', [userId, branchId]);
       if (membership.isEmpty) {
-        throw StateError('User has no active membership in the requested branch.');
+        throw StateError(
+            'User has no active membership in the requested branch.');
       }
 
       final old = await txn.query(

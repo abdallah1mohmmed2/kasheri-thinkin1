@@ -94,7 +94,8 @@ class SqliteBackupService {
     final staged = await source.copy(stagedPath);
     await _validateDatabase(staged.path);
 
-    final safetyBackupPath = p.join(directory.path, 'pre-restore-$suffix.sqlite');
+    final safetyBackupPath =
+        p.join(directory.path, 'pre-restore-$suffix.sqlite');
     await createBackup(
       destinationPath: safetyBackupPath,
       appVersion: appVersion,
@@ -112,7 +113,8 @@ class SqliteBackupService {
       final restoredDb = await provider.database;
       final report = await DatabaseHealthService().inspect(restoredDb);
       if (!report.isHealthy) {
-        throw StateError('Restored database failed post-restore health checks.');
+        throw StateError(
+            'Restored database failed post-restore health checks.');
       }
       if (await rollback.exists()) await rollback.delete();
       return SqliteBackupManifest(
@@ -150,7 +152,8 @@ class SqliteBackupService {
           integrity.first.values.first.toString().toLowerCase() != 'ok' ||
           foreignKeys.isNotEmpty ||
           schemaVersion != SqliteDatabase.schemaVersion) {
-        throw StateError('Backup integrity, foreign-key, or schema-version check failed.');
+        throw StateError(
+            'Backup integrity, foreign-key, or schema-version check failed.');
       }
     } finally {
       await candidate.close();

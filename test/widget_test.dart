@@ -11,9 +11,12 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  testWidgets('renders the Arabic dashboard shell with initialized SQLite', (tester) async {
-    final directory = await Directory.systemTemp.createTemp('supermarket-widget-');
-    final database = SqliteDatabase(databasePath: '${directory.path}/widget.sqlite');
+  testWidgets('renders the Arabic dashboard shell with initialized SQLite',
+      (tester) async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-widget-');
+    final database =
+        SqliteDatabase(databasePath: '${directory.path}/widget.sqlite');
     try {
       await database.database;
       await tester.pumpWidget(SupermarketErpApp(database: database));

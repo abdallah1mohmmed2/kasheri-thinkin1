@@ -36,7 +36,8 @@ class DatabaseTransactionRunner {
         LIMIT 1
       ''', [session.sessionId, session.userId, session.branchId]);
       if (valid.isEmpty) {
-        throw StateError('Transaction rejected: active branch session is invalid.');
+        throw StateError(
+            'Transaction rejected: active branch session is invalid.');
       }
       final result = await operation(txn);
       await _audit.append(

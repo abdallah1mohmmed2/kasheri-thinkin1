@@ -23,7 +23,8 @@ class AuditService {
     final last = await transaction.rawQuery(
       'SELECT row_hash FROM audit_logs ORDER BY seq DESC LIMIT 1',
     );
-    final previousHash = last.isEmpty ? genesisHash : last.single['row_hash']! as String;
+    final previousHash =
+        last.isEmpty ? genesisHash : last.single['row_hash']! as String;
     final eventAt = DateTime.now().toUtc().toIso8601String();
     final oldJson = oldData == null ? null : jsonEncode(oldData);
     final newJson = newData == null ? null : jsonEncode(newData);

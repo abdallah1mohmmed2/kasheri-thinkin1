@@ -64,7 +64,8 @@ class SqliteDatabase {
         await db.rawQuery('PRAGMA journal_mode = WAL');
         final result = await db.rawQuery('PRAGMA foreign_keys');
         if (result.isEmpty || result.first.values.first != 1) {
-          throw StateError('SQLite foreign-key enforcement could not be enabled.');
+          throw StateError(
+              'SQLite foreign-key enforcement could not be enabled.');
         }
       },
       onCreate: (db, version) async {
@@ -100,7 +101,8 @@ class SqliteDatabase {
         final fk = await db.rawQuery('PRAGMA foreign_keys');
         final version = await db.rawQuery('PRAGMA user_version');
         if (fk.isEmpty || fk.first.values.first != 1) {
-          throw StateError('SQLite foreign keys are disabled on the opened connection.');
+          throw StateError(
+              'SQLite foreign keys are disabled on the opened connection.');
         }
         final actualVersion = (version.first.values.first as num).toInt();
         if (actualVersion != schemaVersion) {

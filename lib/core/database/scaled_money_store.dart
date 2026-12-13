@@ -37,14 +37,16 @@ class ScaledMoneyStore {
   }) async {
     _validateField(table, column);
     if (primaryKey.isEmpty) throw ArgumentError('A primary key is required.');
-    final where = primaryKey.keys.map((key) => '${_identifier(key)} = ?').join(' AND ');
+    final where =
+        primaryKey.keys.map((key) => '${_identifier(key)} = ?').join(' AND ');
     final args = primaryKey.values.toList();
     final affected = await transaction.rawUpdate(
       'UPDATE "${_identifier(table)}" SET "${_identifier(column)}" = ? WHERE $where',
       [ScaledMoneyCodec.format(valueScaled), ...args],
     );
     if (affected != 1) {
-      throw StateError('Expected exactly one row for $table.$column; found $affected.');
+      throw StateError(
+          'Expected exactly one row for $table.$column; found $affected.');
     }
     await transaction.insert(
       'money_scaled_values',

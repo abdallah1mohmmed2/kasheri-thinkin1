@@ -30,25 +30,73 @@ class V9ScaledMoneyMigration {
     'parties': ['credit_limit'],
     'partner_contracts': ['capital_amount'],
     'partner_withdrawals': ['amount'],
-    'payroll_items': ['base_salary', 'allowances', 'deductions', 'advances_deducted', 'net_salary'],
+    'payroll_items': [
+      'base_salary',
+      'allowances',
+      'deductions',
+      'advances_deducted',
+      'net_salary'
+    ],
     'payroll_runs': ['total_net'],
-    'price_cost_history': ['old_retail_price', 'new_retail_price', 'old_wholesale_price', 'new_wholesale_price', 'old_avg_cost', 'new_avg_cost'],
-    'product_units_barcodes': ['retail_price', 'wholesale_price', 'purchase_price'],
+    'price_cost_history': [
+      'old_retail_price',
+      'new_retail_price',
+      'old_wholesale_price',
+      'new_wholesale_price',
+      'old_avg_cost',
+      'new_avg_cost'
+    ],
+    'product_units_barcodes': [
+      'retail_price',
+      'wholesale_price',
+      'purchase_price'
+    ],
     'products': ['avg_cost'],
     'profit_distribution_items': ['amount'],
     'profit_distributions': ['net_profit'],
     'promotions': ['discount_amount', 'bundle_price'],
-    'purchase_invoice_items': ['unit_cost', 'foreign_unit_cost', 'effective_base_cost', 'line_total'],
-    'purchase_invoices': ['foreign_amount', 'subtotal', 'discount_amount', 'net_total', 'paid_total', 'remaining_lah'],
+    'purchase_invoice_items': [
+      'unit_cost',
+      'foreign_unit_cost',
+      'effective_base_cost',
+      'line_total'
+    ],
+    'purchase_invoices': [
+      'foreign_amount',
+      'subtotal',
+      'discount_amount',
+      'net_total',
+      'paid_total',
+      'remaining_lah'
+    ],
     'purchase_order_items': ['expected_unit_cost'],
     'purchase_return_items': ['unit_cost', 'line_total'],
     'purchase_returns': ['total_amount'],
-    'sales_invoice_items': ['unit_price', 'unit_cost', 'line_discount', 'line_total', 'promo_discount'],
-    'sales_invoices': ['subtotal', 'discount_amount', 'net_total', 'paid_total', 'remaining_alayh', 'change_given', 'loyalty_discount'],
+    'sales_invoice_items': [
+      'unit_price',
+      'unit_cost',
+      'line_discount',
+      'line_total',
+      'promo_discount'
+    ],
+    'sales_invoices': [
+      'subtotal',
+      'discount_amount',
+      'net_total',
+      'paid_total',
+      'remaining_alayh',
+      'change_given',
+      'loyalty_discount'
+    ],
     'sales_payments': ['amount'],
     'sales_return_items': ['unit_price', 'line_total'],
     'sales_returns': ['total_amount'],
-    'shifts': ['opening_cash', 'counted_cash', 'expected_cash', 'difference_amount'],
+    'shifts': [
+      'opening_cash',
+      'counted_cash',
+      'expected_cash',
+      'difference_amount'
+    ],
     'stock_batches': ['unit_cost'],
     'stock_movements': ['unit_cost'],
     'stocktake_items': ['difference_value'],
@@ -140,7 +188,8 @@ class V9ScaledMoneyMigration {
       final column = columns[field];
       if (column == null ||
           !column['type'].toString().toUpperCase().contains('REAL')) {
-        throw StateError('Expected REAL column $table.$field during v9 migration.');
+        throw StateError(
+            'Expected REAL column $table.$field during v9 migration.');
       }
     }
     final primaryKeys = info
@@ -150,12 +199,12 @@ class V9ScaledMoneyMigration {
     if (primaryKeys.isEmpty) {
       throw StateError('Cannot migrate $table without a primary key.');
     }
-    final keyNames = primaryKeys
-        .map((row) => _identifier(row['name'].toString()))
-        .toList();
+    final keyNames =
+        primaryKeys.map((row) => _identifier(row['name'].toString())).toList();
     final recordKeyNames = [...keyNames]..sort();
     final orderBy = keyNames.map((name) => '"$name"').join(', ');
-    final countRows = await db.rawQuery('SELECT COUNT(*) AS n FROM "$safeTable"');
+    final countRows =
+        await db.rawQuery('SELECT COUNT(*) AS n FROM "$safeTable"');
     final rowCount = (countRows.first['n'] as num).toInt();
     var offset = 0;
     var converted = 0;

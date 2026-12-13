@@ -38,7 +38,8 @@ void main() {
     expect(statements[1], contains('UPDATE sample'));
   });
 
-  test('money codec rounds half away from zero without floating arithmetic', () {
+  test('money codec rounds half away from zero without floating arithmetic',
+      () {
     expect(ScaledMoneyCodec.toScaled('12.34565'), 123457);
     expect(ScaledMoneyCodec.toScaled('-1.23455'), -12346);
     expect(ScaledMoneyCodec.toScaled('1.2e2'), 1200000);
@@ -49,9 +50,11 @@ void main() {
     );
   });
 
-  test('fresh install applies v8 baseline then additive v9 migration', () async {
+  test('fresh install applies v8 baseline then additive v9 migration',
+      () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-db-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
     try {
       final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
       expect(schema, contains('PRAGMA user_version = 8'));
@@ -62,7 +65,8 @@ void main() {
       expect(report.userTableCount, greaterThanOrEqualTo(93));
       expect((await db.rawQuery('PRAGMA foreign_keys')).first.values.first, 1);
       expect(
-        await db.query('schema_migrations', where: 'version = ?', whereArgs: [9]),
+        await db
+            .query('schema_migrations', where: 'version = ?', whereArgs: [9]),
         hasLength(1),
       );
       final migrated = await db.rawQuery(
@@ -75,7 +79,8 @@ void main() {
     }
   });
 
-  test('existing v8 values migrate to scaled integers without rewriting v8', () async {
+  test('existing v8 values migrate to scaled integers without rewriting v8',
+      () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-v8-');
     final path = '${directory.path}/existing.sqlite';
     final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
@@ -104,11 +109,13 @@ void main() {
         columns: ['id', 'current_balance'],
         where: 'code = ?',
         whereArgs: ['MIGRATION_TEST'],
-      )).single;
+      ))
+          .single;
       final recordKey = jsonEncode({'id': source['id']});
       final converted = await db.query(
         'money_scaled_values',
-        where: 'source_table = ? AND source_record_key = ? AND source_column = ?',
+        where:
+            'source_table = ? AND source_record_key = ? AND source_column = ?',
         whereArgs: ['cash_accounts', recordKey, 'current_balance'],
       );
       expect(converted.single['value_scaled'], 123457);
@@ -121,7 +128,8 @@ void main() {
 
   test('transaction helper rolls back writes after an exception', () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-db-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
     try {
       final db = await provider.database;
       await expectLater(
@@ -150,12 +158,16 @@ void main() {
     }
   });
 
-  test('branch session requires membership and revocation ends session', () async {
-    final directory = await Directory.systemTemp.createTemp('supermarket-session-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
+  test('branch session requires membership and revocation ends session',
+      () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-session-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
     try {
       final db = await provider.database;
-      final branch = (await db.query('branches', columns: ['id'], limit: 1)).single;
+      final branch =
+          (await db.query('branches', columns: ['id'], limit: 1)).single;
       final role = (await db.query('roles', columns: ['id'], limit: 1)).single;
       await db.insert('users', {
         'id': 'session-user',
@@ -166,7 +178,8 @@ void main() {
       });
       final service = BranchSessionService(db);
       await expectLater(
-        service.activate(userId: 'session-user', branchId: branch['id'] as String),
+        service.activate(
+            userId: 'session-user', branchId: branch['id'] as String),
         throwsA(isA<StateError>()),
       );
       await db.insert('user_branch_memberships', {
@@ -182,7 +195,10 @@ void main() {
       await service.validate(context);
       await db.update(
         'user_branch_memberships',
-        {'is_active': 0, 'revoked_at': DateTime.now().toUtc().toIso8601String()},
+        {
+          'is_active': 0,
+          'revoked_at': DateTime.now().toUtc().toIso8601String()
+        },
         where: 'id = ?',
         whereArgs: ['session-membership'],
       );
@@ -199,16 +215,20 @@ void main() {
     }
   });
 
-  test('scaled money store writes integer and legacy mirror atomically', () async {
-    final directory = await Directory.systemTemp.createTemp('supermarket-money-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/money.sqlite');
+  test('scaled money store writes integer and legacy mirror atomically',
+      () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-money-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/money.sqlite');
     try {
       final db = await provider.database;
       final account = (await db.query(
         'cash_accounts',
         columns: ['id'],
         limit: 1,
-      )).single;
+      ))
+          .single;
       final id = account['id'] as String;
       await provider.transaction((txn) => ScaledMoneyStore.write(
             txn,
@@ -240,12 +260,15 @@ void main() {
     }
   });
 
-  test('transaction runner rolls back business write and audit together', () async {
+  test('transaction runner rolls back business write and audit together',
+      () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-txn-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/txn.sqlite');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/txn.sqlite');
     try {
       final db = await provider.database;
-      final branch = (await db.query('branches', columns: ['id'], limit: 1)).single;
+      final branch =
+          (await db.query('branches', columns: ['id'], limit: 1)).single;
       final role = (await db.query('roles', columns: ['id'], limit: 1)).single;
       await db.insert('users', {
         'id': 'runner-user',
@@ -301,9 +324,12 @@ void main() {
     }
   });
 
-  test('backup restore validates checksum and restores a consistent snapshot', () async {
-    final directory = await Directory.systemTemp.createTemp('supermarket-backup-');
-    final provider = SqliteDatabase(databasePath: '${directory.path}/live.sqlite');
+  test('backup restore validates checksum and restores a consistent snapshot',
+      () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-backup-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/live.sqlite');
     try {
       final db = await provider.database;
       await db.update(

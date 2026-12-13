@@ -140,7 +140,8 @@ class DashboardShell extends StatelessWidget {
                             );
                           }
                           return FutureBuilder<DatabaseHealthReport>(
-                            future: DatabaseHealthService().inspect(snapshot.data!),
+                            future:
+                                DatabaseHealthService().inspect(snapshot.data!),
                             builder: (context, health) {
                               final report = health.data;
                               return _DatabaseStatus(
