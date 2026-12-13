@@ -48,7 +48,7 @@ class ReportAmount {
     required this.scaled,
     required this.currencyCode,
     required this.fractionDigits,
-  })  : assert(currencyCode.length == 3),
+  }) : assert(currencyCode.length == 3),
         assert(fractionDigits >= 0 && fractionDigits <= 4);
 
   final int scaled;
