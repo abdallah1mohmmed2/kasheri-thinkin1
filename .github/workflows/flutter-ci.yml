@@ -39,5 +39,7 @@ jobs:
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build windows
