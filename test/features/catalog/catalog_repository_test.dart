@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'dart:io';
+
+import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
@@ -144,101 +144,101 @@ void main() {
   testWidgets(
     'catalog screen renders RTL catalog actions',
     (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: CatalogScreen(service: service),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: CatalogScreen(service: service),
+          ),
         ),
-      ),
-    );
-    // sqflite_common_ffi uses real asynchronous work guarded by a timeout.
-    // Let the initial catalog query finish outside the widget test's fake clock.
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+      );
+      // sqflite_common_ffi uses real asynchronous work guarded by a timeout.
+      // Let the initial catalog query finish outside the widget test's fake clock.
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
 
-    expect(find.text('إدارة الأصناف'), findsOneWidget);
-    expect(find.text('صنف جديد'), findsOneWidget);
-    await tester.tap(find.text('صنف جديد'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('إضافة صنف'), findsOneWidget);
+      expect(find.text('إدارة الأصناف'), findsOneWidget);
+      expect(find.text('صنف جديد'), findsOneWidget);
+      await tester.tap(find.text('صنف جديد'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('إضافة صنف'), findsOneWidget);
   });
 
   testWidgets(
     'catalog search shows a clear empty state and resets filters',
     (tester) async {
-    await service.createProduct(_product(code: 'UI-001', name: 'أرز بسمتي'));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: CatalogScreen(service: service),
+      await service.createProduct(_product(code: 'UI-001', name: 'أرز بسمتي'));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: CatalogScreen(service: service),
+          ),
         ),
-      ),
-    );
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
 
-    expect(find.text('أرز بسمتي'), findsOneWidget);
-    await tester.enterText(
-      find.byType(TextField).first,
-      'لا يوجد هذا الصنف',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+      expect(find.text('أرز بسمتي'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'لا يوجد هذا الصنف',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
 
-    expect(find.text('لا توجد أصناف مطابقة للفلاتر'), findsOneWidget);
-    await tester.tap(find.text('مسح الفلاتر'));
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+      expect(find.text('لا توجد أصناف مطابقة للفلاتر'), findsOneWidget);
+      await tester.tap(find.text('مسح الفلاتر'));
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
 
-    expect(find.text('أرز بسمتي'), findsOneWidget);
+      expect(find.text('أرز بسمتي'), findsOneWidget);
   });
 
   testWidgets(
     'catalog status chips isolate inactive products',
     (tester) async {
-    final active = _product(code: 'ACTIVE-UI', name: 'صنف نشط');
-    final inactive = _product(code: 'INACTIVE-UI', name: 'صنف متوقف');
-    await service.createProduct(active);
-    await service.createProduct(inactive);
-    await service.setProductActive(inactive.id, false);
+      final active = _product(code: 'ACTIVE-UI', name: 'صنف نشط');
+      final inactive = _product(code: 'INACTIVE-UI', name: 'صنف متوقف');
+      await service.createProduct(active);
+      await service.createProduct(inactive);
+      await service.setProductActive(inactive.id, false);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: CatalogScreen(service: service),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: CatalogScreen(service: service),
+          ),
         ),
-      ),
-    );
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
 
-    expect(find.text('صنف نشط'), findsOneWidget);
-    expect(find.text('صنف متوقف'), findsOneWidget);
-    await tester.tap(find.text('المتوقفة'));
-    await tester.pump();
+      expect(find.text('صنف نشط'), findsOneWidget);
+      expect(find.text('صنف متوقف'), findsOneWidget);
+      await tester.tap(find.text('المتوقفة'));
+      await tester.pump();
 
-    expect(find.text('صنف متوقف'), findsOneWidget);
-    expect(find.text('صنف نشط'), findsNothing);
-    await tester.tap(find.text('النشطة'));
-    await tester.pump();
+      expect(find.text('صنف متوقف'), findsOneWidget);
+      expect(find.text('صنف نشط'), findsNothing);
+      await tester.tap(find.text('النشطة'));
+      await tester.pump();
 
-    expect(find.text('صنف نشط'), findsOneWidget);
-    expect(find.text('صنف متوقف'), findsNothing);
+      expect(find.text('صنف نشط'), findsOneWidget);
+      expect(find.text('صنف متوقف'), findsNothing);
   });
 
   test('validates barcode length and scale PLU', () async {
