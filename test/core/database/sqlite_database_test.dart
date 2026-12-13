@@ -180,7 +180,9 @@ void main() {
       final service = BranchSessionService(db);
       await expectLater(
         service.activate(
-            userId: 'session-user', branchId: branch['id'] as String),
+          userId: 'session-user',
+          branchId: branch['id'] as String,
+        ),
         throwsA(isA<StateError>()),
       );
       await db.insert('user_branch_memberships', {
@@ -204,7 +206,10 @@ void main() {
         where: 'id = ?',
         whereArgs: ['session-membership'],
       );
-      await expectLater(service.validate(context), throwsA(isA<StateError>()));
+      await expectLater(
+        service.validate(context),
+        throwsA(isA<StateError>()),
+      );
       final auditRows = await db.query(
         'audit_logs',
         where: 'entity_type = ?',
@@ -379,6 +384,7 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
   test('device-bound sessions reject a context without the matching device',
       () async {
     final directory =
