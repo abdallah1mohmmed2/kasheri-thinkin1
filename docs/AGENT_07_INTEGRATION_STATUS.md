@@ -36,7 +36,9 @@ This layer deliberately does not recalculate source totals, introduce a second a
 
 ## QA evidence
 
-- Previous CI run `49014775694`: Windows succeeded through analyze, tests, and Windows build; Android failed at `dart format --output=none --set-exit-if-changed .`, identifying the two report files above.
-- Formatting fixes were pushed; latest CI run `49133312235` is queued.
+- Previous CI run `49014775694`: Windows succeeded through analyze, tests, and Windows build; Android failed at the Dart formatting gate.
+- Run `49133558169`: Windows passed analyze, tests, and Windows build; Android still failed formatting in `report_models.dart`.
+- Run `49133906804`: Android formatter identified `report_models.dart` and `sqlite_report_queries_test.dart`; the two files were adjusted afterward.
+- CI run `49133558169` passed formatting, analysis, tests, and Windows build on the then-current domain-only head, but Android formatting still failed. Run `49133906804` then identified formatter changes in the new report domain model and SQLite query test. Those formatting adjustments were committed afterward (`2e32ef8f16a0bdbb65121adc003c8b7ff22469bc`, `abb8303cd07f2f614e27a32c79afd8b234610c5f`). A run for the latest two formatting adjustments has not yet been verified.
 - Local Flutter/Dart SDK is unavailable here, so no local test or build pass is claimed. The new query test fixtures still require CI validation.
 - PR #6 remains open and is not merged.
