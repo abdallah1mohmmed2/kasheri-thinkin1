@@ -13,6 +13,7 @@ import 'package:supermarket_erp/core/database/scaled_money_codec.dart';
 import 'package:supermarket_erp/core/database/scaled_money_store.dart';
 import 'package:supermarket_erp/core/database/sql_script_runner.dart';
 import 'package:supermarket_erp/core/modules/module_registry_service.dart';
+import 'package:supermarket_erp/core/modules/module_registry_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_backup_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_database.dart';
 
@@ -467,4 +468,54 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
+  test('v10 module registry persists actions and protects deferred modules',
+      () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-modules-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/modules.sqlite');
+    try {
+      final db = await provider.database;
+      final modules = ModuleRegistryService(db);
+      expect(await modules.isEnabled('database'), isTrue);
+      await expectLater(
+        modules.setEnabled('database', enabled: false),
+        throwsA(isA<StateError>()),
+      );
+      expect(await modules.isEnabled('pos_cashier'), isFalse);
+      final actions = DashboardActionRegistry(db, modules);
+      expect(await actions.actions(), isNot(contains('pos_cashier')));
+      await modules.setEnabled('pos_cashier', enabled: true);
+      expect(await actions.actions(), contains('pos_cashier'));
+      await expectLater(
+        modules.setEnabled('local_device_transfer', enabled: true),
+        throwsA(isA<StateError>()),
+      );
+      expect(await modules.isEnabled('local_device_transfer'), isFalse);
+      await actions.saveActions(['catalog', 'inventory', 'finance']);
+      expect(await actions.actions(), ['catalog', 'inventory', 'finance']);
+      await expectLater(
+        actions.saveActions(['catalog', 'catalog']),
+        throwsA(isA<ArgumentError>()),
+      );
+      await expectLater(
+        actions.saveActions(['local_device_transfer']),
+        throwsA(isA<ArgumentError>()),
+      );
+      await expectLater(
+        actions.saveActions(['pos_cashier']),
+        throwsA(isA<StateError>()),
+      );
+      await actions.saveActions(['pos_cashier', 'catalog']);
+      expect(await actions.actions(), ['pos_cashier', 'catalog']);
+      final settings = AppSettingsStore(db);
+      await settings.write('dashboard.compact', 'true');
+      expect(await settings.read('dashboard.compact'), 'true');
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
 }
