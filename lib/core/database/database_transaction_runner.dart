@@ -33,13 +33,12 @@ class DatabaseTransactionRunner {
           AND s.is_active = 1 AND s.ended_at IS NULL
           AND u.is_active = 1 AND u.deleted_at IS NULL
           AND b.is_active = 1 AND b.deleted_at IS NULL AND m.is_active = 1
-          AND (? IS NULL OR s.device_id = ?)
+          AND s.device_id IS ?
         LIMIT 1
       ''', [
         session.sessionId,
         session.userId,
         session.branchId,
-        session.deviceId,
         session.deviceId
       ]);
       if (valid.isEmpty) {
