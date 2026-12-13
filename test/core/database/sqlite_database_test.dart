@@ -459,7 +459,9 @@ void main() {
       await db.execute('DROP TRIGGER trg_audit_no_update');
       await db.update(
         'audit_logs',
-        {'new_data': jsonEncode({'value': 'tampered'})},
+        {
+          'new_data': jsonEncode({'value': 'tampered'})
+        },
         where: 'action = ?',
         whereArgs: ['AUDIT_CHAIN_TEST'],
       );
