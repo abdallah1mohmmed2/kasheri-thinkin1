@@ -19,19 +19,23 @@ Updated: 2026-12-13
   - Does not calculate or write financial balances.
 - `test/features/purchasing/supplier_repository_test.dart`
   - Covers create/read, branch isolation, search, active filtering, soft deactivation, and validation.
+- `lib/features/purchasing/data/purchase_invoice_draft_repository.dart`
+  - Creates header-only purchase invoice drafts with status `DRAFT`.
+  - Validates active supplier eligibility (`SUPPLIER` or `BOTH`), same-branch ownership, currency, date, and optional warehouse.
+  - Lists, searches, and retrieves drafts with branch scoping.
+  - Does not create invoice item rows, payments, journal entries, stock batches/movements, or supplier balances.
+- `test/features/purchasing/purchase_invoice_draft_repository_test.dart`
+  - Covers draft creation without posting, supplier validation, branch isolation, warehouse/currency/date validation, search, and duplicate invoice numbers.
 
-## Shared-contract blocker
+## Shared-contract blocker and deliberate scope
 Schema v8 currently stores monetary fields in `REAL` in purchase invoices/items, supplier returns, vouchers, cash accounts, and journal lines. The shared templates and Agent 05/06 contracts require scaled-integer money (scale 10000).
 
-As of 2026-12-13, Issue #10 has the Agent 05 contract request but no replies from Agents 01, 04, or 06. The exact v9 migration/transaction contract, inventory receipt/return transaction port, and finance posting contract are still unconfirmed.
-
-Purchase posting, payment allocation, accounting entries, inventory receipt/return, and acquisition-cost calculation remain unimplemented. They will not be built against guessed APIs, legacy REAL money writes, or multiple independently committed transactions.
+The draft repository intentionally stores only a header. Item valuation and item persistence are not implemented until an approved additive schema/contract supports scaled-integer money. No financial posting, payment allocation, accounting entries, inventory receipt/return, or acquisition-cost calculation is performed.
 
 Coordination issue: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues/10
 
 ## Verification
-- Flutter CI run #219 (run ID `49014725980`) on commit `e052983aa74a1d94f2ad5d38ce081e980692b50d` completed successfully.
-- Android: format, analyze, tests, and debug APK build passed.
-- Windows: analyze, tests, and Windows build passed.
-- This CI validates the current supplier repository slice only; it does not establish that full purchasing workflows are complete.
-- No local Flutter/Dart executable run was performed in this session.
+- Flutter CI run #219 (run ID `49014725980`) on commit `e052983aa74a1d94f2ad5d38ce081e980692b50d` completed successfully for the earlier supplier-only slice.
+- CI run #599 (run ID `49159618615`) exposed a Dart formatting failure in the two new draft files. Windows analysis and tests passed; the Windows build was still running at the time of inspection. Android analysis/tests/build were skipped after formatting failed.
+- The two files have now been formatted and committed; a fresh CI run is required to verify both platforms.
+- This branch currently implements draft headers only, not a complete purchasing workflow.
