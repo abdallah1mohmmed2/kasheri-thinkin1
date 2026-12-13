@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/core/database/audit_service.dart';
 import 'package:supermarket_erp/core/database/branch_session_service.dart';
@@ -12,7 +11,6 @@ import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
 import 'package:supermarket_erp/core/database/scaled_money_codec.dart';
 import 'package:supermarket_erp/core/database/scaled_money_store.dart';
 import 'package:supermarket_erp/core/database/sql_script_runner.dart';
-import 'package:supermarket_erp/core/modules/module_registry_service.dart';
 import 'package:supermarket_erp/core/modules/module_registry_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_backup_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_database.dart';
