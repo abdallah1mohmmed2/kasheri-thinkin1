@@ -56,3 +56,11 @@ This layer deliberately does not recalculate source totals, introduce a second a
 - Follow-up Android CI on commit `69671e54acd9b062188760f5952acf841d08c027` still reported the same two Dart files as formatter changes.
 - Corrected the remaining double-space before the `ReportAmount` initializer colon and fixed the nested SQLite test callback closing indentation.
 - A fresh CI run is required to confirm the formatter gate and all downstream checks; no pass is claimed yet.
+
+
+## Formatter diagnosis and exact correction — 2026-12-13
+
+- Ran the pinned Flutter/Dart 3.50.3 formatter in GitHub Actions on the exact two files that repeatedly failed the Android formatting gate.
+- The formatter diff identified three changes in `report_models.dart`: initializer alignment in both constructors and a wrapped conditional expression in the party-balance label; it also identified callback indentation and test-call layout changes in `sqlite_report_queries_test.dart`.
+- Applied the formatter-produced layout changes to the source files. The diagnostic run itself succeeded, but it only demonstrated the formatter patch; the full Android/Windows CI must pass on the updated branch head before this repair is accepted.
+- The temporary diagnostic workflow is removed after collecting the exact patch.
