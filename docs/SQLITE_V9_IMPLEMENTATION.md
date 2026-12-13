@@ -1,31 +1,31 @@
-# Agent 01 — SQLite v9 Foundation Implementation
+# Agent 01 — SQLite v10 Foundation Implementation
 
 ## Scope and branch
-Repository: abdallah1mohmmed2/kasheri-thinkin1
-Branch: agent/01-foundation-security
-PR #5 remains open; do not merge it or write to integration/supermarket-erp or main.
+Repository: `abdallah1mohmmed2/kasheri-thinkin1`
+Branch: `agent/01-foundation-security`
+PR #5 targets `integration/supermarket-erp` and remains open. Do not merge it or write to the integration or main branches.
 
-## Delivered in this change
-1. SQLite lifecycle: local path resolution, Android/Windows factory selection, WAL, busy timeout, per-open FK verification, schema version gate, startup wait/error state, close/checkpoint and reopen.
-2. Additive v9 financial migration: all 82 documented monetary REAL columns are validated and backfilled into money_scaled_values as scale-10000 signed integers. v8 SQL and source columns remain unchanged.
-3. Decimal codec: decimal-string parser, half-away-from-zero rounding, exponent support and signed int64 range checking.
-4. Scaled money store: authoritative scaled read/write with same-transaction compatibility mirror and explicit delete cleanup.
-5. Backup/restore: checkpoint and truncate WAL, close the single managed provider, copy the consistent database file, validate the candidate, reopen the provider, verify SHA-256, create a pre-restore backup, stage replacement and attempt rollback.
-6. Session and branch context: membership-gated activation, single active branch session per user, validation and revocation handling.
-7. Transaction/audit contract: active-session validation, business operation and SHA-256 chained audit append in one transaction; an explicit chain verifier detects altered payloads or broken links.
-8. Session hardening: device-bound contexts now require an exact nullable device-ID match; a missing device ID no longer bypasses a device-bound session.
-9. Restore rollback hardening: the live database is only removed after its original file has been successfully moved to the rollback path; failures before that point preserve the original file.
+## Delivered foundation
+1. SQLite lifecycle: local path resolution, Android/Windows factory selection, WAL, busy timeout, foreign-key verification, schema gate, startup health wait, close/checkpoint and reopen.
+2. Additive v9 money migration: 82 documented monetary REAL fields are validated and backfilled into a scale-10,000 signed-int64 sidecar. Original v8 SQL and source columns remain unchanged.
+3. Decimal codec: decimal-string parsing, half-away-from-zero rounding, exponent support and signed-int64 overflow rejection.
+4. ScaledMoneyStore: scaled reads/writes, same-transaction legacy compatibility mirror and explicit sidecar cleanup.
+5. Backup/restore: WAL checkpoint, provider close/reopen, checksum manifest, candidate integrity/FK/schema validation, pre-restore snapshot, staged replacement and rollback attempt.
+6. Branch sessions: membership-gated activation, active-session validation, revocation handling and strict nullable device binding.
+7. Transaction/audit contract: business write and chained SHA-256 audit append share a transaction; chain verifier detects modified payloads and broken links.
+8. Additive v10 migration: persisted `enabled_modules`, `app_settings`, and nine-position `dashboard_actions`; the v8 baseline and v9 money migration are preserved.
+9. ModuleRegistryService: kernel capabilities are always enabled, optional modules are persisted, unknown IDs are rejected, and `local_device_transfer` cannot be enabled.
+10. DashboardActionRegistry: validates known/unique actions, enforces enabled optional modules, and writes the ordered action set atomically. AppSettingsStore persists app-level settings.
 
-## Safety boundaries
-- v8 schema files are immutable.
-- No old REAL field is dropped or rewritten during migration.
-- No quantity/rate/temperature fields are converted to money.
-- No cross-device transaction sync, PostgreSQL runtime, or local-device transfer.
-- Authentication identity is supplied by the auth layer; local session service does not implement sign-in.
-- Feature modules must use the scaled-money store and transaction runner before final REAL-column retirement.
-- This branch does not yet migrate all existing POS, purchase, inventory, voucher, payroll and reporting repositories to ScaledMoneyStore. Therefore the sidecar is not yet the system-wide operational source of truth, and v9 must not be represented as completed fixed-point accounting.
+## Migration compatibility
+- Fresh databases install the supplied v8 baseline, then v9 and v10.
+- Existing v8 databases run v9 then v10; existing v9 databases run only v10.
+- Downgrades remain rejected.
+- The supplied v8 SQL files are unchanged; no v8 column or table is dropped or rewritten.
+- No cross-device transaction synchronization, outbox worker, PostgreSQL runtime, or local-device transfer is introduced.
 
-## Validation
-CI run 432 passed formatter, analyzer, Flutter tests and Android debug APK / Windows builds on commit `80760d111138aca63edad1e322275c5b4b843a60`. Subsequent hardening commits add exact device binding, audit-chain verification, restore rollback protection and regression tests; their new CI run must pass before acceptance.
+## Remaining integration boundary
+The current Agent 01 branch contains the foundation scaffold and does not contain the feature repositories/screens owned by Agents 02–07. Consequently it cannot safely migrate POS, purchasing, inventory, finance and reporting repositories to ScaledMoneyStore on this branch without editing other agents' files or inventing missing implementations. Those owners must consume the published ScaledMoneyStore and transaction/audit contracts in their own branches. The sidecar is not yet the system-wide operational source of truth; v9 is not a claim of completed fixed-point accounting.
 
-The v8 schema inventory check confirms that all 82 configured monetary fields exist and are declared REAL in the canonical migration asset. This is a structural coverage check, not proof that every feature repository uses the sidecar. Additional release gates remain: full module adoption, multi-row/large-dataset migration tests, interrupted-migration recovery tests, restore fault-injection tests, and audit-chain tamper tests.
+## Validation status
+The prior CI run #489 passed Android and Windows on commit `d14ef7b22c93c18277676fc127444278897a0d7d`. The v10 changes in this document are newer and require a fresh CI run before acceptance. No local Dart/Flutter execution is claimed.
