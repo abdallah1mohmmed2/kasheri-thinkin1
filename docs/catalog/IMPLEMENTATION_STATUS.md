@@ -109,3 +109,13 @@ The test fixture is a minimal in-memory/file-backed catalog fixture for isolated
 3. Add import/export when the shared file-picker/storage contract is available.
 4. Complete integration tests against the exact canonical v8 database, not only the isolated test fixture.
 5. Verify Android and Windows CI, format, analyze and tests; document exact outcomes.
+
+
+## 8. UI and repository hygiene follow-up — 2026-12-13
+
+- Expanded the catalog screen with category filtering, active/inactive status chips, result counters, refresh controls, pull-to-refresh, and explicit empty/error states.
+- Added widget coverage for search empty-state recovery and active/inactive filtering.
+- Removed all tracked generated Dart tool state from `.dart_tool/` and added a root `.gitignore` entry for `.dart_tool/`.
+- Latest implementation commits: `715c8b7` (catalog browsing UI), `709761e` (search/empty-state widget test), and `803cae4` (status-filter widget test).
+- CI for the latest test commit is queued/running; no pass is claimed until the Android and Windows jobs complete.
+- The app-level module registration remains a shared Foundation/navigation responsibility. The current branch has no published production SQLite bootstrap or validated active-branch provider, so this feature branch does not construct a parallel database lifecycle or edit shared `lib/app.dart`.
