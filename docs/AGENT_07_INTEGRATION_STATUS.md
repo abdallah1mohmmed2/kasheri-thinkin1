@@ -75,3 +75,16 @@ This layer deliberately does not recalculate source totals, introduce a second a
 - The fixture installs the report-related table definitions from the canonical migration, not the entire 90-table database; full application-database lifecycle integration still depends on Agent 01's PR #5 being integrated and its lifecycle contract available on the target base.
 - Agent 01 PR #5 is still open/unmerged at the time of this update. Do not describe its lifecycle API as present on `integration/supermarket-erp`.
 - Android/Windows CI must run on the resulting Agent 07 head before acceptance. No new test/build pass is claimed here.
+
+
+## Verified feature contract boundaries — 2026-12-13
+
+The open feature PRs were inspected before deciding whether report adapters could safely bind to them:
+
+- Agent 03 / PR #1 currently contributes exact-money POS domain models and return-draft rules, not a persisted sales repository or read-only reporting API. Its return model explicitly notes that Schema v8 does not store the original invoice-line reference required by its return contract.
+- Agent 04 / PR #4 contributes a local inventory repository over the existing database handle. Its stock quantities are currently exposed as `double`; Agent 07 therefore leaves inventory quantities in their SQLite source representation and does not invent an integer scale or round them.
+- Agent 05 / PR #11 currently contributes supplier CRUD over `parties`, not purchase invoice/receipt/return persistence.
+- Agent 06 / PR #9 contributes exact scale-10000 money, journal/treasury validation, and party-balance domain models; it does not yet expose a persisted posting/read adapter for report consumption.
+- All four PRs are open and unmerged. No feature-owned persistence API is copied into Agent 07. Financial totals and posted journal reports remain blocked until the owning agents publish persistence contracts and Agent 01's v9 scaled-money sidecar lifecycle is integrated.
+
+The schema-backed query tests explicitly disable foreign-key enforcement because they install only the exact report-table DDL subset and intentionally omit unrelated referenced tables. They test query shape and branch isolation, not full database lifecycle or referential-integrity behavior.
