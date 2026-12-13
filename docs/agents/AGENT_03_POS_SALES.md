@@ -226,3 +226,30 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - The earlier failure notes above are historical and are superseded for the current checked head by this successful run.
 - PR #1 remains open and unmerged. No integration or main branch was modified.
 - POS completeness is unchanged: UI, invoice/payment SQLite persistence, atomic sale/return orchestration, stock/accounting integration, and end-to-end offline flow remain outstanding.
+
+
+## POS domain expansion — 2026-12-13
+
+- Added `lib/features/pos/domain/sale_cart.dart`:
+  - Immutable cart operations (add/merge by product and unit, quantity update, remove, clear).
+  - Integer-scaled quantities and conversion factors; no floating-point financial math.
+  - Sale-time unit-cost snapshot carried on each line.
+  - Cart totals reuse the existing exact `SaleTotals` implementation.
+- Added `test/features/pos/sale_cart_test.dart` for immutable edits, unit identity, scaled quantity totals, invalid values, and base-unit conversion.
+- Added `lib/features/pos/domain/sale_return.dart`:
+  - Return drafts identify the exact original invoice line.
+  - Rejects over-returns against remaining sold quantity.
+  - Refunds use the original line net amount and cumulative rounding, so repeated partial returns reconcile to the original line total.
+  - Restock intent is explicit per line.
+- Added `test/features/pos/sale_return_test.dart` for partial returns, over-return rejection, cumulative refund rounding, and duplicate/empty drafts.
+- These are pure domain models only. They are not yet connected to a database or UI.
+- Critical blockers remain confirmed on the current integration baseline:
+  - Agent 01's SQLite transaction/database service and a published transaction context are absent.
+  - Agent 02's catalog lookup/price/unit repository contract is absent.
+  - Agent 04's stock deduction/return disposition service is absent.
+  - Agent 06's journal, cash-account, party-ledger and credit authorization posting contract is absent.
+  - Agent 07's shared POS/transaction templates and print contract are absent.
+  - The schema v8 `sales_return_items` table does not reference the original `sales_invoice_items.id`; robust repeated returns cannot be persisted safely without a coordinated additive migration owned by Agent 01.
+  - Schema v8 financial columns use SQLite REAL affinity; POS must not write scaled integers into them until Agent 01/06 publish a storage compatibility decision.
+- Do not treat the domain expansion as completion of POS. Production persistence, atomic sale/return orchestration, stock/accounting posting, UI routing, printing and end-to-end offline tests remain blocked by the shared contracts above.
+- Remote CI is triggered by the latest branch commits; record its actual outcome in the next handoff update. No local Flutter/Dart test execution is claimed.
