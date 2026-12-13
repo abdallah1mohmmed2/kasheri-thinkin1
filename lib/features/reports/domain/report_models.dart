@@ -67,10 +67,7 @@ class ReportAmount {
 
     final base = BigInt.from(_powerOfTen(fractionDigits));
     final whole = rounded ~/ base;
-    final fraction = (rounded % base).toString().padLeft(
-          fractionDigits,
-          '0',
-        );
+    final fraction = (rounded % base).toString().padLeft(fractionDigits, '0');
     return '$sign$whole.$fraction';
   }
 
