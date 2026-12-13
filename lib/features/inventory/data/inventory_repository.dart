@@ -908,6 +908,82 @@ class InventoryRepository {
     });
   }
 
+  /// Receives purchase stock inside a caller-owned transaction.
+  ///
+  /// Agent 05 must call this with the same transaction used for its purchase
+  /// invoice rows. This method never starts a nested transaction and never
+  /// performs financial/cost calculations.
+  Future<String> receivePurchaseStockInTransaction(
+    Transaction txn, {
+    required String productId,
+    required String warehouseId,
+    required double quantityBase,
+    required String documentId,
+    required String documentType,
+    String? batchNo,
+    String? expiryDate,
+    String? createdBy,
+  }) async {
+    _requirePositiveQuantity(quantityBase);
+    if (documentId.trim().isEmpty || documentType.trim().isEmpty) {
+      throw ArgumentError('Purchase document identity is required.');
+    }
+    await _validateProductWarehouse(txn, productId, warehouseId);
+    final batchId = _uuid.v4();
+    await txn.insert('stock_batches', {
+      'id': batchId,
+      'product_id': productId,
+      'warehouse_id': warehouseId,
+      'batch_no': batchNo,
+      'expiry_date': expiryDate,
+      'qty_base': 0,
+      'unit_cost': 0,
+    });
+    await _postBatchMovement(
+      txn,
+      productId: productId,
+      warehouseId: warehouseId,
+      batchId: batchId,
+      quantityBase: quantityBase,
+      movementType: InventoryMovementType.purchase,
+      documentType: documentType,
+      documentId: documentId,
+      createdBy: createdBy,
+    );
+    return batchId;
+  }
+
+  /// Deducts stock for a sale inside the caller's invoice transaction.
+  ///
+  /// Agent 03 can include invoice, line, and this stock deduction in one
+  /// SQLite transaction. Payment/journal/cost work remains outside this port.
+  Future<List<BatchAllocation>> deductSaleStockInTransaction(
+    Transaction txn, {
+    required String productId,
+    required String warehouseId,
+    required double quantityBase,
+    required String documentId,
+    String? createdBy,
+    DateTime? asOf,
+  }) {
+    _requirePositiveQuantity(quantityBase);
+    if (documentId.trim().isEmpty) {
+      throw ArgumentError('Sale document identity is required.');
+    }
+    return _consumeFefo(
+      txn,
+      productId: productId,
+      warehouseId: warehouseId,
+      quantityBase: quantityBase,
+      movementType: InventoryMovementType.sale,
+      documentType: 'SALES_INVOICE',
+      documentId: documentId,
+      createdBy: createdBy,
+      asOf: asOf ?? DateTime.now().toUtc(),
+      allowExpired: false,
+    );
+  }
+
   static String? _normalizeOptionalText(String? value) {
     final normalized = value?.trim();
     return normalized == null || normalized.isEmpty ? null : normalized;
