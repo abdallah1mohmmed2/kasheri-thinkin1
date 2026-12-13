@@ -208,3 +208,21 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - This follow-up normalizes the reported POS Dart formatting and corrects the README's outdated description of the repository. It does not claim Android is fixed until a subsequent Android CI run completes successfully.
 - PR #1 remains open and targets `integration/supermarket-erp`; no merge was performed.
 - Scope remains unchanged: domain foundations only; operational POS persistence, atomic sale/return orchestration, stock/accounting integration, and end-to-end offline flow remain outstanding.
+
+
+## CI resolution — 2026-12-13
+
+- Applied the exact formatter output produced by the CI Flutter/Dart toolchain to:
+  - `lib/features/pos/domain/sale_amounts.dart`
+  - `lib/features/pos/domain/sale_payment.dart`
+- Formatter commits:
+  - `7ce2af5398b46c8eb319d1258f574750be2deaaa` — format sale amounts.
+  - `2d749ccf591c943e70cbc5677b400966e98aa638` — format sale payments.
+- A temporary CI diagnostic step used to capture the formatter output was removed; the workflow was restored to the strict repository-wide check `dart format --output=none --set-exit-if-changed .` in commit `c68a37625395545cc8b94bb2a312c5d16a796f4c`.
+- Verified workflow run [49128069996](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49128069996):
+  - Android job `151124425285`: **success** — dependency resolution, strict Dart formatting, Flutter analyze, Flutter tests, and debug APK build all passed.
+  - Windows job `151124425011`: **success** — dependency resolution, Flutter analyze, Flutter tests, and Windows build all passed.
+- This is remote GitHub Actions evidence; it is not a claim that local Flutter commands were run.
+- The earlier failure notes above are historical and are superseded for the current checked head by this successful run.
+- PR #1 remains open and unmerged. No integration or main branch was modified.
+- POS completeness is unchanged: UI, invoice/payment SQLite persistence, atomic sale/return orchestration, stock/accounting integration, and end-to-end offline flow remain outstanding.
