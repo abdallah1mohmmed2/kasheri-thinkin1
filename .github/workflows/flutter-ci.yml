@@ -17,8 +17,6 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - name: Diagnose Dart formatter output
-        run: dart format --output=show lib/core/accounting/money.dart
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
