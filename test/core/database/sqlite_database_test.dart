@@ -402,6 +402,11 @@ void main() {
         'branch_id': branch['id'],
         'is_active': 1,
       });
+      await db.insert('devices', {
+        'id': 'device-a',
+        'user_id': 'device-user',
+        'platform': 'WINDOWS',
+      });
       final service = BranchSessionService(db);
       final context = await service.activate(
         userId: 'device-user',
@@ -410,11 +415,13 @@ void main() {
       );
       await service.validate(context);
       await expectLater(
-        service.validate(BranchSessionContext(
-          sessionId: context.sessionId,
-          userId: context.userId,
-          branchId: context.branchId,
-        )),
+        service.validate(
+          BranchSessionContext(
+            sessionId: context.sessionId,
+            userId: context.userId,
+            branchId: context.branchId,
+          ),
+        ),
         throwsA(isA<StateError>()),
       );
     } finally {
