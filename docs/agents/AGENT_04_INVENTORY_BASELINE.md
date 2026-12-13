@@ -1,6 +1,6 @@
 # Agent 04 — Inventory baseline, implementation and integration status
 
-Status: local-SQLite inventory service slice plus storage-location lifecycle committed. The latest CI run is in progress; this is not a claim that the full inventory module is complete.
+Status: local-SQLite inventory service slice plus storage-location lifecycle committed. Android and Windows CI passed on run #340. The full inventory module is not yet complete; remaining integration gates are listed below.
 
 ## Current repository baseline
 
@@ -63,7 +63,7 @@ Tests use a small SQLite fixture matching the schema v8 columns used by the repo
 
 ## Tests and build evidence
 
-A prior Flutter CI run (`49015799716`) passed Android format/analyze/test/APK build and Windows analyze/test/build. The first run after adding storage locations failed only at Dart formatting; the exact formatter output was applied. The latest CI run for the inventory/reconciliation code (`49017142321`, run #282) was queued at the time of this documentation update; no result is claimed until it completes. No local Dart/Flutter SDK is available in this execution environment.
+Flutter CI run #340 (`49128411382`) completed successfully on the current inventory branch head: Android passed dependency resolution, Dart format, analyze, tests, and debug APK build; Windows passed dependency resolution, analyze, tests, and Windows build. The preceding run #339 (`49128406657`) passed Windows but failed Android at Dart formatting; the exact formatter changes were applied to both owned Dart files, and run #340 confirms the correction. No local Dart/Flutter SDK is available in this execution environment.
 
 ## Shared decisions requested
 
@@ -73,3 +73,12 @@ A prior Flutter CI run (`49015799716`) passed Android format/analyze/test/APK bu
 - Agent 07: review the new test slice and check CI once the workflow completes.
 
 No other agent's feature files, app navigation, package manifest, migration SQL, or shared database foundation were modified.
+
+
+## Latest verification update — 2026-12-13
+
+- Verified current branch `agent/04-inventory` against `integration/supermarket-erp`: 42 commits ahead, 0 behind; no integration merge was performed.
+- CI run #340 (`49128411382`) is fully green on Android and Windows, including both platform builds.
+- Temporary formatter diagnostic workflow was used to identify the exact Dart formatter changes and has been removed after the standard CI passed.
+- PR #4 remains open and draft for maintainer review; it has not been merged.
+- This CI result validates the current code/test/build state, but does not close the cross-agent audit, cost, purchasing/POS adapter, disposal, UI, or full-schema integration gates listed above.
