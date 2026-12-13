@@ -61,7 +61,7 @@ void main() {
       expect(schema, contains('PRAGMA user_version = 8'));
       final db = await provider.database;
       final report = await DatabaseHealthService().inspect(db);
-      expect(report.schemaVersion, 9);
+      expect(report.schemaVersion, 10);
       expect(report.isHealthy, isTrue);
       expect(report.userTableCount, greaterThanOrEqualTo(93));
       expect((await db.rawQuery('PRAGMA foreign_keys')).first.values.first, 1);
@@ -371,7 +371,7 @@ void main() {
         expectedSha256: backup.sha256,
         appVersion: 'test',
       );
-      expect(restored.schemaVersion, 9);
+      expect(restored.schemaVersion, 10);
       final current = await (await provider.database).query(
         'system_settings',
         columns: ['setting_value'],
