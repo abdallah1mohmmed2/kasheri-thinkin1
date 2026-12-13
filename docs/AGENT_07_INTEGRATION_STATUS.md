@@ -49,3 +49,10 @@ This layer deliberately does not recalculate source totals, introduce a second a
 - Corrected the report date-range initializer spacing flagged by the Android Dart formatter.
 - Removed trailing whitespace from the SQLite report query test, including whitespace-only blank lines.
 - Changes are limited to the Agent 07 branch. CI must re-run on the resulting head; no Android pass is claimed until the workflow completes.
+
+
+## Second formatter correction — 2026-12-13
+
+- Follow-up Android CI on commit `69671e54acd9b062188760f5952acf841d08c027` still reported the same two Dart files as formatter changes.
+- Corrected the remaining double-space before the `ReportAmount` initializer colon and fixed the nested SQLite test callback closing indentation.
+- A fresh CI run is required to confirm the formatter gate and all downstream checks; no pass is claimed yet.
