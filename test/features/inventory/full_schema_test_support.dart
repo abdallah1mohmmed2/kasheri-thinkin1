@@ -32,6 +32,14 @@ Future<Database> openFullSchemaInventoryDatabase() async {
     'base_unit_name': 'حبة',
     'track_expiry': 1,
   });
+  final role = (await database.query('roles', columns: ['id'], limit: 1))
+      .single;
+  await database.insert('users', {
+    'id': 'inventory-schema-user',
+    'firebase_uid': 'inventory-schema-firebase-user',
+    'role_id': role['id'],
+    'full_name': 'Inventory Schema Test',
+  });
   return database;
 }
 
