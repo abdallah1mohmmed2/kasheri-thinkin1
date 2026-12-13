@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/app.dart';
@@ -18,16 +19,15 @@ void main() {
     final database =
         SqliteDatabase(databasePath: '${directory.path}/widget.sqlite');
     try {
-      await database.database;
       await tester.pumpWidget(SupermarketErpApp(database: database));
       await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
 
       expect(find.text('نظام إدارة السوبرماركت'), findsOneWidget);
       expect(find.text('لوحة التحكم'), findsOneWidget);
       expect(find.text('نقطة البيع'), findsOneWidget);
       expect(find.text('المخزون'), findsOneWidget);
     } finally {
-      await database.close();
       await directory.delete(recursive: true);
     }
   });
