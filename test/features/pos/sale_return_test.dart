@@ -53,6 +53,17 @@ void main() {
       );
     });
 
+    test('rejects inconsistent previously refunded totals', () {
+      expect(
+        () => returnLine(
+          returned: 10000,
+          requested: 10000,
+          refunded: '1.0000',
+        ),
+        throwsA(isA<SaleReturnException>()),
+      );
+    });
+
     test('draft rejects duplicate original lines and empty returns', () {
       expect(() => SaleReturnDraft([]), throwsA(isA<SaleReturnException>()));
       expect(
