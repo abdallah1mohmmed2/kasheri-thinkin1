@@ -199,7 +199,7 @@ void main() {
         'user_branch_memberships',
         {
           'is_active': 0,
-          'revoked_at': DateTime.now().toUtc().toIso8601String()
+          'revoked_at': DateTime.now().toUtc().toIso8601String(),
         },
         where: 'id = ?',
         whereArgs: ['session-membership'],
