@@ -12,6 +12,7 @@ import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
 import 'package:supermarket_erp/core/database/scaled_money_codec.dart';
 import 'package:supermarket_erp/core/database/scaled_money_store.dart';
 import 'package:supermarket_erp/core/database/sql_script_runner.dart';
+import 'package:supermarket_erp/core/modules/module_registry_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_backup_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_database.dart';
 
@@ -454,6 +455,13 @@ void main() {
         );
       });
       expect(await AuditService().verifyChain(db), isTrue);
+      await db.update(
+        'audit_logs',
+        {'new_data': '{\"value\":\"tampered\"}'},
+        where: 'action = ?',
+        whereArgs: ['AUDIT_CHAIN_TEST'],
+      );
+      expect(await AuditService().verifyChain(db), isFalse);
     } finally {
       await provider.close();
       await directory.delete(recursive: true);
