@@ -88,3 +88,19 @@ The open feature PRs were inspected before deciding whether report adapters coul
 - All four PRs are open and unmerged. No feature-owned persistence API is copied into Agent 07. Financial totals and posted journal reports remain blocked until the owning agents publish persistence contracts and Agent 01's v9 scaled-money sidecar lifecycle is integrated.
 
 The schema-backed query tests explicitly disable foreign-key enforcement because they install only the exact report-table DDL subset and intentionally omit unrelated referenced tables. They test query shape and branch isolation, not full database lifecycle or referential-integrity behavior.
+
+
+## Query coverage expansion and shared-template gate — 2026-12-13
+
+- Corrected the report SQL joins: removed a duplicated sales-party branch predicate and added the missing same-branch-or-shared-party predicate to purchase supplier joins. This prevents a branch-A purchase document that incorrectly references a branch-B party from displaying the foreign supplier.
+- Expanded the Schema v8 DDL-subset FFI query test with:
+  - sales date-range inclusive boundary and optional status filtering;
+  - invalid cross-branch party references on sales and purchases;
+  - FEFO ordering, null-expiry ordering, optional warehouse/product filters, and opt-in zero-stock inclusion;
+  - explicit empty branch-scope rejection for all five query methods.
+- The tests continue to install only the eleven exact report-table definitions extracted from the canonical migration. They do not claim to instantiate the complete database, triggers, views, or lifecycle.
+- CI on the previous head `21fd48572cf690f85392317b88e51d7fd529e2bd` completed successfully on both platforms (PR run `49155650351`: Android format/analyze/test/debug APK and Windows analyze/test/build all passed). The expanded tests and SQL correction were committed after that run; their new head still requires CI.
+- UI/template inspection: the Agent 07 branch and `integration/supermarket-erp` contain only the written `ReportTemplate` contract, not a shared `ReportTemplate` implementation or report screen/navigation. The current `lib/app.dart` is only the foundation dashboard. No duplicate report screen/template has been created because the contract explicitly requires shared-template reuse.
+- Printing remains gated: no shared report template implementation, approved PDF/thermal API, font/assets ownership, or platform package/build contract is present in the integration tree. No PDF or thermal implementation is claimed.
+- Agent 01 PR #5 remains open/unmerged and describes lifecycle plus scaled-money sidecar work on its own branch; none of those files are yet available on `integration/supermarket-erp`. Agent 07 does not copy or reimplement them.
+- PR #6 remains open and unmerged. No other agent branch or integration branch was changed.
