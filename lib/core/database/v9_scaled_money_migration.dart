@@ -165,7 +165,6 @@ class V9ScaledMoneyMigration {
         [batchSize, offset],
       );
       if (rows.isEmpty) break;
-      final batch = db.batch();
       final migratedAt = DateTime.now().toUtc().toIso8601String();
       for (final row in rows) {
         final key = <String, Object?>{
@@ -177,7 +176,7 @@ class V9ScaledMoneyMigration {
           final raw = row[field];
           if (raw == null) continue;
           final scaled = ScaledMoneyCodec.toScaled(raw as Object);
-          batch.insert(
+          await db.insert(
             'money_scaled_values',
             {
               'source_table': table,
@@ -195,7 +194,6 @@ class V9ScaledMoneyMigration {
           converted++;
         }
       }
-      await batch.commit(noResult: true);
       offset += rows.length;
     }
     return converted;
