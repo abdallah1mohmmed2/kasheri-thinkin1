@@ -15,9 +15,17 @@ class AuditService {
     final rows = await executor.query(
       'audit_logs',
       columns: [
-        'prev_hash', 'row_hash', 'user_id', 'branch_id', 'action',
-        'entity_type', 'entity_id', 'old_data', 'new_data', 'request_id',
-        'event_at'
+        'prev_hash',
+        'row_hash',
+        'user_id',
+        'branch_id',
+        'action',
+        'entity_type',
+        'entity_id',
+        'old_data',
+        'new_data',
+        'request_id',
+        'event_at',
       ],
       orderBy: 'seq ASC',
     );
