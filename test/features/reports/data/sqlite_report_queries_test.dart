@@ -87,109 +87,107 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test(
-    'queries sales, returns, inventory, purchases and party ledger',
-    () async {
-      await db.insert('sales_invoices', {
-        'id': 'sale-a',
-        'branch_id': 'branch-a',
-        'invoice_no': 'S-1',
-        'invoice_date': '2026-12-01T09:00:00Z',
-        'status': 'POSTED',
-        'currency_code': 'YER',
-        'party_id': 'party-a',
-      });
-      await db.insert('sales_invoices', {
-        'id': 'sale-b',
-        'branch_id': 'branch-b',
-        'invoice_no': 'S-2',
-        'invoice_date': '2026-12-02',
-        'status': 'POSTED',
-        'currency_code': 'YER',
-        'party_id': 'party-b',
-      });
-      await db.insert('sales_invoice_items', {
-        'id': 'sale-line',
-        'invoice_id': 'sale-a',
-      });
-      final sales = await reports.sales(
-        branchId: 'branch-a',
-        range: range,
-        status: 'POSTED',
-      );
-      expect(sales, hasLength(1));
-      expect(sales.single['invoice_no'], 'S-1');
-      expect(sales.single['line_count'], 1);
-
-      await db.insert('sales_returns', {
-        'id': 'return-a',
-        'branch_id': 'branch-a',
-        'return_no': 'R-1',
-        'return_date': '2026-12-03',
-        'original_invoice_id': 'sale-a',
-        'party_id': 'party-a',
-      });
-      final returns = await reports.salesReturns(
-        branchId: 'branch-a',
-        range: range,
-      );
-      expect(returns.single['return_no'], 'R-1');
-
-      await db.insert('stock_batches', {
-        'id': 'batch-a',
-        'product_id': 'product-a',
-        'warehouse_id': 'warehouse-a',
-        'batch_no': 'B-1',
-        'expiry_date': '2027-01-01',
-        'qty_base': 4,
-        'received_at': '2026-12-01',
-      });
-      final batches = await reports.inventoryBatches(branchId: 'branch-a');
-      expect(batches.single['batch_no'], 'B-1');
-      expect(batches.single['qty_base'], 4);
-
-      await db.insert('purchase_invoices', {
-        'id': 'purchase-a',
-        'branch_id': 'branch-a',
-        'invoice_no': 'P-1',
-        'invoice_date': '2026-12-04',
-        'status': 'POSTED',
-        'currency_code': 'YER',
-        'party_id': 'party-a',
-        'warehouse_id': 'warehouse-a',
-      });
-      await db.insert('purchase_invoice_items', {
-        'id': 'purchase-line',
-        'invoice_id': 'purchase-a',
-      });
-      final purchases = await reports.purchases(
-        branchId: 'branch-a',
-        range: range,
-      );
-      expect(purchases.single['supplier_name'], 'عميل الفرع الأول');
-      expect(purchases.single['line_count'], 1);
-
-      await db.insert('lah_alayh_ledger', {
-        'id': 'ledger-a',
-        'party_id': 'party-a',
-        'entry_date': '2026-12-05',
-        'description': 'قيد',
-        'doc_type': 'SALE',
-        'doc_id': 'sale-a',
-        'doc_no': 'S-1',
-        'alayh_amount': 10,
-        'lah_amount': 0,
-        'currency_code': 'YER',
-      });
-      final ledger = await reports.partyLedger(
-        branchId: 'branch-a',
-        range: range,
-        partyId: 'party-a',
-        currencyCode: 'YER',
-      );
-      expect(ledger.single['doc_no'], 'S-1');
+  test('queries sales, returns, inventory, purchases and party ledger',
+      () async {
+    await db.insert('sales_invoices', {
+      'id': 'sale-a',
+      'branch_id': 'branch-a',
+      'invoice_no': 'S-1',
+      'invoice_date': '2026-12-01T09:00:00Z',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-a',
     });
+    await db.insert('sales_invoices', {
+      'id': 'sale-b',
+      'branch_id': 'branch-b',
+      'invoice_no': 'S-2',
+      'invoice_date': '2026-12-02',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-b',
+    });
+    await db.insert('sales_invoice_items', {
+      'id': 'sale-line',
+      'invoice_id': 'sale-a',
+    });
+    final sales = await reports.sales(
+      branchId: 'branch-a',
+      range: range,
+      status: 'POSTED',
+    );
+    expect(sales, hasLength(1));
+    expect(sales.single['invoice_no'], 'S-1');
+    expect(sales.single['line_count'], 1);
 
+    await db.insert('sales_returns', {
+      'id': 'return-a',
+      'branch_id': 'branch-a',
+      'return_no': 'R-1',
+      'return_date': '2026-12-03',
+      'original_invoice_id': 'sale-a',
+      'party_id': 'party-a',
+    });
+    final returns = await reports.salesReturns(
+      branchId: 'branch-a',
+      range: range,
+    );
+    expect(returns.single['return_no'], 'R-1');
+
+    await db.insert('stock_batches', {
+      'id': 'batch-a',
+      'product_id': 'product-a',
+      'warehouse_id': 'warehouse-a',
+      'batch_no': 'B-1',
+      'expiry_date': '2027-01-01',
+      'qty_base': 4,
+      'received_at': '2026-12-01',
+    });
+    final batches = await reports.inventoryBatches(branchId: 'branch-a');
+    expect(batches.single['batch_no'], 'B-1');
+    expect(batches.single['qty_base'], 4);
+
+    await db.insert('purchase_invoices', {
+      'id': 'purchase-a',
+      'branch_id': 'branch-a',
+      'invoice_no': 'P-1',
+      'invoice_date': '2026-12-04',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-a',
+      'warehouse_id': 'warehouse-a',
+    });
+    await db.insert('purchase_invoice_items', {
+      'id': 'purchase-line',
+      'invoice_id': 'purchase-a',
+    });
+    final purchases = await reports.purchases(
+      branchId: 'branch-a',
+      range: range,
+    );
+    expect(purchases.single['supplier_name'], 'عميل الفرع الأول');
+    expect(purchases.single['line_count'], 1);
+
+    await db.insert('lah_alayh_ledger', {
+      'id': 'ledger-a',
+      'party_id': 'party-a',
+      'entry_date': '2026-12-05',
+      'description': 'قيد',
+      'doc_type': 'SALE',
+      'doc_id': 'sale-a',
+      'doc_no': 'S-1',
+      'alayh_amount': 10,
+      'lah_amount': 0,
+      'currency_code': 'YER',
+    });
+    final ledger = await reports.partyLedger(
+      branchId: 'branch-a',
+      range: range,
+      partyId: 'party-a',
+      currencyCode: 'YER',
+    );
+    expect(ledger.single['doc_no'], 'S-1');
+  });
   test('rejects empty branch scope', () {
     expect(
       () => reports.sales(branchId: ' ', range: range),
