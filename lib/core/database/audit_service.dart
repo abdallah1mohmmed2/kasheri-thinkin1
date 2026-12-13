@@ -9,6 +9,40 @@ class AuditService {
   static const genesisHash =
       '0000000000000000000000000000000000000000000000000000000000000000';
 
+  /// Verifies every stored audit event and its link to the preceding event.
+  /// Returns false on the first broken link or altered payload.
+  Future<bool> verifyChain(DatabaseExecutor executor) async {
+    final rows = await executor.query(
+      'audit_logs',
+      columns: [
+        'prev_hash', 'row_hash', 'user_id', 'branch_id', 'action',
+        'entity_type', 'entity_id', 'old_data', 'new_data', 'request_id',
+        'event_at'
+      ],
+      orderBy: 'seq ASC',
+    );
+    var previousHash = genesisHash;
+    for (final row in rows) {
+      if (row['prev_hash'] != previousHash) return false;
+      final canonical = jsonEncode([
+        previousHash,
+        row['user_id'],
+        row['branch_id'],
+        row['action'],
+        row['entity_type'],
+        row['entity_id'],
+        row['old_data'],
+        row['new_data'],
+        row['request_id'],
+        row['event_at'],
+      ]);
+      final expected = sha256.convert(utf8.encode(canonical)).toString();
+      if (row['row_hash'] != expected) return false;
+      previousHash = expected;
+    }
+    return true;
+  }
+
   Future<String> append(
     Transaction transaction, {
     String? userId,
