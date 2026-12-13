@@ -8,7 +8,11 @@ const int reportMoneyScale = 10000;
 
 enum ReportColumnKind { text, date, quantity, money }
 
-enum ReportPartyBalanceStatus { settled, remainingForParty, remainingFromParty }
+enum ReportPartyBalanceStatus {
+  settled,
+  remainingForParty,
+  remainingFromParty,
+}
 
 /// Inclusive calendar-date filter. Time components are intentionally ignored.
 class ReportDateRange {
@@ -16,8 +20,11 @@ class ReportDateRange {
       : from = DateTime(from.year, from.month, from.day),
         through = DateTime(through.year, through.month, through.day) {
     if (this.from.isAfter(this.through)) {
-      throw ArgumentError.value(through, 'through',
-          'End date must not be earlier than start date.');
+      throw ArgumentError.value(
+        through,
+        'through',
+        'End date must not be earlier than start date.',
+      );
     }
   }
 
@@ -60,7 +67,10 @@ class ReportAmount {
 
     final base = BigInt.from(_powerOfTen(fractionDigits));
     final whole = rounded ~/ base;
-    final fraction = (rounded % base).toString().padLeft(fractionDigits, '0');
+    final fraction = (rounded % base).toString().padLeft(
+          fractionDigits,
+          '0',
+        );
     return '$sign$whole.$fraction';
   }
 
