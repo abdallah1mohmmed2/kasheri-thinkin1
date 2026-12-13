@@ -50,6 +50,8 @@ class SqliteReportQueries {
              COUNT(DISTINCT li.id) AS line_count
       FROM sales_invoices i
       LEFT JOIN parties p ON p.id = i.party_id
+        AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
+        AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
       LEFT JOIN sales_invoice_items li ON li.invoice_id = i.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY i.id
@@ -69,6 +71,7 @@ class SqliteReportQueries {
              COUNT(DISTINCT ri.id) AS line_count
       FROM sales_returns r
       LEFT JOIN parties p ON p.id = r.party_id
+        AND (p.branch_id = r.branch_id OR p.branch_id IS NULL)
       LEFT JOIN sales_return_items ri ON ri.return_id = r.id
       WHERE r.branch_id = ?
         AND date(r.return_date) BETWEEN date(?) AND date(?)
@@ -103,6 +106,7 @@ class SqliteReportQueries {
       FROM stock_batches b
       JOIN warehouses w ON w.id = b.warehouse_id
       JOIN products p ON p.id = b.product_id
+        AND (p.branch_id = w.branch_id OR p.branch_id IS NULL)
       WHERE ${clauses.join(' AND ')}
       ORDER BY CASE WHEN b.expiry_date IS NULL THEN 1 ELSE 0 END,
                b.expiry_date, b.received_at, b.id
