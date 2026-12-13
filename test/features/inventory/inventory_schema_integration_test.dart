@@ -106,7 +106,7 @@ void main() {
         'warehouse_id': 'inventory-other-warehouse',
         'qty_base': 1,
       }),
-      throwsA(anything),
+      throwsA(isA<Exception>()),
     );
     expect(await database.query('stock_batches'), isEmpty);
     expect(await database.query('stock_movements'), isEmpty);
@@ -126,7 +126,7 @@ void main() {
         'warehouse_id': warehouseId,
         'qty_base': 1,
       }),
-      throwsA(anything),
+      throwsA(isA<Exception>()),
     );
     await expectLater(
       database.insert('stock_batches', {
@@ -135,7 +135,7 @@ void main() {
         'warehouse_id': warehouseId,
         'qty_base': -1,
       }),
-      throwsA(anything),
+      throwsA(isA<Exception>()),
     );
     expect(await database.query('stock_batches'), isEmpty);
   });
