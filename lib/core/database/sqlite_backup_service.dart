@@ -124,12 +124,17 @@ class SqliteBackupService {
     await provider.close();
     final live = File(databasePath);
     final rollback = File('$databasePath.rollback');
-    if (await rollback.exists()) await rollback.delete();
-    if (await live.exists()) await live.rename(rollback.path);
-    await _deleteSidecars(databasePath);
-
+    var liveMoved = false;
+    var stagedInstalled = false;
     try {
+      if (await rollback.exists()) await rollback.delete();
+      if (await live.exists()) {
+        await live.rename(rollback.path);
+        liveMoved = true;
+      }
+      await _deleteSidecars(databasePath);
       await staged.rename(databasePath);
+      stagedInstalled = true;
       final restoredDb = await provider.database;
       final report = await DatabaseHealthService().inspect(restoredDb);
       if (!report.isHealthy) {
@@ -147,8 +152,11 @@ class SqliteBackupService {
       );
     } catch (_) {
       await provider.close();
-      if (await live.exists()) await live.delete();
-      if (await rollback.exists()) await rollback.rename(databasePath);
+      // Never delete the original database when its rename did not complete.
+      if (stagedInstalled && await live.exists()) await live.delete();
+      if (liveMoved && await rollback.exists()) {
+        await rollback.rename(databasePath);
+      }
       await _deleteSidecars(databasePath);
       await provider.database;
       rethrow;
