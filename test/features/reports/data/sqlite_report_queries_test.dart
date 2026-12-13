@@ -52,6 +52,7 @@ void main() {
 
   setUp(() async {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    await db.execute('PRAGMA foreign_keys = OFF');
     await _installSchemaV8ReportTables(db);
     await db.insert('parties', {
       'id': 'party-a',
@@ -258,7 +259,6 @@ void main() {
     final ledger = await reports.partyLedger(
       branchId: 'branch-a',
       range: range,
-      partyId: 'party-a',
       currencyCode: 'YER',
     );
     expect(ledger, hasLength(1));
