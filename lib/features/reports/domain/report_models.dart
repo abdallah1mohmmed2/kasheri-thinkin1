@@ -19,7 +19,7 @@ class ReportDateRange {
   ReportDateRange({
     required DateTime from,
     required DateTime through,
-  }) : from = DateTime(from.year, from.month, from.day),
+  })  : from = DateTime(from.year, from.month, from.day),
        through = DateTime(through.year, through.month, through.day) {
     if (this.from.isAfter(this.through)) {
       throw ArgumentError.value(
