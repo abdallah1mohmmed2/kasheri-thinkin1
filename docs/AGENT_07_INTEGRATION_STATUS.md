@@ -4,32 +4,36 @@
 
 - Foundation synchronized with `integration/supermarket-erp` at commit `10119c0b2ca656890fed1a0cfcd50c39ae08d5fa`.
 - Current branch: `agent/07-reports-integration-qa`.
-- The report UI template, print/export packages, database query layer, and report navigation are not yet present on the synchronized integration baseline.
-- Added a data-source-neutral report domain slice:
-  - Inclusive calendar-date range filter.
-  - Display-only scaled-integer monetary formatting with explicit currency precision.
-  - Party-balance labels «متبقي له», «متبقي عليه», «مسدَّد» only.
-  - Immutable report metadata and unique column-key validation.
-- This slice deliberately does not query SQLite, recalculate source totals, introduce a second accounting engine, or modify shared app registration/package/schema files.
+- Report domain primitives are present: inclusive date range, display-only scale-10000 amount formatting, approved Arabic party-balance wording, immutable report definitions, and column validation.
+- Existing tests cover date boundaries/reversed ranges, amount precision/rounding/negative values/int64 minimum, party-balance wording, and immutable/unique columns.
+- The previous Android CI attempt failed only at the formatting gate: Dart reported both report model and test files as changed by `dart format`. The Windows job passed analysis, tests, and Windows build.
+- Formatting was corrected in both files in commits `15bfde9c128175fef34475eea8d51814498654e0` and `9ae5da77fdb70c74130def0f572ce817adf611ab`.
+- A new CI run for head `9ae5da77fdb70c74130def0f572ce817adf611ab` is queued (run `49133312235`). No result is claimed until it completes.
+- Report SQL queries, SQLite adapters, PDF/thermal output, report navigation/UI, and full-schema integration tests are not implemented yet.
 
-## Cross-agent contract review
+This layer deliberately does not recalculate source totals, introduce a second accounting engine, or modify shared app registration, package manifests, or schema.
 
-- Agent 03 has a POS domain slice on `agent/03-pos-sales`, including exact sale amounts and payment validation; it is not yet merged into integration.
-- Agent 04 has an inventory repository slice on `agent/04-inventory`; it is not yet merged into integration. Its quantities are currently represented as floating-point values, so report quantity formatting must follow its eventual approved quantity precision contract.
-- Agent 06 has finance domain models on `agent/06-finance-treasury`, including `Money` (scale 10000) and `PartyBalance`; it is not yet merged into integration. Report-side formatting is intentionally isolated pending agreement on the canonical shared import/API.
-- Agent 05 currently has no commits ahead of integration in the observed branch snapshot; no purchase report source contract is available.
-- Do not copy feature code across agent branches or bind production reports to unmerged APIs. The report adapters remain blocked on reviewed integration contracts.
+## Cross-agent contract and dependency gates
 
-## Next integration gates
+- Production report adapters must consume reviewed read-only contracts from POS (Agent 03), inventory (Agent 04), purchasing (Agent 05), and finance (Agent 06). Do not copy unmerged feature code or guess repository APIs.
+- Database access must use the official SQLite lifecycle/transaction handle owned by Agent 01.
+- The inherited Schema v8 currently declares monetary fields as REAL, while the accepted finance contract expects exact scale-10000 integers. Agent 07 does not alter Schema v8; Agent 01 and Agent 06 must reconcile this before money-bearing SQL adapters are accepted.
+- Inventory quantity precision must follow the approved inventory contract; do not infer rounding from floating-point storage.
+- Reuse the designated shared `ReportTemplate`; do not create a competing template.
+- PDF and thermal printing require coordinated package/build ownership and verified Android/Windows constraints.
 
-1. Agree with Agent 06 whether reports should format `Money` directly or receive a report-safe presentation DTO, including currency precision source.
-2. Agree with Agents 03–05 on read-only query contracts and date/status/return semantics.
-3. Reuse the shared `ReportTemplate` once implemented by its designated owner; do not create a competing shared template.
-4. Add SQLite report queries only after the official database lifecycle/transaction handle is published by Agent 01.
-5. Add PDF/thermal output only after package/build ownership is coordinated and Android/Windows print constraints are verified.
+## Remaining acceptance blockers
+
+1. Publish and review SQLite database access contracts and feature query interfaces.
+2. Implement parameterized, branch-scoped SQLite report queries for sales, inventory, purchases, and finance without duplicating accounting calculations.
+3. Add uniform read-only adapters that map feature-owned results to report rows and preserve currency/quantity precision.
+4. Complete PDF and thermal receipt/report templates using the shared report template and approved fonts/layout.
+5. Add integration tests against a database created from the complete Schema v8 migration and realistic fixture data, including branch isolation, date boundaries, returns/voids, currencies, and empty-result cases.
+6. Achieve green Android and Windows CI on the final branch head.
 
 ## QA evidence
 
-- Tests added for date boundaries, reversed ranges, scaled-integer formatting, negative values, signed 64-bit minimum, party-balance wording, immutable report columns, and duplicate column rejection.
-- Local Flutter/Dart SDK is unavailable in this execution environment; these tests have not been run locally.
-- No CI result is claimed until GitHub Actions reports a completed run for this branch.
+- Previous CI run `49014775694`: Windows succeeded through analyze, tests, and Windows build; Android failed at `dart format --output=none --set-exit-if-changed .`, identifying the two report files above.
+- Formatting fixes were pushed; latest CI run `49133312235` is queued.
+- Local Flutter/Dart SDK is unavailable here, so no local test or build pass is claimed.
+- PR #6 remains open and is not merged.
