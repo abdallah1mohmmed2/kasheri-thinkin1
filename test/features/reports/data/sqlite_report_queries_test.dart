@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/features/reports/data/sqlite_report_queries.dart';
 import 'package:supermarket_erp/features/reports/domain/report_models.dart';
@@ -139,10 +138,12 @@ void main() {
       range: range,
       status: 'POSTED',
     );
-    expect(sales, hasLength(1));
-    expect(sales.single['invoice_no'], 'S-1');
-    expect(sales.single['line_count'], 1);
-    expect(sales.single['party_name'], 'عميل الفرع الأول');
+    expect(sales, hasLength(2));
+    final sameBranchSale = sales.firstWhere(
+      (row) => row['invoice_no'] == 'S-1',
+    );
+    expect(sameBranchSale['line_count'], 1);
+    expect(sameBranchSale['party_name'], 'عميل الفرع الأول');
     expect(
       sales.any((row) => row['invoice_no'] == 'S-CROSS'),
       isTrue,
@@ -308,7 +309,7 @@ void main() {
   test('filters sales by inclusive dates and optional status', () async {
     for (final entry in [
       ('before', '2026-11-30', 'POSTED'),
-      ('from', '2026-12-01', 'DRAFT'),
+      ('from', '2026-12-01', 'HELD'),
       ('through', '2026-12-31T23:59:59Z', 'POSTED'),
       ('after', '2027-01-01', 'POSTED'),
     ]) {
@@ -362,7 +363,7 @@ void main() {
     );
     expect(
       batches.map((row) => row['batch_no']),
-      ['earlier', 'later'],
+      ['earlier', 'later', 'no-expiry'],
     );
     final includingZero = await reports.inventoryBatches(
       branchId: 'branch-a',
