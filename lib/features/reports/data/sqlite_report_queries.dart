@@ -51,7 +51,6 @@ class SqliteReportQueries {
       FROM sales_invoices i
       LEFT JOIN parties p ON p.id = i.party_id
         AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
-        AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
       LEFT JOIN sales_invoice_items li ON li.invoice_id = i.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY i.id
@@ -140,6 +139,7 @@ class SqliteReportQueries {
              i.warehouse_id, COUNT(DISTINCT li.id) AS line_count
       FROM purchase_invoices i
       JOIN parties p ON p.id = i.party_id
+        AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
       LEFT JOIN purchase_invoice_items li ON li.invoice_id = i.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY i.id
