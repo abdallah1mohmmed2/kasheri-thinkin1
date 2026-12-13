@@ -119,7 +119,11 @@ void main() {
   group('ReportDefinition', () {
     test('keeps columns immutable and rejects duplicate keys', () {
       final columns = [
-        const ReportColumn(key: 'date', label: 'التاريخ', kind: ReportColumnKind.date),
+        const ReportColumn(
+          key: 'date',
+          label: 'التاريخ',
+          kind: ReportColumnKind.date,
+        ),
       ];
       final definition = ReportDefinition(
         id: 'sales',
