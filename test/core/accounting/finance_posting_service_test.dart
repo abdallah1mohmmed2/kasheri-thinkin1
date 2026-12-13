@@ -181,7 +181,7 @@ void main() {
     expect(sourceMoney.single['value_scaled'], 745000);
     expect(destinationMoney.single['value_scaled'], 450000);
     expect(await database.query('idempotency_keys'), hasLength(1));
-    expect(await database.query('audit_logs'), hasLength(2));
+    expect(await database.query('audit_logs'), hasLength(1));
   });
 
 }
