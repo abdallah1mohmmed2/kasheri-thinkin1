@@ -21,8 +21,6 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - name: Diagnostic formatted source (temporary)
-        run: dart format --output=show test/core/database/sqlite_database_test.dart
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
