@@ -126,7 +126,13 @@ class BranchSessionService {
         AND m.is_active = 1
         AND (? IS NULL OR s.device_id = ?)
       LIMIT 1
-    ''', [context.sessionId, context.userId, context.branchId, context.deviceId, context.deviceId]);
+    ''', [
+      context.sessionId,
+      context.userId,
+      context.branchId,
+      context.deviceId,
+      context.deviceId
+    ]);
     if (rows.isEmpty) {
       throw StateError('The active user/branch session is missing or revoked.');
     }

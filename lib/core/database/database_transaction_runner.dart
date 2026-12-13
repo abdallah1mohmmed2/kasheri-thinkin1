@@ -35,7 +35,13 @@ class DatabaseTransactionRunner {
           AND b.is_active = 1 AND b.deleted_at IS NULL AND m.is_active = 1
           AND (? IS NULL OR s.device_id = ?)
         LIMIT 1
-      ''', [session.sessionId, session.userId, session.branchId, session.deviceId, session.deviceId]);
+      ''', [
+        session.sessionId,
+        session.userId,
+        session.branchId,
+        session.deviceId,
+        session.deviceId
+      ]);
       if (valid.isEmpty) {
         throw StateError(
             'Transaction rejected: active branch session is invalid.');

@@ -132,7 +132,8 @@ class SqliteDatabase {
     final current = _database;
     if (current == null) return;
     if (current.isOpen) {
-      final checkpoint = await current.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      final checkpoint =
+          await current.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       if (checkpoint.isNotEmpty) {
         final status = checkpoint.first;
         final busy = (status['busy'] as num?)?.toInt() ?? 0;
@@ -140,7 +141,8 @@ class SqliteDatabase {
         final checkpointed = (status['checkpointed'] as num?)?.toInt() ?? -1;
         if (busy != 0 ||
             (logFrames >= 0 && checkpointed >= 0 && checkpointed < logFrames)) {
-          throw StateError('SQLite WAL checkpoint is busy; database remains open.');
+          throw StateError(
+              'SQLite WAL checkpoint is busy; database remains open.');
         }
       }
       await current.close();
