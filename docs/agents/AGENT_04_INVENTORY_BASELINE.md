@@ -82,3 +82,31 @@ No other agent's feature files, app navigation, package manifest, migration SQL,
 - Temporary formatter diagnostic workflow was used to identify the exact Dart formatter changes and has been removed after the standard CI passed.
 - PR #4 remains open and draft for maintainer review; it has not been merged.
 - This CI result validates the current code/test/build state, but does not close the cross-agent audit, cost, purchasing/POS adapter, disposal, UI, or full-schema integration gates listed above.
+
+
+## Extended acceptance work — 2026-12-13
+
+### Full-schema verification added (execution pending CI)
+- Added `test/features/inventory/full_schema_test_support.dart`, which loads the exact checked-in `database/migrations/0001_initial_schema.sql` into in-memory SQLite. It uses a semicolon-aware test-only script reader so trigger bodies are executed intact; it does not create a reduced copy of the inventory tables.
+- Added `test/features/inventory/inventory_schema_integration_test.dart` for full-schema warehouse creation, receipt, FEFO sale deduction, stocktake approval, movement history, reconciliation, foreign-key integrity, cross-branch trigger rejection, and stock quantity/FK constraints.
+- Added caller-transaction stock ports on `InventoryRepository`:
+  - `receivePurchaseStockInTransaction` for Agent 05.
+  - `deductSaleStockInTransaction` for Agent 03.
+  Both accept the caller's existing SQLite transaction, write only physical quantity/batch/movement data, and participate in caller rollback. They do not post payments, journals, party balances, audit hashes, or costs.
+- Added rollback tests proving purchase receipt and sale deduction are rolled back together with the caller's transaction; expired stock remains unavailable to the sale port.
+
+### Inventory UI slice added (navigation registration pending)
+- Added `lib/features/inventory/presentation/inventory_screen.dart` with Arabic tabs for warehouses, stock balances, expiry batches, and movement history, plus warehouse creation and refresh.
+- Added `test/features/inventory/inventory_screen_test.dart` covering Arabic labels and warehouse creation through the real repository and full schema.
+- The screen intentionally accepts an injected repository and active branch ID. It is not registered in `app.dart` or the module registry because those are shared Foundation/navigation-owned surfaces; registration must be coordinated with Agent 01 and Agent 07.
+
+### Explicit non-financial integration boundary
+- Agent 03 should call `deductSaleStockInTransaction(txn, ...)` inside the same transaction that persists the sale invoice/lines.
+- Agent 05 should call `receivePurchaseStockInTransaction(txn, ...)` inside the same transaction that persists the purchase invoice/lines.
+- These are inventory-only transaction hooks. Return disposition, disposal, audit integration, and costing remain separate reviewed contracts. The purchase hook intentionally does not persist unit cost; the current schema v8 cost columns are REAL and Agent 06 owns the safe scaled-money/cost policy.
+- No schema file, migration, package manifest, shared app routing, or other agent's feature files were changed.
+
+### Current evidence status
+- CI run #345 (`49129085259`) passed Android and Windows on the pre-extension head `f44455aa...`.
+- The new full-schema, UI, and caller-transaction tests have been committed after that run. A fresh CI run is required; no result for these new tests is claimed yet.
+- The repository environment used for this change has no local Flutter/Dart SDK, so verification is delegated to the branch's GitHub Actions workflow.
