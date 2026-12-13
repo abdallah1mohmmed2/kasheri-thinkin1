@@ -241,7 +241,8 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
   - Rejects over-returns against remaining sold quantity.
   - Refunds use the original line net amount and cumulative rounding, so repeated partial returns reconcile to the original line total.
   - Restock intent is explicit per line.
-- Added `test/features/pos/sale_return_test.dart` for partial returns, over-return rejection, cumulative refund rounding, and duplicate/empty drafts.
+- Added `test/features/pos/sale_return_test.dart` for partial returns, over-return rejection, cumulative refund rounding, inconsistent prior refund rejection, and duplicate/empty drafts.
+- Cart quantity merging uses overflow-checked integer arithmetic.
 - These are pure domain models only. They are not yet connected to a database or UI.
 - Critical blockers remain confirmed on the current integration baseline:
   - Agent 01's SQLite transaction/database service and a published transaction context are absent.
