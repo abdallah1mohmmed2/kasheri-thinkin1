@@ -1,3 +1,4 @@
+dart format --output=show test/core/database/sqlite_database_test.dart
 import 'dart:convert';
 import 'dart:io';
 
