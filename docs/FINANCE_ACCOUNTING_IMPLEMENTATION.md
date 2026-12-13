@@ -53,3 +53,27 @@ No schema file or shared database bootstrap file is modified by Agent 06.
 - Posting-account eligibility, voucher validation, and same-currency cash-transfer validation.
 
 Tests are authored but must be run in Flutter CI; no local test result is claimed.
+
+
+## SQLite posting implementation (Agent 06 branch)
+
+The finance persistence slice now consumes Agent 01's shared foundation APIs:
+- `DatabaseTransactionRunner.run` validates the active branch session and encloses the complete posting operation plus the chained audit append in one SQLite transaction.
+- `ScaledMoneyStore.write` writes every financial value to the scale-10,000 sidecar and mirrors the compatibility REAL field inside that same transaction.
+- The existing `idempotency_keys` table is reserved and completed in the posting transaction. Repeated matching requests return the committed document ID; key reuse with a different user, route, method or payload hash is rejected.
+
+Implemented repository operations:
+- Manual journal creation: inserts an unposted header, inserts exact scaled lines, then posts the entry so the existing posted-journal trigger validates the complete entry.
+- Receipt/payment vouchers: persist voucher, linked journal, party ledger row and cash-account balance change as one unit. The journal must contain the voucher party and the exact amount against the selected cash account. Adjustment vouchers are deliberately rejected pending their own accounting policy.
+- Cash transfers: persist transfer, linked balanced journal, source/destination cash balance changes, and optional fee expense line in one unit.
+- Party balances: read only `lah_alayh_ledger` scaled sidecar values and compute `lah - alayh` with BigInt intermediate arithmetic.
+
+Rollback coverage:
+- `finance_posting_service_test.dart` injects a failure after the voucher, journal, cash balance and party ledger writes. It asserts that all documents, journal rows, ledger rows, idempotency rows, audit rows and scaled cash changes are rolled back.
+
+Integration dependency and limits:
+- PR #5 (Agent 01) remains a separate, unmerged prerequisite. This branch imports its shared transaction/session/scaled-money APIs; integration CI cannot pass until those exact files are present in the integration base.
+- This commit adds persistence services, not UI screens or a posting-account configuration wizard.
+- Receipt/payment journal account selection is supplied by the caller and validated against the selected cash account and party. No automatic chart-of-account mapping is invented.
+- Currency conversion/FX vouchers and adjustment vouchers are outside this slice.
+- CI is the acceptance gate; code commits alone are not proof of successful tests or native builds.
