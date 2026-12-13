@@ -30,9 +30,9 @@ class SqlScriptRunner {
       break;
     }
     return RegExp(
-      r'^(BEGIN(?:\s+TRANSACTION)?|COMMIT|END|ROLLBACK)\b',
-      caseSensitive: false,
-    ).hasMatch(remaining) ||
+          r'^(BEGIN(?:\s+TRANSACTION)?|COMMIT|END|ROLLBACK)\b',
+          caseSensitive: false,
+        ).hasMatch(remaining) ||
         RegExp(r'^PRAGMA\b', caseSensitive: false).hasMatch(remaining);
   }
 
@@ -54,15 +54,13 @@ class SqlScriptRunner {
       final word = token.toString().toUpperCase();
       token = StringBuffer();
       if (initialTokens.length < 3) initialTokens.add(word);
-      isTrigger =
-          isTrigger ||
+      isTrigger = isTrigger ||
           (initialTokens.length >= 2 &&
               initialTokens[0] == 'CREATE' &&
               initialTokens[1] == 'TRIGGER') ||
           (initialTokens.length >= 3 &&
               initialTokens[0] == 'CREATE' &&
-              (initialTokens[1] == 'TEMP' ||
-                  initialTokens[1] == 'TEMPORARY') &&
+              (initialTokens[1] == 'TEMP' || initialTokens[1] == 'TEMPORARY') &&
               initialTokens[2] == 'TRIGGER');
       if (!isTrigger) return;
       if (word == 'CASE') {
