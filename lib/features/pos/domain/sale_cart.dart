@@ -98,9 +98,12 @@ final class SaleCart {
       next.add(line);
     } else {
       final current = next[index];
-      next[index] = current.copyWith(
-        quantityScaled: current.quantityScaled + line.quantityScaled,
-      );
+      final combined = BigInt.from(current.quantityScaled) +
+          BigInt.from(line.quantityScaled);
+      if (combined > BigInt.from(0x7FFFFFFFFFFFFFFF)) {
+        throw RangeError('Cart quantity overflow.');
+      }
+      next[index] = current.copyWith(quantityScaled: combined.toInt());
     }
     return SaleCart._(List.unmodifiable(next));
   }
