@@ -15,7 +15,7 @@ Future<Database> openFullSchemaInventoryDatabase() async {
   for (final statement in _splitSqlStatements(sql)) {
     final normalized = statement.trimLeft();
     if (normalized.isEmpty ||
-        RegExp(r'^(PRAGMA|BEGIN\\b|COMMIT\\b|END\\b|ROLLBACK\\b)',
+        RegExp(r'^(PRAGMA|BEGIN\b|COMMIT\b|END\b|ROLLBACK\b)',
                 caseSensitive: false)
             .hasMatch(_withoutLeadingComments(normalized))) {
       continue;
@@ -38,7 +38,7 @@ Future<Database> openFullSchemaInventoryDatabase() async {
 String _withoutLeadingComments(String sql) {
   var value = sql.trimLeft();
   while (value.startsWith('--')) {
-    final end = value.indexOf('\\n');
+    final end = value.indexOf('\n');
     if (end < 0) return '';
     value = value.substring(end + 1).trimLeft();
   }
@@ -101,7 +101,7 @@ List<String> _splitSqlStatements(String source) {
     final next = i + 1 < source.length ? source[i + 1] : '';
     if (lineComment) {
       current.write(ch);
-      if (ch == '\\n') lineComment = false;
+      if (ch == '\n') lineComment = false;
       continue;
     }
     if (blockComment) {
