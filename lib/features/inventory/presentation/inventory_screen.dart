@@ -1,0 +1,294 @@
+import 'package:flutter/material.dart';
+
+import '../data/inventory_repository.dart';
+
+/// Arabic RTL inventory workspace. The host module registry/navigation owns
+/// registering this screen; the feature screen receives the active branch.
+class InventoryScreen extends StatefulWidget {
+  const InventoryScreen({
+    required this.repository,
+    required this.branchId,
+    super.key,
+  });
+
+  final InventoryRepository repository;
+  final String branchId;
+
+  @override
+  State<InventoryScreen> createState() => _InventoryScreenState();
+}
+
+class _InventoryScreenState extends State<InventoryScreen> {
+  late Future<List<WarehouseRecord>> _warehouses;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    _warehouses = widget.repository.listWarehouses(widget.branchId);
+  }
+
+  Future<void> _createWarehouse() async {
+    final code = TextEditingController();
+    final name = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إضافة مستودع'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: code,
+              decoration: const InputDecoration(labelText: 'رمز المستودع'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: name,
+              decoration: const InputDecoration(labelText: 'اسم المستودع'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (saved != true) {
+      code.dispose();
+      name.dispose();
+      return;
+    }
+    try {
+      await widget.repository.createWarehouse(
+        branchId: widget.branchId,
+        code: code.text,
+        name: name.text,
+      );
+      if (!mounted) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تمت إضافة المستودع')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ المستودع: $error')),
+      );
+    } finally {
+      code.dispose();
+      name.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('إدارة المخزون'),
+          actions: [
+            IconButton(
+              tooltip: 'تحديث',
+              onPressed: () => setState(_reload),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+          bottom: const TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(text: 'المستودعات', icon: Icon(Icons.warehouse_outlined)),
+              Tab(text: 'الأرصدة', icon: Icon(Icons.inventory_2_outlined)),
+              Tab(text: 'الصلاحية', icon: Icon(Icons.event_busy_outlined)),
+              Tab(text: 'الحركات', icon: Icon(Icons.swap_vert)),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _warehouseTab(),
+            _balanceTab(),
+            _expiryTab(),
+            _movementTab(),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _createWarehouse,
+          icon: const Icon(Icons.add),
+          label: const Text('مستودع جديد'),
+        ),
+      ),
+    );
+  }
+
+  Widget _warehouseTab() {
+    return FutureBuilder<List<WarehouseRecord>>(
+      future: _warehouses,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _message('تعذر تحميل المستودعات');
+        }
+        final rows = snapshot.data ?? const <WarehouseRecord>[];
+        if (rows.isEmpty) return _message('لا توجد مستودعات لهذا الفرع');
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: rows.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            return Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  child: Icon(Icons.warehouse_outlined),
+                ),
+                title: Text(row.name),
+                subtitle: Text(row.code),
+                trailing: row.isSalesFloor
+                    ? const Chip(label: Text('صالة بيع'))
+                    : null,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _balanceTab() {
+    return FutureBuilder<List<StockBalance>>(
+      future: widget.repository.getBalances(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) return _message('تعذر تحميل أرصدة المخزون');
+        final rows = snapshot.data ?? const <StockBalance>[];
+        if (rows.isEmpty) return _message('لا توجد أرصدة مخزنية حالياً');
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: rows.length,
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            return Card(
+              child: ListTile(
+                title: Text('الصنف: ${row.productId}'),
+                subtitle: Text('المستودع: ${row.warehouseId}'),
+                trailing: Text(
+                  row.quantityBase.toString(),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _expiryTab() {
+    return FutureBuilder<List<WarehouseRecord>>(
+      future: _warehouses,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) return _message('تعذر تحميل تنبيهات الصلاحية');
+        final warehouses = snapshot.data ?? const <WarehouseRecord>[];
+        if (warehouses.isEmpty) return _message('أضف مستودعاً لعرض الصلاحية');
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final warehouse in warehouses)
+              FutureBuilder<List<Map<String, Object?>>>(
+                future: widget.repository.getExpiringBatches(
+                  warehouseId: warehouse.id,
+                  throughDate: DateTime.now().toUtc().add(
+                    const Duration(days: 30),
+                  ),
+                ),
+                builder: (context, batches) {
+                  if (batches.connectionState == ConnectionState.waiting) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (batches.hasError) {
+                    return ListTile(
+                      title: Text(warehouse.name),
+                      subtitle: const Text('تعذر تحميل الدفعات'),
+                    );
+                  }
+                  final rows = batches.data ?? const [];
+                  return Card(
+                    child: ExpansionTile(
+                      title: Text(warehouse.name),
+                      subtitle: Text('دفعات قريبة الانتهاء: ${rows.length}'),
+                      children: [
+                        for (final batch in rows)
+                          ListTile(
+                            title: Text('${batch['product_name']}'),
+                            subtitle: Text(
+                              'دفعة ${batch['batch_no'] ?? '—'} • انتهاء ${batch['expiry_date']}',
+                            ),
+                            trailing: Text('${batch['qty_base']}'),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _movementTab() {
+    return FutureBuilder<List<Map<String, Object?>>>(
+      future: widget.repository.getMovementHistory(limit: 100),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) return _message('تعذر تحميل سجل الحركات');
+        final rows = snapshot.data ?? const [];
+        if (rows.isEmpty) return _message('لا توجد حركات مخزنية مسجلة');
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: rows.length,
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            return ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: Text('${row['product_name']}'),
+              subtitle: Text(
+                '${row['movement_type']} • ${row['warehouse_name'] ?? '—'}',
+              ),
+              trailing: Text('${row['qty_base']}'),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _message(String value) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(value, textAlign: TextAlign.center),
+        ),
+      );
+}
