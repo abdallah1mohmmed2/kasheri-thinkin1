@@ -116,5 +116,6 @@ class CurrencyPrecision {
   final String code;
   final int fractionDigits;
 
-  String format(Money amount) => amount.toDecimal(fractionDigits: fractionDigits);
+  String format(Money amount) =>
+      amount.toDecimal(fractionDigits: fractionDigits);
 }
