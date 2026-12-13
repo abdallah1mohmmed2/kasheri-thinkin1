@@ -10,7 +10,7 @@ PR #5 remains open; do not merge it or write to integration/supermarket-erp or m
 2. Additive v9 financial migration: all 82 documented monetary REAL columns are validated and backfilled into money_scaled_values as scale-10000 signed integers. v8 SQL and source columns remain unchanged.
 3. Decimal codec: decimal-string parser, half-away-from-zero rounding, exponent support and signed int64 range checking.
 4. Scaled money store: authoritative scaled read/write with same-transaction compatibility mirror and explicit delete cleanup.
-5. Backup/restore: WAL-aware VACUUM INTO, SHA-256 manifest, checksum-required restore, candidate validation, pre-restore backup, staged replace and rollback attempt.
+5. Backup/restore: checkpoint and truncate WAL, close the single managed provider, copy the consistent database file, validate the candidate, reopen the provider, verify SHA-256, create a pre-restore backup, stage replacement and attempt rollback.
 6. Session and branch context: membership-gated activation, single active branch session per user, validation and revocation handling.
 7. Transaction/audit contract: active-session validation, business operation and SHA-256 chained audit append in one transaction.
 
