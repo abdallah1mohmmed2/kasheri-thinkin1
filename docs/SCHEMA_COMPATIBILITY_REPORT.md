@@ -13,7 +13,7 @@ The Agent 01 branch now contains a Flutter SQLite lifecycle and an additive v9 m
 - Database startup waits for schema initialization and validates the opened schema version and foreign-key enforcement.
 
 ## Backup and restore
-A production backup service creates WAL-aware snapshots with VACUUM INTO, SHA-256 and a metadata manifest. Restore requires an expected checksum, validates schema/integrity/foreign keys, creates a pre-restore snapshot, stages the replacement and attempts rollback if post-restore validation fails.
+A production backup service checkpoints WAL, closes the single managed connection, copies the consistent main database file, validates the snapshot and reopens the provider. Each backup includes SHA-256 and a metadata manifest. Restore requires an expected checksum, validates schema/integrity/foreign keys, creates a pre-restore snapshot, stages the replacement and attempts rollback if post-restore validation fails. Backup briefly closes and reopens the shared provider; callers must reacquire handles afterwards.
 
 ## Branch/session and audit
 Branch activation checks active user, branch and membership. Existing schema triggers remain active. Transaction execution validates the active session and appends a SHA-256 chained audit event in the same SQLite transaction.

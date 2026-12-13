@@ -130,11 +130,22 @@ class SqliteDatabase {
       }
     }
     final current = _database;
-    _database = null;
-    if (current != null && current.isOpen) {
-      await current.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    if (current == null) return;
+    if (current.isOpen) {
+      final checkpoint = await current.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint.isNotEmpty) {
+        final status = checkpoint.first;
+        final busy = (status['busy'] as num?)?.toInt() ?? 0;
+        final logFrames = (status['log'] as num?)?.toInt() ?? -1;
+        final checkpointed = (status['checkpointed'] as num?)?.toInt() ?? -1;
+        if (busy != 0 ||
+            (logFrames >= 0 && checkpointed >= 0 && checkpointed < logFrames)) {
+          throw StateError('SQLite WAL checkpoint is busy; database remains open.');
+        }
+      }
       await current.close();
     }
+    _database = null;
   }
 
   Future<T> transaction<T>(

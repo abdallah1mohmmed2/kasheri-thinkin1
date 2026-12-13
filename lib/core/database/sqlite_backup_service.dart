@@ -49,24 +49,44 @@ class SqliteBackupService {
     if (await target.exists()) {
       throw StateError('Backup destination already exists.');
     }
-    final db = await provider.database;
-    await db.rawQuery('PRAGMA wal_checkpoint(FULL)');
-    await db.execute('VACUUM INTO ?', [target.path]);
-    await _validateDatabase(target.path);
-    final bytes = await target.readAsBytes();
-    final manifest = SqliteBackupManifest(
-      filePath: target.path,
-      sha256: sha256.convert(bytes).toString(),
-      sizeBytes: bytes.length,
-      schemaVersion: SqliteDatabase.schemaVersion,
-      createdAt: DateTime.now().toUtc().toIso8601String(),
-      appVersion: appVersion,
-    );
-    await File('${target.path}.manifest.json').writeAsString(
-      const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
-      flush: true,
-    );
-    return manifest;
+
+    final livePath = await provider.resolvedDatabasePath;
+    await provider.close();
+    try {
+      final liveFile = File(livePath);
+      if (!await liveFile.exists()) {
+        throw StateError('The local database file is missing.');
+      }
+      final walFile = File('$livePath-wal');
+      if (await walFile.exists() && await walFile.length() > 0) {
+        throw StateError(
+          'WAL still contains data after checkpoint; refusing an incomplete backup.',
+        );
+      }
+      await liveFile.copy(target.path);
+      await _validateDatabase(target.path);
+      final bytes = await target.readAsBytes();
+      final manifest = SqliteBackupManifest(
+        filePath: target.path,
+        sha256: sha256.convert(bytes).toString(),
+        sizeBytes: bytes.length,
+        schemaVersion: SqliteDatabase.schemaVersion,
+        createdAt: DateTime.now().toUtc().toIso8601String(),
+        appVersion: appVersion,
+      );
+      await File('${target.path}.manifest.json').writeAsString(
+        const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
+        flush: true,
+      );
+      return manifest;
+    } catch (_) {
+      if (await target.exists()) await target.delete();
+      final manifestFile = File('${target.path}.manifest.json');
+      if (await manifestFile.exists()) await manifestFile.delete();
+      rethrow;
+    } finally {
+      await provider.database;
+    }
   }
 
   Future<SqliteBackupManifest> restoreBackup({

@@ -33,12 +33,19 @@ class DatabaseTransactionRunner {
           AND s.is_active = 1 AND s.ended_at IS NULL
           AND u.is_active = 1 AND u.deleted_at IS NULL
           AND b.is_active = 1 AND b.deleted_at IS NULL AND m.is_active = 1
+          AND (? IS NULL OR s.device_id = ?)
         LIMIT 1
-      ''', [session.sessionId, session.userId, session.branchId]);
+      ''', [session.sessionId, session.userId, session.branchId, session.deviceId, session.deviceId]);
       if (valid.isEmpty) {
         throw StateError(
             'Transaction rejected: active branch session is invalid.');
       }
+      await txn.update(
+        'active_branch_sessions',
+        {'last_seen_at': DateTime.now().toUtc().toIso8601String()},
+        where: 'id = ? AND is_active = 1',
+        whereArgs: [session.sessionId],
+      );
       final result = await operation(txn);
       await _audit.append(
         txn,

@@ -26,7 +26,7 @@
 - Unsupported upgrades and all downgrades fail closed.
 
 ## Backup and restore
-- Backup uses SQLite VACUUM INTO so committed WAL content is included in a consistent snapshot.
+- Backup checkpoints and truncates WAL, closes the single managed SQLite connection, copies the database file only after the WAL is fully checkpointed, validates the copied snapshot, then reopens the provider. This avoids relying on VACUUM INTO, which is unavailable in some Android system SQLite versions.
 - Each backup receives a JSON manifest with SHA-256, size, schema version, UTC creation time and app version.
 - Restore requires the caller to supply the expected SHA-256, validates checksum/schema/integrity/foreign keys before replacing the live database, and creates a verified pre-restore backup first.
 - Replacement is staged in the database directory. A failed post-restore health check restores the previous database.

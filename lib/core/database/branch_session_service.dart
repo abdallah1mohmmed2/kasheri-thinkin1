@@ -88,6 +88,29 @@ class BranchSessionService {
     });
   }
 
+  Future<BranchSessionContext?> activeForUser(String userId) async {
+    final rows = await database.rawQuery('''
+      SELECT s.id, s.branch_id, s.device_id
+      FROM active_branch_sessions s
+      JOIN users u ON u.id = s.user_id
+      JOIN branches b ON b.id = s.branch_id
+      JOIN user_branch_memberships m
+        ON m.user_id = s.user_id AND m.branch_id = s.branch_id
+      WHERE s.user_id = ? AND s.is_active = 1 AND s.ended_at IS NULL
+        AND u.is_active = 1 AND u.deleted_at IS NULL
+        AND b.is_active = 1 AND b.deleted_at IS NULL AND m.is_active = 1
+      LIMIT 1
+    ''', [userId]);
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    return BranchSessionContext(
+      sessionId: row['id'] as String,
+      userId: userId,
+      branchId: row['branch_id'] as String,
+      deviceId: row['device_id'] as String?,
+    );
+  }
+
   Future<void> validate(BranchSessionContext context) async {
     final rows = await database.rawQuery('''
       SELECT s.id
@@ -101,8 +124,9 @@ class BranchSessionService {
         AND u.is_active = 1 AND u.deleted_at IS NULL
         AND b.is_active = 1 AND b.deleted_at IS NULL
         AND m.is_active = 1
+        AND (? IS NULL OR s.device_id = ?)
       LIMIT 1
-    ''', [context.sessionId, context.userId, context.branchId]);
+    ''', [context.sessionId, context.userId, context.branchId, context.deviceId, context.deviceId]);
     if (rows.isEmpty) {
       throw StateError('The active user/branch session is missing or revoked.');
     }

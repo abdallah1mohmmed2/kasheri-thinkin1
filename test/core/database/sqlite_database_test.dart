@@ -192,6 +192,7 @@ void main() {
         userId: 'session-user',
         branchId: branch['id'] as String,
       );
+      expect(await service.activeForUser('session-user'), isNotNull);
       await service.validate(context);
       await db.update(
         'user_branch_memberships',
@@ -331,7 +332,7 @@ void main() {
     final provider =
         SqliteDatabase(databasePath: '${directory.path}/live.sqlite');
     try {
-      final db = await provider.database;
+      var db = await provider.database;
       await db.update(
         'system_settings',
         {'setting_value': 'before-backup'},
@@ -343,6 +344,8 @@ void main() {
         destinationPath: '${directory.path}/backup.sqlite',
         appVersion: 'test',
       );
+      db = await provider.database;
+      expect(provider.isOpen, isTrue);
       await db.update(
         'system_settings',
         {'setting_value': 'after-backup'},
