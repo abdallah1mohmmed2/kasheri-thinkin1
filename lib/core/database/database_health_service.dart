@@ -19,6 +19,10 @@ class DatabaseHealthReport {
       schemaVersion == expectedSchemaVersion &&
       integrityOk &&
       foreignKeyViolations == 0;
+}
+
+class DatabaseHealthService {
+  const DatabaseHealthService();
 
   Future<DatabaseHealthReport> inspect(Database database) async {
     final integrity = await database.rawQuery('PRAGMA integrity_check');

@@ -224,7 +224,7 @@ class V9ScaledMoneyMigration {
         for (final field in moneyFields) {
           final raw = row[field];
           if (raw == null) continue;
-          final scaled = ScaledMoneyCodec.toScaled(raw as Object);
+          final scaled = ScaledMoneyCodec.toScaled(raw);
           await db.insert(
             'money_scaled_values',
             {
