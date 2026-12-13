@@ -25,8 +25,7 @@ class Money implements Comparable<Money> {
     final whole = BigInt.parse(match.group(2)!);
     final fraction = match.group(3) ?? '';
     final kept = fraction.padRight(4, '0').substring(0, 4);
-    var magnitude =
-        whole * BigInt.from(moneyScale) +
+    var magnitude = whole * BigInt.from(moneyScale) +
         (kept.isEmpty ? BigInt.zero : BigInt.parse(kept));
 
     if (fraction.length > 4 && int.parse(fraction[4]) >= 5) {
@@ -91,8 +90,7 @@ class Money implements Comparable<Money> {
   }
 
   static void _ensureInt64(BigInt value) {
-    if (value < BigInt.from(_minInt64) ||
-        value > BigInt.from(_maxInt64)) {
+    if (value < BigInt.from(_minInt64) || value > BigInt.from(_maxInt64)) {
       throw RangeError('Monetary value exceeds signed 64-bit storage');
     }
   }
