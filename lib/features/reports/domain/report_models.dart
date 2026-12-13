@@ -19,8 +19,8 @@ class ReportDateRange {
   ReportDateRange({
     required DateTime from,
     required DateTime through,
-  }) : from = DateTime(from.year, from.month, from.day),
-       through = DateTime(through.year, through.month, through.day) {
+  })  : from = DateTime(from.year, from.month, from.day),
+        through = DateTime(through.year, through.month, through.day) {
     if (this.from.isAfter(this.through)) {
       throw ArgumentError.value(
         through,
@@ -48,7 +48,7 @@ class ReportAmount {
     required this.scaled,
     required this.currencyCode,
     required this.fractionDigits,
-  }) : assert(currencyCode.length == 3),
+  })  : assert(currencyCode.length == 3),
         assert(fractionDigits >= 0 && fractionDigits <= 4);
 
   final int scaled;
@@ -97,9 +97,8 @@ class ReportPartyBalance {
 
   String label(ReportAmount Function(int scaled) amountFactory) {
     final signedAmount = amountFactory(signedScaled).formatted;
-    final amount = signedAmount.startsWith('-')
-        ? signedAmount.substring(1)
-        : signedAmount;
+    final amount =
+        signedAmount.startsWith('-') ? signedAmount.substring(1) : signedAmount;
     switch (status) {
       case ReportPartyBalanceStatus.settled:
         return 'مسدَّد (${amountFactory(0).formatted})';
