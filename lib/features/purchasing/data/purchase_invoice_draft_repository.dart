@@ -214,7 +214,11 @@ class PurchaseInvoiceDraftRepository {
 
   void _validateDate(String value) {
     if (DateTime.tryParse(value) == null) {
-      throw ArgumentError.value(value, 'invoiceDate', 'تاريخ الفاتورة غير صالح');
+      throw ArgumentError.value(
+        value,
+        'invoiceDate',
+        'تاريخ الفاتورة غير صالح',
+      );
     }
   }
 
