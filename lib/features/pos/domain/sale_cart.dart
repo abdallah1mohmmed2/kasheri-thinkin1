@@ -98,6 +98,14 @@ final class SaleCart {
       next.add(line);
     } else {
       final current = next[index];
+      if (current.conversionFactorScaled != line.conversionFactorScaled ||
+          current.unitPrice != line.unitPrice ||
+          current.unitCostSnapshot != line.unitCostSnapshot ||
+          current.discount != line.discount) {
+        throw const SaleCartException(
+          'A matching product/unit already exists with different price or cost; update that line explicitly.',
+        );
+      }
       final combined = BigInt.from(current.quantityScaled) +
           BigInt.from(line.quantityScaled);
       if (combined > BigInt.from(0x7FFFFFFFFFFFFFFF)) {
