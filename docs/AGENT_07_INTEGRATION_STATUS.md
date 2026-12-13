@@ -7,8 +7,8 @@
 - Report domain primitives are present: inclusive date range, display-only scale-10000 amount formatting, approved Arabic party-balance wording, immutable report definitions, and column validation.
 - Existing tests cover date boundaries/reversed ranges, amount precision/rounding/negative values/int64 minimum, party-balance wording, and immutable/unique columns.
 - The previous Android CI attempt failed only at the formatting gate: Dart reported both report model and test files as changed by `dart format`. The Windows job passed analysis, tests, and Windows build.
-- Formatting was corrected in both files in commits `15bfde9c128175fef34475eea8d51814498654e0` and `9ae5da77fdb70c74130def0f572ce817adf611ab`.
-- A new CI run for head `9ae5da77fdb70c74130def0f572ce817adf611ab` is queued (run `49133312235`). No result is claimed until it completes.
+- The test file formatting was corrected in `9ae5da77fdb70c74130def0f572ce817adf611ab`. A follow-up CI run showed the report model still needed one formatter-specific line-wrap adjustment; that correction is in `b7eefce2335f74636fbd51840639dfac1e3181a9`.
+- CI run `49133312235` confirmed the test file now passes formatting, but the model file still failed the formatter gate. The model was corrected in `b7eefce2335f74636fbd51840639dfac1e3181a9`; the next run must confirm the gate. No green result is claimed.
 - Report SQL queries, SQLite adapters, PDF/thermal output, report navigation/UI, and full-schema integration tests are not implemented yet.
 
 This layer deliberately does not recalculate source totals, introduce a second accounting engine, or modify shared app registration, package manifests, or schema.
