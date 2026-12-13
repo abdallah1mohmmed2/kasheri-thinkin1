@@ -1,6 +1,8 @@
 name: Agent 04 Format Diagnostic
 on:
-  workflow_dispatch:
+  push:
+    branches: [agent/04-inventory]
+    paths: [.github/workflows/agent04-format-diagnostic.yml]
 jobs:
   format:
     runs-on: ubuntu-latest
