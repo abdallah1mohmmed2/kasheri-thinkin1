@@ -120,7 +120,7 @@ void main() {
       expect(sales, hasLength(1));
       expect(sales.single['invoice_no'], 'S-1');
       expect(sales.single['line_count'], 1);
-  
+
       await db.insert('sales_returns', {
         'id': 'return-a',
         'branch_id': 'branch-a',
@@ -134,7 +134,7 @@ void main() {
         range: range,
       );
       expect(returns.single['return_no'], 'R-1');
-  
+
       await db.insert('stock_batches', {
         'id': 'batch-a',
         'product_id': 'product-a',
@@ -147,7 +147,7 @@ void main() {
       final batches = await reports.inventoryBatches(branchId: 'branch-a');
       expect(batches.single['batch_no'], 'B-1');
       expect(batches.single['qty_base'], 4);
-  
+
       await db.insert('purchase_invoices', {
         'id': 'purchase-a',
         'branch_id': 'branch-a',
@@ -168,7 +168,7 @@ void main() {
       );
       expect(purchases.single['supplier_name'], 'عميل الفرع الأول');
       expect(purchases.single['line_count'], 1);
-  
+
       await db.insert('lah_alayh_ledger', {
         'id': 'ledger-a',
         'party_id': 'party-a',
