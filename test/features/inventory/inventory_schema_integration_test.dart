@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:supermarket_erp/features/inventory/data/inventory_repository.dart';
 
 import 'full_schema_test_support.dart';
 
 void main() {
-  late dynamic database;
+  late Database database;
   late InventoryRepository inventory;
   late String branchId;
 
@@ -249,5 +250,4 @@ void main() {
       4,
     );
   });
-
 }
