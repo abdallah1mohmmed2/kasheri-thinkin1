@@ -21,16 +21,47 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     const ddl = [
       'CREATE TABLE parties (id TEXT, branch_id TEXT, name TEXT)',
-      'CREATE TABLE sales_invoices (id TEXT, branch_id TEXT, invoice_no TEXT, invoice_date TEXT, status TEXT, currency_code TEXT, party_id TEXT, deleted_at TEXT)',
+      '''
+      CREATE TABLE sales_invoices (
+        id TEXT, branch_id TEXT, invoice_no TEXT, invoice_date TEXT,
+        status TEXT, currency_code TEXT, party_id TEXT, deleted_at TEXT
+      )
+      ''',
       'CREATE TABLE sales_invoice_items (id TEXT, invoice_id TEXT)',
-      'CREATE TABLE sales_returns (id TEXT, branch_id TEXT, return_no TEXT, return_date TEXT, original_invoice_id TEXT, party_id TEXT)',
+      '''
+      CREATE TABLE sales_returns (
+        id TEXT, branch_id TEXT, return_no TEXT, return_date TEXT,
+        original_invoice_id TEXT, party_id TEXT
+      )
+      ''',
       'CREATE TABLE sales_return_items (id TEXT, return_id TEXT)',
-      'CREATE TABLE warehouses (id TEXT, branch_id TEXT, name TEXT, deleted_at TEXT)',
+      '''
+      CREATE TABLE warehouses (
+        id TEXT, branch_id TEXT, name TEXT, deleted_at TEXT
+      )
+      ''',
       'CREATE TABLE products (id TEXT, name TEXT)',
-      'CREATE TABLE stock_batches (id TEXT, product_id TEXT, warehouse_id TEXT, batch_no TEXT, expiry_date TEXT, qty_base REAL, received_at TEXT)',
-      'CREATE TABLE purchase_invoices (id TEXT, branch_id TEXT, invoice_no TEXT, invoice_date TEXT, status TEXT, currency_code TEXT, party_id TEXT, warehouse_id TEXT, deleted_at TEXT)',
+      '''
+      CREATE TABLE stock_batches (
+        id TEXT, product_id TEXT, warehouse_id TEXT, batch_no TEXT,
+        expiry_date TEXT, qty_base REAL, received_at TEXT
+      )
+      ''',
+      '''
+      CREATE TABLE purchase_invoices (
+        id TEXT, branch_id TEXT, invoice_no TEXT, invoice_date TEXT,
+        status TEXT, currency_code TEXT, party_id TEXT, warehouse_id TEXT,
+        deleted_at TEXT
+      )
+      ''',
       'CREATE TABLE purchase_invoice_items (id TEXT, invoice_id TEXT)',
-      'CREATE TABLE lah_alayh_ledger (id TEXT, party_id TEXT, entry_date TEXT, description TEXT, doc_type TEXT, doc_id TEXT, doc_no TEXT, alayh_amount REAL, lah_amount REAL, currency_code TEXT)',
+      '''
+      CREATE TABLE lah_alayh_ledger (
+        id TEXT, party_id TEXT, entry_date TEXT, description TEXT,
+        doc_type TEXT, doc_id TEXT, doc_no TEXT, alayh_amount REAL,
+        lah_amount REAL, currency_code TEXT
+      )
+      ''',
     ];
     for (final sql in ddl) {
       await db.execute(sql);
@@ -56,7 +87,9 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('queries sales, returns, inventory, purchases and party ledger', () async {
+  test(
+    'queries sales, returns, inventory, purchases and party ledger',
+    () async {
     await db.insert('sales_invoices', {
       'id': 'sale-a',
       'branch_id': 'branch-a',
