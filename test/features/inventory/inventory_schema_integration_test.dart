@@ -137,4 +137,117 @@ void main() {
     );
     expect(await database.query('stock_batches'), isEmpty);
   });
+
+  test('POS and purchasing stock ports join the caller transaction', () async {
+    final warehouseId = await inventory.createWarehouse(
+      branchId: branchId,
+      code: 'PORT-01',
+      name: 'مستودع التكامل',
+    );
+
+    await expectLater(
+      database.transaction((txn) async {
+        await inventory.receivePurchaseStockInTransaction(
+          txn,
+          productId: 'inventory-product-1',
+          warehouseId: warehouseId,
+          quantityBase: 5,
+          documentId: 'purchase-rollback-1',
+          documentType: 'PURCHASE_INVOICE',
+        );
+        throw StateError('rollback purchase');
+      }),
+      throwsA(isA<StateError>()),
+    );
+    expect(await database.query('stock_batches'), isEmpty);
+    expect(await database.query('stock_movements'), isEmpty);
+
+    await database.transaction((txn) async {
+      await inventory.receivePurchaseStockInTransaction(
+        txn,
+        productId: 'inventory-product-1',
+        warehouseId: warehouseId,
+        quantityBase: 5,
+        documentId: 'purchase-commit-1',
+        documentType: 'PURCHASE_INVOICE',
+      );
+    });
+
+    await expectLater(
+      database.transaction((txn) async {
+        await inventory.deductSaleStockInTransaction(
+          txn,
+          productId: 'inventory-product-1',
+          warehouseId: warehouseId,
+          quantityBase: 2,
+          documentId: 'sale-rollback-1',
+        );
+        throw StateError('rollback sale');
+      }),
+      throwsA(isA<StateError>()),
+    );
+    var balances = await inventory.getBalances(
+      productId: 'inventory-product-1',
+      warehouseId: warehouseId,
+    );
+    expect(balances.single.quantityBase, 5);
+    expect(await database.query('stock_movements'), hasLength(1));
+
+    await database.transaction((txn) async {
+      await inventory.deductSaleStockInTransaction(
+        txn,
+        productId: 'inventory-product-1',
+        warehouseId: warehouseId,
+        quantityBase: 2,
+        documentId: 'sale-commit-1',
+      );
+    });
+    balances = await inventory.getBalances(
+      productId: 'inventory-product-1',
+      warehouseId: warehouseId,
+    );
+    expect(balances.single.quantityBase, 3);
+    expect(await database.query('stock_movements'), hasLength(2));
+    expect(
+      await inventory.getStockReconciliation(
+        productId: 'inventory-product-1',
+        warehouseId: warehouseId,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('sale transaction port rejects expired stock by default', () async {
+    final warehouseId = await inventory.createWarehouse(
+      branchId: branchId,
+      code: 'PORT-02',
+      name: 'مستودع الصلاحية',
+    );
+    await inventory.receiveStock(
+      productId: 'inventory-product-1',
+      warehouseId: warehouseId,
+      quantityBase: 4,
+      batchNo: 'EXPIRED',
+      expiryDate: '2020-01-01',
+    );
+    await expectLater(
+      database.transaction((txn) => inventory.deductSaleStockInTransaction(
+            txn,
+            productId: 'inventory-product-1',
+            warehouseId: warehouseId,
+            quantityBase: 1,
+            documentId: 'sale-expired-1',
+            asOf: DateTime.utc(2026, 12, 13),
+          )),
+      throwsStateError,
+    );
+    expect(
+      (await inventory.getBalances(
+        productId: 'inventory-product-1',
+        warehouseId: warehouseId,
+      )).single.quantityBase,
+      4,
+    );
+  });
+
 }
