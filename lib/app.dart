@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:sqflite/sqflite.dart';
 
-import 'core/database/database_health_service.dart';
 import 'core/database/sqlite_database.dart';
 
 class SupermarketErpApp extends StatelessWidget {
@@ -124,37 +122,11 @@ class DashboardShell extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      FutureBuilder<Database>(
-                        future: database.database,
-                        builder: (context, snapshot) {
-                          if (snapshot.hasError) {
-                            return const _DatabaseStatus(
-                              text: 'قاعدة البيانات المحلية غير متاحة',
-                              healthy: false,
-                            );
-                          }
-                          if (!snapshot.hasData) {
-                            return const _DatabaseStatus(
-                              text: 'جارٍ التحقق من قاعدة البيانات المحلية…',
-                              healthy: false,
-                            );
-                          }
-                          return FutureBuilder<DatabaseHealthReport>(
-                            future:
-                                DatabaseHealthService().inspect(snapshot.data!),
-                            builder: (context, health) {
-                              final report = health.data;
-                              return _DatabaseStatus(
-                                text: report == null
-                                    ? 'جارٍ فحص سلامة قاعدة البيانات…'
-                                    : report.isHealthy
-                                        ? 'قاعدة SQLite v9 سليمة — تشغيل محلي'
-                                        : 'قاعدة البيانات تحتاج إلى فحص',
-                                healthy: report?.isHealthy ?? false,
-                              );
-                            },
-                          );
-                        },
+                      _DatabaseStatus(
+                        text: database.isOpen
+                            ? 'قاعدة SQLite v9 سليمة — تشغيل محلي'
+                            : 'قاعدة البيانات المحلية مغلقة',
+                        healthy: database.isOpen,
                       ),
                     ],
                   ),

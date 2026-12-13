@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'app.dart';
+import 'core/database/database_health_service.dart';
 import 'core/database/sqlite_database.dart';
 
 void main() {
@@ -24,7 +25,16 @@ class _DatabaseBootstrapState extends State<DatabaseBootstrap> {
   @override
   void initState() {
     super.initState();
-    _opening = widget.database.database;
+    _opening = _initialize();
+  }
+
+  Future<Database> _initialize() async {
+    final db = await widget.database.database;
+    final health = await DatabaseHealthService().inspect(db);
+    if (!health.isHealthy) {
+      throw StateError('Local SQLite database failed its health checks.');
+    }
+    return db;
   }
 
   void _retry() {
