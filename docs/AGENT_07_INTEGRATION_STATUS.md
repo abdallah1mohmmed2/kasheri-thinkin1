@@ -64,3 +64,14 @@ This layer deliberately does not recalculate source totals, introduce a second a
 - The formatter diff identified three changes in `report_models.dart`: initializer alignment in both constructors and a wrapped conditional expression in the party-balance label; it also identified callback indentation and test-call layout changes in `sqlite_report_queries_test.dart`.
 - Applied the formatter-produced layout changes to the source files. The diagnostic run itself succeeded, but it only demonstrated the formatter patch; the full Android/Windows CI must pass on the updated branch head before this repair is accepted.
 - The temporary diagnostic workflow is removed after collecting the exact patch.
+
+
+## Schema v8 compatibility correction — 2026-12-13
+
+- Compared every report query against the canonical `database/migrations/0001_initial_schema.sql` present in the Agent 01 foundation branch; Agent 07 carries the same migration blob.
+- Confirmed the party ledger has no `branch_id`; branch scoping must be through `parties.branch_id`. Confirmed `sales_returns` and `stock_batches` have no `deleted_at` columns. The existing query layer already avoids filtering those absent columns.
+- Tightened party joins for sales, returns, and purchases to prevent a branch-owned document from resolving a party owned by another branch; shared parties with a null branch remain joinable. Inventory product joins now enforce the same-branch-or-shared rule through the warehouse branch.
+- Replaced hand-written miniature DDL fixtures with the exact CREATE TABLE definitions extracted from the canonical Schema v8 migration for all eleven report tables. Tests now seed required real-schema fields and exercise cross-branch sales, returns, stock batches, purchases, and ledger rows.
+- The fixture installs the report-related table definitions from the canonical migration, not the entire 90-table database; full application-database lifecycle integration still depends on Agent 01's PR #5 being integrated and its lifecycle contract available on the target base.
+- Agent 01 PR #5 is still open/unmerged at the time of this update. Do not describe its lifecycle API as present on `integration/supermarket-erp`.
+- Android/Windows CI must run on the resulting Agent 07 head before acceptance. No new test/build pass is claimed here.
