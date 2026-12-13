@@ -15,7 +15,9 @@ final class SaleReturnLine {
     required this.restock,
   }) {
     if (originalInvoiceLineId.trim().isEmpty || productId.trim().isEmpty) {
-      throw const SaleReturnException('Original invoice line and product are required.');
+      throw const SaleReturnException(
+        'Original invoice line and product are required.',
+      );
     }
     if (soldQuantityScaled <= 0 ||
         previouslyReturnedQuantityScaled < 0 ||
@@ -33,7 +35,9 @@ final class SaleReturnLine {
       throw const SaleReturnException('Return amounts cannot be negative.');
     }
     if (previouslyRefundedTotal > originalLineNetTotal) {
-      throw const SaleReturnException('Previous refunds exceed the original line total.');
+      throw const SaleReturnException(
+        'Previous refunds exceed the original line total.',
+      );
     }
     final expectedPreviousRefund = originalLineNetTotal.multiplyByRatio(
       previouslyReturnedQuantityScaled,
