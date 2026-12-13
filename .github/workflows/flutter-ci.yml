@@ -21,6 +21,11 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - name: Diagnose Dart formatting difference
+        run: |
+          cp test/core/database/sqlite_database_test.dart /tmp/sqlite_database_test.dart.before
+          dart format test/core/database/sqlite_database_test.dart
+          diff -u /tmp/sqlite_database_test.dart.before test/core/database/sqlite_database_test.dart || true
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
