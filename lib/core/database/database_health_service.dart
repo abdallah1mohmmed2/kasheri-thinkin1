@@ -8,7 +8,7 @@ class DatabaseHealthReport {
     required this.userTableCount,
   });
 
-  static const expectedSchemaVersion = 9;
+  static const expectedSchemaVersion = 10;
 
   final int schemaVersion;
   final bool integrityOk;
