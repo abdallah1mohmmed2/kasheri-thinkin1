@@ -61,9 +61,8 @@ final class SaleMoney implements Comparable<SaleMoney> {
     final divisor = BigInt.from(denominator);
     final quotient = product.abs() ~/ divisor;
     final remainder = product.abs() % divisor;
-    final rounded = remainder * BigInt.two >= divisor
-        ? quotient + BigInt.one
-        : quotient;
+    final rounded =
+        remainder * BigInt.two >= divisor ? quotient + BigInt.one : quotient;
     return _fromBigInt(product.isNegative ? -rounded : rounded);
   }
 
