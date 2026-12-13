@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [integration/supermarket-erp]
 
-permissions:
-  contents: write
-
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -20,17 +17,6 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - name: One-time formatter pass for Agent 01 v9
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[agent01-format-once]')
-        run: |
-          dart format .
-          git add lib test
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'style(agent01): apply Dart formatter'
-            git push origin HEAD:agent/01-foundation-security
-          fi
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
