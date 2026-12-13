@@ -27,4 +27,7 @@ Branch activation checks active user, branch and membership. Existing schema tri
 - Module registry/dashboard actions remain a subsequent foundation task.
 
 ## Verification status
-The previous branch CI passed Android and Windows before this v9 change. The new v9 commit must pass a fresh Android/Windows CI run before being described as accepted.
+- CI run 432 passed Android and Windows formatter/analyzer/tests/builds at commit `80760d111138aca63edad1e322275c5b4b843a60`.
+- Subsequent hardening changes add exact nullable device-ID binding, SHA-256 audit-chain verification and safer restore rollback. Their fresh CI run is pending.
+- Structural inspection confirms all 82 configured monetary fields exist as REAL columns in the canonical v8 migration asset.
+- This is not yet end-to-end fixed-point accounting: feature repositories still require migration to ScaledMoneyStore. Large-data, interrupted-migration, restore fault-injection and audit-tamper coverage remain release gates.
