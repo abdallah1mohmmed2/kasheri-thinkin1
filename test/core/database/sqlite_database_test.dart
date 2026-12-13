@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:supermarket_erp/core/database/audit_service.dart';
 import 'package:supermarket_erp/core/database/branch_session_service.dart';
 import 'package:supermarket_erp/core/database/database_health_service.dart';
 import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
@@ -416,6 +417,31 @@ void main() {
         )),
         throwsA(isA<StateError>()),
       );
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+
+  test('audit service verifies the full hash chain', () async {
+    final directory =
+        await Directory.systemTemp.createTemp('supermarket-audit-chain-');
+    final provider =
+        SqliteDatabase(databasePath: '${directory.path}/audit.sqlite');
+    try {
+      final db = await provider.database;
+      await db.transaction((txn) async {
+        await AuditService().append(
+          txn,
+          action: 'AUDIT_CHAIN_TEST',
+          entityType: 'system_settings',
+          entityId: 'test-setting',
+          oldData: {'value': 'old'},
+          newData: {'value': 'new'},
+        );
+      });
+      expect(await AuditService().verifyChain(db), isTrue);
     } finally {
       await provider.close();
       await directory.delete(recursive: true);
