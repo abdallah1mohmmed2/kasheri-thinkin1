@@ -239,9 +239,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         spacing: 20,
                         runSpacing: 6,
                         children: [
-                          _CatalogMetric(label: 'إجمالي النتائج', value: _products.length),
+                          _CatalogMetric(
+                            label: 'إجمالي النتائج',
+                            value: _products.length,
+                          ),
                           _CatalogMetric(label: 'نشطة', value: activeCount),
-                          _CatalogMetric(label: 'متوقفة', value: _products.length - activeCount),
+                          _CatalogMetric(
+                            label: 'متوقفة',
+                            value: _products.length - activeCount,
+                          ),
                         ],
                       ),
                     ),
