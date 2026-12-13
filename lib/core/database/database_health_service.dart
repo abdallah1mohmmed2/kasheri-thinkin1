@@ -8,21 +8,19 @@ class DatabaseHealthReport {
     required this.userTableCount,
   });
 
+  static const expectedSchemaVersion = 9;
+
   final int schemaVersion;
   final bool integrityOk;
   final int foreignKeyViolations;
   final int userTableCount;
 
   bool get isHealthy =>
-      schemaVersion == 8 && integrityOk && foreignKeyViolations == 0;
-}
+      schemaVersion == expectedSchemaVersion &&
+      integrityOk &&
+      foreignKeyViolations == 0;
 
-class DatabaseHealthService {
-  const DatabaseHealthService(this.database);
-
-  final Database database;
-
-  Future<DatabaseHealthReport> inspect() async {
+  Future<DatabaseHealthReport> inspect(Database database) async {
     final integrity = await database.rawQuery('PRAGMA integrity_check');
     final foreignKeys = await database.rawQuery('PRAGMA foreign_key_check');
     final version = await database.rawQuery('PRAGMA user_version');

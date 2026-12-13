@@ -1,10 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:supermarket_erp/core/database/branch_session_service.dart';
 import 'package:supermarket_erp/core/database/database_health_service.dart';
+import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
+import 'package:supermarket_erp/core/database/scaled_money_codec.dart';
+import 'package:supermarket_erp/core/database/scaled_money_store.dart';
 import 'package:supermarket_erp/core/database/sql_script_runner.dart';
+import 'package:supermarket_erp/core/database/sqlite_backup_service.dart';
 import 'package:supermarket_erp/core/database/sqlite_database.dart';
 
 void main() {
@@ -31,42 +38,90 @@ void main() {
     expect(statements[1], contains('UPDATE sample'));
   });
 
-  test(
-    'fresh local database installs canonical v8 and passes health checks',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'supermarket-db-',
+  test('money codec rounds half away from zero without floating arithmetic', () {
+    expect(ScaledMoneyCodec.toScaled('12.34565'), 123457);
+    expect(ScaledMoneyCodec.toScaled('-1.23455'), -12346);
+    expect(ScaledMoneyCodec.toScaled('1.2e2'), 1200000);
+    expect(ScaledMoneyCodec.format(-12346), '-1.2346');
+    expect(
+      () => ScaledMoneyCodec.toScaled('922337203685477.5808'),
+      throwsA(isA<RangeError>()),
+    );
+  });
+
+  test('fresh install applies v8 baseline then additive v9 migration', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-db-');
+    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
+    try {
+      final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
+      expect(schema, contains('PRAGMA user_version = 8'));
+      final db = await provider.database;
+      final report = await DatabaseHealthService().inspect(db);
+      expect(report.schemaVersion, 9);
+      expect(report.isHealthy, isTrue);
+      expect(report.userTableCount, greaterThanOrEqualTo(93));
+      expect((await db.rawQuery('PRAGMA foreign_keys')).first.values.first, 1);
+      expect(
+        await db.query('schema_migrations', where: 'version = ?', whereArgs: [9]),
+        hasLength(1),
       );
-      final provider = SqliteDatabase(
-        databasePath: '${directory.path}/test.sqlite',
+      final migrated = await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM money_scaled_values',
       );
-      try {
-        final schema = await rootBundle.loadString(
-          SqliteDatabase.schemaAsset,
-        );
-        expect(schema, contains('PRAGMA user_version = 8'));
-        final db = await provider.database;
-        final report = await DatabaseHealthService(db).inspect();
-        expect(report.schemaVersion, 8);
-        expect(report.integrityOk, isTrue);
-        expect(report.foreignKeyViolations, 0);
-        expect(report.userTableCount, greaterThanOrEqualTo(90));
-        expect(
-          (await db.rawQuery('PRAGMA foreign_keys')).first.values.first,
-          1,
-        );
-      } finally {
-        await provider.close();
-        await directory.delete(recursive: true);
-      }
-    },
-  );
+      expect((migrated.single['n'] as num).toInt(), greaterThan(0));
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('existing v8 values migrate to scaled integers without rewriting v8', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-v8-');
+    final path = '${directory.path}/existing.sqlite';
+    final schema = await rootBundle.loadString(SqliteDatabase.schemaAsset);
+    final oldDb = await openDatabase(
+      path,
+      version: 8,
+      onCreate: (db, version) => SqlScriptRunner.execute(db, schema),
+    );
+    try {
+      await oldDb.insert('cash_accounts', {
+        'code': 'MIGRATION_TEST',
+        'name_ar': 'اختبار الترحيل',
+        'kind': 'MAIN_CASH',
+        'currency_code': 'YER',
+        'current_balance': 12.34567,
+      });
+    } finally {
+      await oldDb.close();
+    }
+
+    final provider = SqliteDatabase(databasePath: path);
+    try {
+      final db = await provider.database;
+      final source = (await db.query(
+        'cash_accounts',
+        columns: ['id', 'current_balance'],
+        where: 'code = ?',
+        whereArgs: ['MIGRATION_TEST'],
+      )).single;
+      final recordKey = jsonEncode({'id': source['id']});
+      final converted = await db.query(
+        'money_scaled_values',
+        where: 'source_table = ? AND source_record_key = ? AND source_column = ?',
+        whereArgs: ['cash_accounts', recordKey, 'current_balance'],
+      );
+      expect(converted.single['value_scaled'], 123457);
+      expect(source['current_balance'], closeTo(12.34567, 0.000001));
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
 
   test('transaction helper rolls back writes after an exception', () async {
     final directory = await Directory.systemTemp.createTemp('supermarket-db-');
-    final provider = SqliteDatabase(
-      databasePath: '${directory.path}/test.sqlite',
-    );
+    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
     try {
       final db = await provider.database;
       await expectLater(
@@ -89,6 +144,206 @@ void main() {
         limit: 1,
       );
       expect(rows.single['setting_value'], isNot('should-rollback'));
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('branch session requires membership and revocation ends session', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-session-');
+    final provider = SqliteDatabase(databasePath: '${directory.path}/test.sqlite');
+    try {
+      final db = await provider.database;
+      final branch = (await db.query('branches', columns: ['id'], limit: 1)).single;
+      final role = (await db.query('roles', columns: ['id'], limit: 1)).single;
+      await db.insert('users', {
+        'id': 'session-user',
+        'firebase_uid': 'firebase-session-user',
+        'role_id': role['id'],
+        'full_name': 'Session Test',
+        'is_active': 1,
+      });
+      final service = BranchSessionService(db);
+      await expectLater(
+        service.activate(userId: 'session-user', branchId: branch['id'] as String),
+        throwsA(isA<StateError>()),
+      );
+      await db.insert('user_branch_memberships', {
+        'id': 'session-membership',
+        'user_id': 'session-user',
+        'branch_id': branch['id'],
+        'is_active': 1,
+      });
+      final context = await service.activate(
+        userId: 'session-user',
+        branchId: branch['id'] as String,
+      );
+      await service.validate(context);
+      await db.update(
+        'user_branch_memberships',
+        {'is_active': 0, 'revoked_at': DateTime.now().toUtc().toIso8601String()},
+        where: 'id = ?',
+        whereArgs: ['session-membership'],
+      );
+      await expectLater(service.validate(context), throwsA(isA<StateError>()));
+      final auditRows = await db.query(
+        'audit_logs',
+        where: 'entity_type = ?',
+        whereArgs: ['active_branch_sessions'],
+      );
+      expect(auditRows, isNotEmpty);
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('scaled money store writes integer and legacy mirror atomically', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-money-');
+    final provider = SqliteDatabase(databasePath: '${directory.path}/money.sqlite');
+    try {
+      final db = await provider.database;
+      final account = (await db.query(
+        'cash_accounts',
+        columns: ['id'],
+        limit: 1,
+      )).single;
+      final id = account['id'] as String;
+      await provider.transaction((txn) => ScaledMoneyStore.write(
+            txn,
+            table: 'cash_accounts',
+            primaryKey: {'id': id},
+            column: 'current_balance',
+            valueScaled: 98765,
+            currencyCode: 'YER',
+          ));
+      expect(
+        await ScaledMoneyStore.read(
+          db,
+          table: 'cash_accounts',
+          primaryKey: {'id': id},
+          column: 'current_balance',
+        ),
+        98765,
+      );
+      final legacy = await db.query(
+        'cash_accounts',
+        columns: ['current_balance'],
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      expect(legacy.single['current_balance'], closeTo(9.8765, 0.000001));
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('transaction runner rolls back business write and audit together', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-txn-');
+    final provider = SqliteDatabase(databasePath: '${directory.path}/txn.sqlite');
+    try {
+      final db = await provider.database;
+      final branch = (await db.query('branches', columns: ['id'], limit: 1)).single;
+      final role = (await db.query('roles', columns: ['id'], limit: 1)).single;
+      await db.insert('users', {
+        'id': 'runner-user',
+        'firebase_uid': 'firebase-runner-user',
+        'role_id': role['id'],
+        'full_name': 'Runner Test',
+      });
+      await db.insert('user_branch_memberships', {
+        'id': 'runner-membership',
+        'user_id': 'runner-user',
+        'branch_id': branch['id'],
+        'is_active': 1,
+      });
+      final session = await BranchSessionService(db).activate(
+        userId: 'runner-user',
+        branchId: branch['id'] as String,
+      );
+      final runner = DatabaseTransactionRunner(db);
+      final before = await db.rawQuery(
+        "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'TEST_ROLLBACK'",
+      );
+      await expectLater(
+        runner.run<void>(
+          session: session,
+          action: 'TEST_ROLLBACK',
+          entityType: 'system_settings',
+          operation: (txn) async {
+            await txn.update(
+              'system_settings',
+              {'setting_value': 'must-rollback'},
+              where: 'setting_key = ?',
+              whereArgs: ['general.business_name'],
+            );
+            throw StateError('injected transaction failure');
+          },
+        ),
+        throwsA(isA<StateError>()),
+      );
+      final after = await db.rawQuery(
+        "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'TEST_ROLLBACK'",
+      );
+      expect(after.single['n'], before.single['n']);
+      final setting = await db.query(
+        'system_settings',
+        columns: ['setting_value'],
+        where: 'setting_key = ?',
+        whereArgs: ['general.business_name'],
+      );
+      expect(setting.single['setting_value'], isNot('must-rollback'));
+    } finally {
+      await provider.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('backup restore validates checksum and restores a consistent snapshot', () async {
+    final directory = await Directory.systemTemp.createTemp('supermarket-backup-');
+    final provider = SqliteDatabase(databasePath: '${directory.path}/live.sqlite');
+    try {
+      final db = await provider.database;
+      await db.update(
+        'system_settings',
+        {'setting_value': 'before-backup'},
+        where: 'setting_key = ?',
+        whereArgs: ['general.business_name'],
+      );
+      final service = SqliteBackupService(provider);
+      final backup = await service.createBackup(
+        destinationPath: '${directory.path}/backup.sqlite',
+        appVersion: 'test',
+      );
+      await db.update(
+        'system_settings',
+        {'setting_value': 'after-backup'},
+        where: 'setting_key = ?',
+        whereArgs: ['general.business_name'],
+      );
+      await expectLater(
+        service.restoreBackup(
+          sourcePath: backup.filePath,
+          expectedSha256: 'invalid',
+          appVersion: 'test',
+        ),
+        throwsA(isA<StateError>()),
+      );
+      final restored = await service.restoreBackup(
+        sourcePath: backup.filePath,
+        expectedSha256: backup.sha256,
+        appVersion: 'test',
+      );
+      expect(restored.schemaVersion, 9);
+      final current = await (await provider.database).query(
+        'system_settings',
+        columns: ['setting_value'],
+        where: 'setting_key = ?',
+        whereArgs: ['general.business_name'],
+      );
+      expect(current.single['setting_value'], 'before-backup');
     } finally {
       await provider.close();
       await directory.delete(recursive: true);

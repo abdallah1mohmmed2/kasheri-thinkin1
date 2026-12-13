@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'core/database/database_health_service.dart';
+import 'core/database/sqlite_database.dart';
 
 class SupermarketErpApp extends StatelessWidget {
-  const SupermarketErpApp({super.key});
+  const SupermarketErpApp({required this.database, super.key});
+
+  final SqliteDatabase database;
 
   @override
   Widget build(BuildContext context) {
@@ -30,16 +36,18 @@ class SupermarketErpApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const Directionality(
+      home: Directionality(
         textDirection: TextDirection.rtl,
-        child: DashboardShell(),
+        child: DashboardShell(database: database),
       ),
     );
   }
 }
 
 class DashboardShell extends StatelessWidget {
-  const DashboardShell({super.key});
+  const DashboardShell({required this.database, super.key});
+
+  final SqliteDatabase database;
 
   @override
   Widget build(BuildContext context) {
@@ -116,21 +124,36 @@ class DashboardShell extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Icon(Icons.offline_bolt_outlined),
-                              SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'وضع التشغيل: محلي دون اتصال. النسخ الاحتياطي سيُفعّل بعد اكتمال خدمة قاعدة البيانات.',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      FutureBuilder<Database>(
+                        future: database.database,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return const _DatabaseStatus(
+                              text: 'قاعدة البيانات المحلية غير متاحة',
+                              healthy: false,
+                            );
+                          }
+                          if (!snapshot.hasData) {
+                            return const _DatabaseStatus(
+                              text: 'جارٍ التحقق من قاعدة البيانات المحلية…',
+                              healthy: false,
+                            );
+                          }
+                          return FutureBuilder<DatabaseHealthReport>(
+                            future: DatabaseHealthService().inspect(snapshot.data!),
+                            builder: (context, health) {
+                              final report = health.data;
+                              return _DatabaseStatus(
+                                text: report == null
+                                    ? 'جارٍ فحص سلامة قاعدة البيانات…'
+                                    : report.isHealthy
+                                        ? 'قاعدة SQLite v9 سليمة — تشغيل محلي'
+                                        : 'قاعدة البيانات تحتاج إلى فحص',
+                                healthy: report?.isHealthy ?? false,
+                              );
+                            },
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -138,6 +161,32 @@ class DashboardShell extends StatelessWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _DatabaseStatus extends StatelessWidget {
+  const _DatabaseStatus({required this.text, required this.healthy});
+
+  final String text;
+  final bool healthy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(
+              healthy ? Icons.verified_outlined : Icons.storage_outlined,
+              color: healthy ? Colors.green : Colors.orange,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ],
         ),
       ),
     );

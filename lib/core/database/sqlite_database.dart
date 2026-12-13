@@ -7,17 +7,33 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'sql_script_runner.dart';
+import 'v9_scaled_money_migration.dart';
 
 class SqliteDatabase {
   SqliteDatabase({this.databasePath});
 
   static const schemaAsset = 'database/migrations/0001_initial_schema.sql';
-  static const schemaVersion = 8;
+  static const schemaVersion = 9;
   static const databaseFileName = 'supermarket_erp.sqlite';
 
   final String? databasePath;
   Database? _database;
   Future<Database>? _opening;
+  String? _resolvedPath;
+
+  bool get isOpen => _database?.isOpen ?? false;
+
+  Future<String> get resolvedDatabasePath async {
+    final explicit = databasePath;
+    if (explicit != null) return explicit;
+    final cached = _resolvedPath;
+    if (cached != null) return cached;
+    final directory = await getApplicationSupportDirectory();
+    await directory.create(recursive: true);
+    final resolved = p.join(directory.path, databaseFileName);
+    _resolvedPath = resolved;
+    return resolved;
+  }
 
   Future<Database> get database async {
     final current = _database;
@@ -37,7 +53,7 @@ class SqliteDatabase {
 
   Future<Database> _open() async {
     _configureFactory();
-    final path = databasePath ?? await _defaultPath();
+    final path = await resolvedDatabasePath;
     final schema = await rootBundle.loadString(schemaAsset);
     return openDatabase(
       path,
@@ -48,14 +64,13 @@ class SqliteDatabase {
         await db.rawQuery('PRAGMA journal_mode = WAL');
         final result = await db.rawQuery('PRAGMA foreign_keys');
         if (result.isEmpty || result.first.values.first != 1) {
-          throw StateError(
-            'SQLite foreign-key enforcement could not be enabled.',
-          );
+          throw StateError('SQLite foreign-key enforcement could not be enabled.');
         }
       },
       onCreate: (db, version) async {
         final existing = await db.rawQuery(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1",
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name NOT LIKE 'sqlite_%' LIMIT 1",
         );
         if (existing.isNotEmpty) {
           throw StateError(
@@ -63,13 +78,36 @@ class SqliteDatabase {
           );
         }
         await SqlScriptRunner.execute(db, schema);
-        await db.execute('PRAGMA user_version = 8');
+        await V9ScaledMoneyMigration.apply(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion == 8 && newVersion == 9) {
+          await V9ScaledMoneyMigration.apply(db);
+          return;
+        }
         throw UnsupportedError(
-          'Database schema v$oldVersion is not supported. '
+          'Database schema v$oldVersion cannot be upgraded to v$newVersion. '
           'A reviewed data-preserving migration is required.',
         );
+      },
+      onDowngrade: (db, oldVersion, newVersion) async {
+        throw UnsupportedError(
+          'Refusing to downgrade SQLite schema v$oldVersion to v$newVersion.',
+        );
+      },
+      onOpen: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+        final fk = await db.rawQuery('PRAGMA foreign_keys');
+        final version = await db.rawQuery('PRAGMA user_version');
+        if (fk.isEmpty || fk.first.values.first != 1) {
+          throw StateError('SQLite foreign keys are disabled on the opened connection.');
+        }
+        final actualVersion = (version.first.values.first as num).toInt();
+        if (actualVersion != schemaVersion) {
+          throw StateError(
+            'Unsupported SQLite schema v$actualVersion; expected v$schemaVersion.',
+          );
+        }
       },
     );
   }
@@ -81,16 +119,21 @@ class SqliteDatabase {
     }
   }
 
-  Future<String> _defaultPath() async {
-    final directory = await getApplicationSupportDirectory();
-    await directory.create(recursive: true);
-    return p.join(directory.path, databaseFileName);
-  }
-
   Future<void> close() async {
+    final pending = _opening;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {
+        // Preserve the original open error; there is no live handle to close.
+      }
+    }
     final current = _database;
     _database = null;
-    if (current != null && current.isOpen) await current.close();
+    if (current != null && current.isOpen) {
+      await current.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      await current.close();
+    }
   }
 
   Future<T> transaction<T>(
