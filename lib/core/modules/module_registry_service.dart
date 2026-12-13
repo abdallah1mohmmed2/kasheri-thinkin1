@@ -5,7 +5,7 @@ class ModuleRegistryService {
 
   final DatabaseExecutor database;
 
-  static const optionalModules = <String>{
+  static const kernelCapabilities = <String>{\n    'database',\n    'settings',\n    'backup_restore',\n    'dashboard',\n    'audit',\n    'branch_sessions',\n  };\n\n  static const optionalModules = <String>{
     'pos_cashier',
     'expiry_alerts',
     'bulk_pricing',
@@ -128,5 +128,35 @@ class DashboardActionRegistry {
         });
       }
     });
+  }
+}
+
+class AppSettingsStore {
+  AppSettingsStore(this.database);
+
+  final DatabaseExecutor database;
+
+  Future<String?> read(String key) async {
+    final rows = await database.query(
+      'app_settings',
+      columns: ['setting_value'],
+      where: 'setting_key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.single['setting_value'] as String;
+  }
+
+  Future<void> write(String key, String value) async {
+    if (key.trim().isEmpty) throw ArgumentError.value(key, 'key');
+    await database.insert(
+      'app_settings',
+      {
+        'setting_key': key,
+        'setting_value': value,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 }
