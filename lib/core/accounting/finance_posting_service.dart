@@ -61,8 +61,16 @@ class FinancePostingService {
     if (draft.type == VoucherType.adjustment || draft.cashAccount == null) {
       throw ArgumentError('Receipt/payment vouchers require a cash account.');
     }
-    if (!journalLines.any((line) => line.partyId == draft.partyId)) {
-      throw ArgumentError('The voucher journal must identify its party.');
+    final partySide = draft.type == VoucherType.receipt
+        ? JournalSide.credit
+        : JournalSide.debit;
+    if (!journalLines.any((line) =>
+        line.partyId == draft.partyId &&
+        line.side == partySide &&
+        line.amount == draft.amount)) {
+      throw ArgumentError(
+        'The voucher journal must post the exact voucher amount to its party.',
+      );
     }
     final journalDraft = JournalDraft(
       entryDate: DateTime.now().toUtc(),
@@ -78,7 +86,8 @@ class FinancePostingService {
       path: '/finance/vouchers',
       hash: _hash({'type':type,'branch':session.branchId,'party':draft.partyId,
         'cash':draft.cashAccount!.id,'amount':draft.amount.scaled,
-        'currency':draft.currencyCode,'lines':journalLines.map(_lineMap).toList()}),
+        'currency':draft.currencyCode,'description':description,
+        'lines':journalLines.map(_lineMap).toList()}),
       action: 'VOUCHER_POSTED', entityType: 'vouchers', entityId: id,
       operation: (txn) async {
         await _party(txn, draft.partyId, session.branchId);
@@ -142,7 +151,9 @@ class FinancePostingService {
       path:'/finance/cash-transfers',
       hash:_hash({'from':draft.fromAccount.id,'to':draft.toAccount.id,
         'amount':draft.amount.scaled,'fee':draft.fee.scaled,
-        'feeAccount':feeAccountId,'branch':session.branchId}),
+        'feeAccount':feeAccountId,'branch':session.branchId,
+        'currency':draft.fromAccount.currencyCode,
+        'walletReceiptNo':walletReceiptNo,'notes':notes}),
       action:'CASH_TRANSFER_POSTED',entityType:'cash_transfers',entityId:id,
       operation:(txn) async {
         final from=await _cash(txn,draft.fromAccount.id,session.branchId,
@@ -206,10 +217,15 @@ class FinancePostingService {
     var lah=BigInt.zero, alayh=BigInt.zero;
     for(final row in rows) {
       final id=row['id'] as String;
-      lah+=BigInt.from(await ScaledMoneyStore.read(database,table:'lah_alayh_ledger',
-        primaryKey:{'id':id},column:'lah_amount') ?? 0);
-      alayh+=BigInt.from(await ScaledMoneyStore.read(database,table:'lah_alayh_ledger',
-        primaryKey:{'id':id},column:'alayh_amount') ?? 0);
+      final scaledLah=await ScaledMoneyStore.read(database,
+        table:'lah_alayh_ledger',primaryKey:{'id':id},column:'lah_amount');
+      final scaledAlayh=await ScaledMoneyStore.read(database,
+        table:'lah_alayh_ledger',primaryKey:{'id':id},column:'alayh_amount');
+      if(scaledLah==null || scaledAlayh==null) {
+        throw StateError('Party ledger has an unscaled monetary row; reconcile before reading.');
+      }
+      lah+=BigInt.from(scaledLah);
+      alayh+=BigInt.from(scaledAlayh);
     }
     final total=lah-alayh;
     if(total < BigInt.from(-0x8000000000000000) ||
