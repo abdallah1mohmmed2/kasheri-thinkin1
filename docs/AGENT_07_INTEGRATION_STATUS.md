@@ -42,3 +42,10 @@ This layer deliberately does not recalculate source totals, introduce a second a
 - CI run `49133558169` passed formatting, analysis, tests, and Windows build on the then-current domain-only head, but Android formatting still failed. Run `49133906804` then identified formatter changes in the new report domain model and SQLite query test. Those formatting adjustments were committed afterward (`2e32ef8f16a0bdbb65121adc003c8b7ff22469bc`, `abb8303cd07f2f614e27a32c79afd8b234610c5f`). A run for the latest two formatting adjustments has not yet been verified.
 - Local Flutter/Dart SDK is unavailable here, so no local test or build pass is claimed. The new query test fixtures still require CI validation.
 - PR #6 remains open and is not merged.
+
+
+## Formatter repair — 2026-12-13
+
+- Corrected the report date-range initializer spacing flagged by the Android Dart formatter.
+- Removed trailing whitespace from the SQLite report query test, including whitespace-only blank lines.
+- Changes are limited to the Agent 07 branch. CI must re-run on the resulting head; no Android pass is claimed until the workflow completes.
