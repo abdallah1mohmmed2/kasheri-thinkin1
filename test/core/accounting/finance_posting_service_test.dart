@@ -127,4 +127,61 @@ void main() {
     expect(scaled, hasLength(1));
     expect(scaled.single['value_scaled'], 1000000);
   });
+
+  test('cash transfer posts journal and updates both scaled balances once', () async {
+    await database.insert('chart_of_accounts', {
+      'id':'destination-chart','is_postable':1,
+    });
+    await database.insert('chart_of_accounts', {
+      'id':'fee-chart','is_postable':1,
+    });
+    await database.insert('cash_accounts', {
+      'id':'cash-2','branch_id':'branch-1','account_id':'destination-chart',
+      'currency_code':'YER','current_balance':20,'is_active':1,
+    });
+    await database.insert('money_scaled_values', {
+      'source_table':'cash_accounts','source_record_key':'{"id":"cash-2"}',
+      'source_column':'current_balance','currency_code':'YER',
+      'value_scaled':200000,'source_value_text':'20.0000',
+      'scale':10000,'migration_version':9,'migrated_at':'2026-12-13T00:00:00Z',
+    });
+    final service = FinancePostingService(
+      database:database,
+      runner:DatabaseTransactionRunner(database),
+    );
+    final draft = CashTransferDraft(
+      fromAccount:const CashAccountSnapshot(
+        id:'cash-1',currencyCode:'YER',isActive:true,
+      ),
+      toAccount:const CashAccountSnapshot(
+        id:'cash-2',currencyCode:'YER',isActive:true,
+      ),
+      amount:Money.parse('25.00'),
+      fee:Money.parse('0.50'),
+    );
+    final first = await service.transferCash(
+      session:session,draft:draft,requestId:'transfer-once',
+      feeAccountId:'fee-chart',
+    );
+    final second = await service.transferCash(
+      session:session,draft:draft,requestId:'transfer-once',
+      feeAccountId:'fee-chart',
+    );
+
+    expect(second, first);
+    expect(await database.query('cash_transfers'), hasLength(1));
+    expect(await database.query('journal_entries'), hasLength(1));
+    expect(await database.query('journal_lines'), hasLength(3));
+    final sourceMoney = await database.query('money_scaled_values',
+      where:'source_table=? AND source_record_key=? AND source_column=?',
+      whereArgs:['cash_accounts','{"id":"cash-1"}','current_balance']);
+    final destinationMoney = await database.query('money_scaled_values',
+      where:'source_table=? AND source_record_key=? AND source_column=?',
+      whereArgs:['cash_accounts','{"id":"cash-2"}','current_balance']);
+    expect(sourceMoney.single['value_scaled'], 745000);
+    expect(destinationMoney.single['value_scaled'], 450000);
+    expect(await database.query('idempotency_keys'), hasLength(1));
+    expect(await database.query('audit_logs'), hasLength(2));
+  });
+
 }
