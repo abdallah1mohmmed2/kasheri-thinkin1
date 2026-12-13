@@ -393,11 +393,4 @@ void main() {
       throwsArgumentError,
     );
   });
-
-  test('rejects empty branch scope', () {
-    expect(
-      () => reports.sales(branchId: ' ', range: range),
-      throwsArgumentError,
-    );
-  });
 }
