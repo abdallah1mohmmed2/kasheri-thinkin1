@@ -19,7 +19,9 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build apk --debug
 
   windows:
