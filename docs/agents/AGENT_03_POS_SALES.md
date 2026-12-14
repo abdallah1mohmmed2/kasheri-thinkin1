@@ -329,3 +329,11 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Corrected the second widget-test callback indentation after re-reading the committed file. The PR head now contains the scoped cart-line fix, supported test-view property setup, and formatted widget tests. Awaiting a new Actions run for definitive validation.
 
 - Replaced the widget test file with a clean, correctly nested test structure to eliminate accidental indentation/closure drift from the previous formatting edits. CI must still confirm the result.
+
+
+## Follow-up formatter correction — 2026-12-14
+
+- Inspected push run [49382718444](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49382718444) and PR run [49382734888](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49382734888) on head `f4e68ee9581d3a1c73544c725ec97c9ca4f19b63`.
+- Both Android jobs stopped at the strict repository-wide Dart formatter. The formatter identified only `sale_screen.dart` and `sale_screen_test.dart`; Android analyze, tests, and APK build were skipped. Windows was still running at the time of inspection.
+- Applied the corresponding formatting adjustments to those two POS-owned files in commits `05ebf510305f33c9e0084889fc20796691da5883` and `c985ecb4c61cc4dcf6c26fc456d555e0b5b52123`.
+- The new head must pass a fresh formatter run before any analysis, test, or build result is claimed. This entry does not claim CI success.
