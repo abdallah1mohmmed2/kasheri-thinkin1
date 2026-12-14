@@ -346,3 +346,11 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Android: strict formatting failed because `sale_screen.dart` still differed from Dart formatter output. Android analyze, tests and APK build were skipped.
 - Corrected the summary assertion to accept both responsive summary instances, targeted the catalog search field in the error test, and adjusted the summary-row expression layout. Commits: `3062b888e5353d9f243728652f22a66fceafcad9` and `067de44dab4c981c4cc18425ea9c6673288e2e63`.
 - A new CI run on the resulting branch head is required to verify the formatter, widget tests, and platform builds. No success is claimed in this entry.
+
+
+## Latest formatter failure correction — 2026-12-14
+
+- Inspected push workflow [49390753409](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49390753409) on head `2d4f5f8ad52fba6c6e2ec963a1359ea7ae9e292a`.
+- Android completed platform bootstrap and dependency resolution, then the strict repository-wide Dart formatter reported only `lib/features/pos/presentation/sale_screen.dart` as changed. Android analyze, tests, and APK build were skipped; Windows was still running during inspection.
+- Corrected the formatter indentation in the POS summary widget expression. This is a formatting-only change; it does not alter sale behavior.
+- A fresh CI run is required to verify the formatter, tests, analyzer, and Android/Windows builds. No success is claimed here.
