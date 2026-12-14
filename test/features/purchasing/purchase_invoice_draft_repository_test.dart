@@ -120,6 +120,38 @@ void main() {
     expect(row['status'], 'DRAFT');
   });
 
+  test('updates and soft-deletes only a draft header', () async {
+    final created = await repository.create(
+      branchId: 'branch-a',
+      invoiceNo: 'PUR-D-EDIT',
+      supplierId: 'supplier-a',
+      invoiceDate: '2026-12-13',
+    );
+    final updated = await repository.update(
+      branchId: 'branch-a',
+      id: created.id,
+      invoiceNo: 'PUR-D-EDIT-2',
+      supplierId: 'both-a',
+      invoiceDate: '2026-12-14',
+      notes: 'تم تعديل المسودة',
+    );
+    expect(updated.invoiceNo, 'PUR-D-EDIT-2');
+    expect(updated.supplierId, 'both-a');
+    expect(updated.invoiceDate, '2026-12-14');
+    expect(await repository.remove(
+      branchId: 'branch-a',
+      id: created.id,
+    ), isTrue);
+    expect(await repository.getById(
+      branchId: 'branch-a',
+      id: created.id,
+    ), isNull);
+    expect(await repository.remove(
+      branchId: 'branch-a',
+      id: created.id,
+    ), isFalse);
+  });
+
   test('accepts supplier-capable BOTH parties', () async {
     final draft = await repository.create(
       branchId: 'branch-a',
