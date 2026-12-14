@@ -70,16 +70,25 @@ final class SaleDraft {
     if (value.isNegative) {
       throw const SaleDraftException('Document discount cannot be negative.');
     }
-    final next = _copy(documentDiscount: value);
-    // Validate the discount immediately when the cart already has lines.
-    if (!next.cart.isEmpty) {
-      next.totals;
-    } else if (!value.isZero) {
+    if (cart.isEmpty && !value.isZero) {
       throw const SaleDraftException(
         'A document discount requires at least one sale line.',
       );
     }
-    return next;
+
+    // Editing an unposted draft must not require a customer merely because
+    // its current balance is unpaid. Validate the discount against the
+    // eligible line amount without running payment/credit completion rules.
+    var eligibleSubtotal = SaleMoney.zero;
+    for (final line in cart.lines) {
+      eligibleSubtotal += line.net;
+    }
+    if (value > eligibleSubtotal) {
+      throw const SaleDraftException(
+        'Document discount exceeds the amount eligible for discount.',
+      );
+    }
+    return _copy(documentDiscount: value);
   }
 
   SaleDraft addPayment(SalePayment payment) {
