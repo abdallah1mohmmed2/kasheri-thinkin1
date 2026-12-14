@@ -50,5 +50,7 @@ Coordination issue: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues
 - CI run #599 (run ID `49159618615`) exposed a Dart formatting failure in the two new draft files. Windows analysis and tests passed; the Windows build was still running at the time of inspection. Android analysis/tests/build were skipped after formatting failed.
 - The two files have now been formatted and committed; a fresh CI run is required to verify both platforms.
 - CI run #626 (run ID `49160725719`) completed successfully for Android and Windows on the header-only commit `334b7230be9edc77862924b46292c94a9c444ead`.
-- CI run #798 (run ID `49383374969`) caught formatting differences in the new draft-item repository and test; Android stopped at the formatting gate before analysis/tests/build. Formatting was corrected in subsequent commits. A fresh Android/Windows CI run is in progress for the updated branch head.
+- CI run #798 (run ID `49383374969`) caught formatting differences in the new draft-item repository and test; Android stopped at the formatting gate before analysis/tests/build. The canonical Dart formatter output was applied to the repository and tests.
+- CI run #820 (run ID `49384438848`) completed successfully for both Android and Windows: dependency resolution, analysis, all Flutter tests, APK build and Windows build passed on the implementation before the formatting-only follow-up commits.
+- CI run #823 (run ID `49385672807`) is the strict pull-request verification on the latest formatted branch head; its Android format gate and both platform builds are pending completion.
 - Draft header and line persistence are implemented; no UI flow, posting, payment, accounting, or stock receipt is claimed by this repository slice.
