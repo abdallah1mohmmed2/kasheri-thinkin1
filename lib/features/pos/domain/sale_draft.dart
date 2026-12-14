@@ -5,6 +5,7 @@ import 'sale_payment.dart';
 /// An editable POS sale session. This is an in-memory domain draft only;
 /// it does not claim that an invoice has been persisted or posted.
 final class SaleDraft {
+  static const Object _unchanged = Object();
   SaleDraft._({
     required this.cart,
     required this.currencyCode,
@@ -108,18 +109,20 @@ final class SaleDraft {
 
   SaleDraft _copy({
     SaleCart? cart,
-    String? customerId,
+    Object? customerId = _unchanged,
     SaleMoney? documentDiscount,
     List<SalePayment>? payments,
-    String? notes,
+    Object? notes = _unchanged,
   }) =>
       SaleDraft._(
         cart: cart ?? this.cart,
         currencyCode: currencyCode,
-        customerId: customerId ?? this.customerId,
+        customerId: identical(customerId, _unchanged)
+            ? this.customerId
+            : customerId as String?,
         documentDiscount: documentDiscount ?? this.documentDiscount,
         payments: payments ?? this.payments,
-        notes: notes ?? this.notes,
+        notes: identical(notes, _unchanged) ? this.notes : notes as String?,
       );
 
   static String? _normalizeOptional(String? value) {
