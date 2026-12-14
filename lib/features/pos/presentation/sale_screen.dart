@@ -205,7 +205,9 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  Widget _buildContent() => ListView(
+  Widget _buildContent() {
+    final lines = _draft.cart.lines;
+    return ListView(
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
@@ -333,6 +335,7 @@ class _SaleScreenState extends State<SaleScreen> {
           _buildSummary(),
         ],
       );
+  }
 
   Widget _buildSummary() => Card(
         margin: const EdgeInsets.all(12),
