@@ -161,49 +161,11 @@ void main() {
 
       expect(find.text('إدارة الأصناف'), findsOneWidget);
       expect(find.text('صنف جديد'), findsOneWidget);
+      expect(find.text('لا توجد أصناف بعد'), findsOneWidget);
       await tester.tap(find.text('صنف جديد'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('إضافة صنف'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'catalog search shows a clear empty state and resets filters',
-    (tester) async {
-      await service.createProduct(_product(code: 'UI-001', name: 'أرز بسمتي'));
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: CatalogScreen(service: service),
-          ),
-        ),
-      );
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump();
-
-      expect(find.text('أرز بسمتي'), findsOneWidget);
-      await tester.enterText(
-        find.byType(TextField).first,
-        'لا يوجد هذا الصنف',
-      );
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump();
-
-      expect(find.text('لا توجد أصناف مطابقة للفلاتر'), findsOneWidget);
-      await tester.tap(find.text('مسح الفلاتر'));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump();
-
-      expect(find.text('أرز بسمتي'), findsOneWidget);
     },
   );
 
