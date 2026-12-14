@@ -167,7 +167,6 @@ class _SaleScreenState extends State<SaleScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('نقطة البيع'),
-        subtitle: const Text('مسودة بيع محلية غير معتمدة'),
         actions: [
           IconButton(
             tooltip: 'مسح المسودة',
@@ -289,7 +288,7 @@ class _SaleScreenState extends State<SaleScreen> {
                     ListTile(
                       title: Text(line.productId),
                       subtitle: Text(
-                        '${line.quantityScaled / SaleMoney.scale} × ${_money(line.unitPrice)}',
+                        '${SaleMoney.fromScaled(line.quantityScaled).toDecimalString()} ${line.unitName} × ${_money(line.unitPrice)}',
                       ),
                       leading: IconButton(
                         tooltip: 'تقليل الكمية',
