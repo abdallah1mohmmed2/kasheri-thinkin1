@@ -771,7 +771,8 @@ class InventoryRepository {
       ORDER BY sm.created_at DESC, sm.id DESC
       LIMIT ?
     ''', [...args, limit]);
-    print('[AGENT04-TRACE] getMovementHistory query complete rows=${rows.length}');
+    print(
+        '[AGENT04-TRACE] getMovementHistory query complete rows=${rows.length}');
     return rows;
   }
 

@@ -162,7 +162,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return FutureBuilder<List<WarehouseRecord>>(
       future: _warehouses,
       builder: (context, snapshot) {
-        print('[AGENT04-TRACE] warehouse FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
+        print(
+            '[AGENT04-TRACE] warehouse FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
