@@ -23,6 +23,9 @@ void main() {
       print('[AGENT04-UI-03] repository created');
 
       print('[AGENT04-UI-04] before pumpWidget');
+      tester.binding.addPostFrameCallback((_) {
+        print('[AGENT04-TRACE] first post-frame callback executed');
+      });
       await tester.pumpWidget(
         MaterialApp(
           home: Directionality(
