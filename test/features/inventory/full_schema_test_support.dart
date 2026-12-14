@@ -6,7 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// This deliberately tests the real migration, not a reduced table fixture.
 Future<Database> openFullSchemaInventoryDatabase() async {
   sqfliteFfiInit();
-  databaseFactory = databaseFactoryFfi;
+  databaseFactory = databaseFactoryFfiNoIsolate;
   print('[AGENT04-DB-01] before openDatabase');
   final database = await databaseFactory.openDatabase(inMemoryDatabasePath);
   print('[AGENT04-DB-02] after openDatabase');
