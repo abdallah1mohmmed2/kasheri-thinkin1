@@ -30,29 +30,29 @@ void main() {
             searchProducts: (query) async {
               searchedQuery = query;
               return [PosProductOption(name: 'صنف تجريبي', line: line())];
-          },
+            },
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.enterText(find.byType(TextField).at(1), '123456');
-    await tester.tap(find.text('بحث'));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), '123456');
+      await tester.tap(find.text('بحث'));
+      await tester.pumpAndSettle();
 
-    expect(searchedQuery, '123456');
-    expect(find.text('صنف تجريبي'), findsOneWidget);
+      expect(searchedQuery, '123456');
+      expect(find.text('صنف تجريبي'), findsOneWidget);
 
-    await tester.tap(find.text('صنف تجريبي'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('صنف تجريبي'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('بنود الفاتورة (1)'), findsOneWidget);
-    expect(find.textContaining('12.5000 YER'), findsWidgets);
-    expect(
-      find.text(
-        'لم تُحفظ الفاتورة ولم تُسجّل دفعات أو حركة مخزون. الاعتماد النهائي ينتظر ربط المعاملة المشتركة.',
-      ),
-      findsOneWidget,
-    );
+      expect(find.text('بنود الفاتورة (1)'), findsOneWidget);
+      expect(find.textContaining('12.5000 YER'), findsWidgets);
+      expect(
+        find.text(
+          'لم تُحفظ الفاتورة ولم تُسجّل دفعات أو حركة مخزون. الاعتماد النهائي ينتظر ربط المعاملة المشتركة.',
+        ),
+        findsOneWidget,
+      );
     },
   );
 
