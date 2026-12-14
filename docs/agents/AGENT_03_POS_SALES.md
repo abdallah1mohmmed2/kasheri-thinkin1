@@ -354,3 +354,10 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Android completed platform bootstrap and dependency resolution, then the strict repository-wide Dart formatter reported only `lib/features/pos/presentation/sale_screen.dart` as changed. Android analyze, tests, and APK build were skipped; Windows was still running during inspection.
 - Corrected the formatter indentation in the POS summary widget expression. This is a formatting-only change; it does not alter sale behavior.
 - A fresh CI run is required to verify the formatter, tests, analyzer, and Android/Windows builds. No success is claimed here.
+
+
+## Follow-up formatter correction — 2026-12-15
+
+- Push CI `49391071743`: Windows passed dependency resolution, analyzer, all tests, and Windows build. Android passed bootstrap and dependency resolution but failed the strict formatter before analyze/tests/APK build.
+- The formatter output identified only `lib/features/pos/presentation/sale_screen.dart`. The previous formatting-only edit had under-indented the named parameters of `_summaryRow`; this follow-up restores the Dart formatter's parameter indentation.
+- Windows is verified green for this run; Android remains unverified until a fresh CI run completes. No overall CI success is claimed.
