@@ -77,14 +77,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
       );
       if (!mounted) return;
       setState(_reload);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تمت إضافة المستودع')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('تمت إضافة المستودع')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ المستودع: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('تعذر حفظ المستودع: $error')));
     } finally {
       code.dispose();
       name.dispose();
@@ -286,9 +284,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _message(String value) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(value, textAlign: TextAlign.center),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(value, textAlign: TextAlign.center),
+    ),
+  );
 }

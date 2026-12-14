@@ -11,11 +11,13 @@ void main() {
 
   setUp(() async {
     database = await openFullSchemaInventoryDatabase();
-    branchId = (await database.query(
-      'branches',
-      columns: ['id'],
-      limit: 1,
-    )).single['id'] as String;
+    branchId =
+        (await database.query(
+              'branches',
+              columns: ['id'],
+              limit: 1,
+            )).single['id']
+            as String;
     inventory = InventoryRepository(database);
   });
 
@@ -80,65 +82,68 @@ void main() {
       ),
       isEmpty,
     );
-    expect(
-      (await database.rawQuery('PRAGMA foreign_key_check')),
-      isEmpty,
-    );
+    expect((await database.rawQuery('PRAGMA foreign_key_check')), isEmpty);
   });
 
-  test('canonical schema trigger rejects cross-branch stock batch writes', () async {
-    await database.insert('branches', {
-      'id': 'inventory-other-branch',
-      'code': 'INV-OTHER',
-      'name': 'فرع آخر',
-    });
-    await database.insert('warehouses', {
-      'id': 'inventory-other-warehouse',
-      'branch_id': 'inventory-other-branch',
-      'code': 'INV-OTHER-WH',
-      'name': 'مستودع الفرع الآخر',
-    });
+  test(
+    'canonical schema trigger rejects cross-branch stock batch writes',
+    () async {
+      await database.insert('branches', {
+        'id': 'inventory-other-branch',
+        'code': 'INV-OTHER',
+        'name': 'فرع آخر',
+      });
+      await database.insert('warehouses', {
+        'id': 'inventory-other-warehouse',
+        'branch_id': 'inventory-other-branch',
+        'code': 'INV-OTHER-WH',
+        'name': 'مستودع الفرع الآخر',
+      });
 
-    await expectLater(
-      database.insert('stock_batches', {
-        'id': 'cross-branch-batch',
-        'product_id': 'inventory-product-1',
-        'warehouse_id': 'inventory-other-warehouse',
-        'qty_base': 1,
-      }),
-      throwsA(isA<Exception>()),
-    );
-    expect(await database.query('stock_batches'), isEmpty);
-    expect(await database.query('stock_movements'), isEmpty);
-  });
+      await expectLater(
+        database.insert('stock_batches', {
+          'id': 'cross-branch-batch',
+          'product_id': 'inventory-product-1',
+          'warehouse_id': 'inventory-other-warehouse',
+          'qty_base': 1,
+        }),
+        throwsA(isA<Exception>()),
+      );
+      expect(await database.query('stock_batches'), isEmpty);
+      expect(await database.query('stock_movements'), isEmpty);
+    },
+  );
 
-  test('canonical schema enforces foreign keys and stock constraints', () async {
-    final warehouseId = await inventory.createWarehouse(
-      branchId: branchId,
-      code: 'FULL-02',
-      name: 'مخزن الاختبار',
-    );
+  test(
+    'canonical schema enforces foreign keys and stock constraints',
+    () async {
+      final warehouseId = await inventory.createWarehouse(
+        branchId: branchId,
+        code: 'FULL-02',
+        name: 'مخزن الاختبار',
+      );
 
-    await expectLater(
-      database.insert('stock_batches', {
-        'id': 'invalid-batch',
-        'product_id': 'missing-product',
-        'warehouse_id': warehouseId,
-        'qty_base': 1,
-      }),
-      throwsA(isA<Exception>()),
-    );
-    await expectLater(
-      database.insert('stock_batches', {
-        'id': 'negative-batch',
-        'product_id': 'inventory-product-1',
-        'warehouse_id': warehouseId,
-        'qty_base': -1,
-      }),
-      throwsA(isA<Exception>()),
-    );
-    expect(await database.query('stock_batches'), isEmpty);
-  });
+      await expectLater(
+        database.insert('stock_batches', {
+          'id': 'invalid-batch',
+          'product_id': 'missing-product',
+          'warehouse_id': warehouseId,
+          'qty_base': 1,
+        }),
+        throwsA(isA<Exception>()),
+      );
+      await expectLater(
+        database.insert('stock_batches', {
+          'id': 'negative-batch',
+          'product_id': 'inventory-product-1',
+          'warehouse_id': warehouseId,
+          'qty_base': -1,
+        }),
+        throwsA(isA<Exception>()),
+      );
+      expect(await database.query('stock_batches'), isEmpty);
+    },
+  );
 
   test('POS and purchasing stock ports join the caller transaction', () async {
     final warehouseId = await inventory.createWarehouse(
@@ -233,14 +238,16 @@ void main() {
       expiryDate: '2020-01-01',
     );
     await expectLater(
-      database.transaction((txn) => inventory.deductSaleStockInTransaction(
-            txn,
-            productId: 'inventory-product-1',
-            warehouseId: warehouseId,
-            quantityBase: 1,
-            documentId: 'sale-expired-1',
-            asOf: DateTime.utc(2026, 12, 13),
-          )),
+      database.transaction(
+        (txn) => inventory.deductSaleStockInTransaction(
+          txn,
+          productId: 'inventory-product-1',
+          warehouseId: warehouseId,
+          quantityBase: 1,
+          documentId: 'sale-expired-1',
+          asOf: DateTime.utc(2026, 12, 13),
+        ),
+      ),
       throwsStateError,
     );
     expect(

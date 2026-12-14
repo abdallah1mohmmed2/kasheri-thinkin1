@@ -15,15 +15,19 @@ Future<Database> openFullSchemaInventoryDatabase() async {
   for (final statement in _splitSqlStatements(sql)) {
     final normalized = statement.trimLeft();
     if (normalized.isEmpty ||
-        RegExp(r'^(PRAGMA|BEGIN\b|COMMIT\b|END\b|ROLLBACK\b)',
-                caseSensitive: false)
-            .hasMatch(_withoutLeadingComments(normalized))) {
+        RegExp(
+          r'^(PRAGMA|BEGIN\b|COMMIT\b|END\b|ROLLBACK\b)',
+          caseSensitive: false,
+        ).hasMatch(_withoutLeadingComments(normalized))) {
       continue;
     }
     await database.execute(statement);
   }
-  final branch = (await database.query('branches', columns: ['id'], limit: 1))
-      .single;
+  final branch = (await database.query(
+    'branches',
+    columns: ['id'],
+    limit: 1,
+  )).single;
   await database.insert('products', {
     'id': 'inventory-product-1',
     'branch_id': branch['id'],
@@ -32,8 +36,11 @@ Future<Database> openFullSchemaInventoryDatabase() async {
     'base_unit_name': 'حبة',
     'track_expiry': 1,
   });
-  final role = (await database.query('roles', columns: ['id'], limit: 1))
-      .single;
+  final role = (await database.query(
+    'roles',
+    columns: ['id'],
+    limit: 1,
+  )).single;
   await database.insert('users', {
     'id': 'inventory-schema-user',
     'firebase_uid': 'inventory-schema-firebase-user',
@@ -71,7 +78,8 @@ List<String> _splitSqlStatements(String source) {
     final word = token.toString().toUpperCase();
     token = StringBuffer();
     if (initialTokens.length < 3) initialTokens.add(word);
-    trigger = trigger ||
+    trigger =
+        trigger ||
         (initialTokens.length >= 2 &&
             initialTokens[0] == 'CREATE' &&
             initialTokens[1] == 'TRIGGER') ||
