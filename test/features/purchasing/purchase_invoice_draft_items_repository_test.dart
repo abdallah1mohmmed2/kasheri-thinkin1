@@ -219,11 +219,42 @@ void main() {
           conversionFactorScaled: values['conversion']!,
           unitCostScaled: values['cost']!,
           discountAmountScaled: values['discount']!,
-          expiryDate: i == 0 ? 'not-a-date' : null,
+          expiryDate: null,
         ),
         throwsArgumentError,
       );
     }
+    await expectLater(
+      repository.add(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+        productId: 'product-a',
+        unitName: 'حبة',
+        quantityScaled: 10000,
+        conversionFactorScaled: 10000,
+        unitCostScaled: 100,
+        expiryDate: 'not-a-date',
+      ),
+      throwsArgumentError,
+    );
+    expect(await db.query('purchase_invoice_draft_items'), isEmpty);
+  });
+
+  test('rejects a conversion factor that disagrees with the selected unit',
+      () async {
+    await expectLater(
+      repository.add(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+        productId: 'product-a',
+        unitId: 'unit-a',
+        unitName: 'كرتون',
+        quantityScaled: 10000,
+        conversionFactorScaled: 10000,
+        unitCostScaled: 100,
+      ),
+      throwsArgumentError,
+    );
     expect(await db.query('purchase_invoice_draft_items'), isEmpty);
   });
 
