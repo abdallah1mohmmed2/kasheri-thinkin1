@@ -4,6 +4,7 @@ import '../data/inventory_repository.dart';
 
 /// Arabic RTL inventory workspace. The host module registry/navigation owns
 /// registering this screen; the feature screen receives the active branch.
+// Inventory tab futures are retained across rebuilds to avoid query churn.
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({
     required this.repository,
