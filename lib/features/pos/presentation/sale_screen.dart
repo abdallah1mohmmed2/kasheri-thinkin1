@@ -209,139 +209,139 @@ class _SaleScreenState extends State<SaleScreen> {
   Widget _buildContent() {
     final lines = _draft.cart.lines;
     return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _customerController,
-            decoration: const InputDecoration(
-              labelText: 'رقم/معرّف العميل (اختياري أثناء المسودة)',
-              prefixIcon: Icon(Icons.person_outline),
-              border: OutlineInputBorder(),
-            ),
-            onChanged: _setCustomer,
+      padding: const EdgeInsets.all(16),
+      children: [
+        TextField(
+          controller: _customerController,
+          decoration: const InputDecoration(
+            labelText: 'رقم/معرّف العميل (اختياري أثناء المسودة)',
+            prefixIcon: Icon(Icons.person_outline),
+            border: OutlineInputBorder(),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _search(),
-                  decoration: const InputDecoration(
-                    labelText: 'اسم الصنف أو الباركود',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
+          onChanged: _setCustomer,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                decoration: const InputDecoration(
+                  labelText: 'اسم الصنف أو الباركود',
+                  prefixIcon: Icon(Icons.search),
+                  border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _searching ? null : _search,
-                child: _searching
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('بحث'),
-              ),
-            ],
-          ),
-          if (_searchError != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _searchError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _searching ? null : _search,
+              child: _searching
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('بحث'),
             ),
           ],
-          if (_results.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Card(
-              child: Column(
-                children: [
-                  for (final product in _results)
-                    ListTile(
-                      title: Text(product.name),
-                      subtitle: Text(
-                        '${_money(product.line.unitPrice)} / ${product.line.unitName}',
-                      ),
-                      trailing: const Icon(Icons.add_circle_outline),
-                      onTap: () => _addProduct(product),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Text(
-            'بنود الفاتورة (${lines.length})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+        ),
+        if (_searchError != null) ...[
           const SizedBox(height: 8),
-          if (lines.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('ابحث عن صنف لإضافته إلى السلة.')),
-              ),
-            )
-          else
-            Card(
-              child: Column(
-                children: [
-                  for (final line in lines)
-                    ListTile(
-                      title: Text(line.productId),
-                      subtitle: Text(
-                        '${SaleMoney.fromScaled(line.quantityScaled).toDecimalString()} ${line.unitName} × ${_money(line.unitPrice)}',
-                      ),
-                      leading: IconButton(
-                        tooltip: 'تقليل الكمية',
-                        onPressed: () => _changeQuantity(line, -1),
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_money(line.net)),
-                          IconButton(
-                            tooltip: 'زيادة الكمية',
-                            onPressed: () => _changeQuantity(line, 1),
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _discountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'خصم الفاتورة',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) => _applyDiscount(),
+          Text(
+            _searchError!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: _applyDiscount,
-              child: const Text('تطبيق الخصم'),
-            ),
-          ),
-          if (_editError != null)
-            Text(
-              _editError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          const SizedBox(height: 16),
-          _buildSummary(),
         ],
-      );
+        if (_results.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                for (final product in _results)
+                  ListTile(
+                    title: Text(product.name),
+                    subtitle: Text(
+                      '${_money(product.line.unitPrice)} / ${product.line.unitName}',
+                    ),
+                    trailing: const Icon(Icons.add_circle_outline),
+                    onTap: () => _addProduct(product),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          'بنود الفاتورة (${lines.length})',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (lines.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('ابحث عن صنف لإضافته إلى السلة.')),
+            ),
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (final line in lines)
+                  ListTile(
+                    title: Text(line.productId),
+                    subtitle: Text(
+                      '${SaleMoney.fromScaled(line.quantityScaled).toDecimalString()} ${line.unitName} × ${_money(line.unitPrice)}',
+                    ),
+                    leading: IconButton(
+                      tooltip: 'تقليل الكمية',
+                      onPressed: () => _changeQuantity(line, -1),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_money(line.net)),
+                        IconButton(
+                          tooltip: 'زيادة الكمية',
+                          onPressed: () => _changeQuantity(line, 1),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _discountController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'خصم الفاتورة',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => _applyDiscount(),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: _applyDiscount,
+            child: const Text('تطبيق الخصم'),
+          ),
+        ),
+        if (_editError != null)
+          Text(
+            _editError!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        const SizedBox(height: 16),
+        _buildSummary(),
+      ],
+    );
   }
 
   Widget _buildSummary() => Card(
