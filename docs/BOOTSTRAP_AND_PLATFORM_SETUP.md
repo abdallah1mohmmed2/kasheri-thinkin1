@@ -24,6 +24,8 @@ The supplied schema is preserved unchanged at `database/migrations/0001_initial_
 
 The schema uses REAL for both monetary and quantity fields. Do not convert every REAL column blindly. Agent 01 must classify financial values separately from physical quantities and design any precision migration explicitly and reversibly.
 
-## Not yet implemented
+## Foundation implementation status
 
-This bootstrap does not claim completion of SQLite lifecycle/repositories, migration runner, ModuleRegistryService, Dashboard Action Registry, backup/restore service, or native Android/Windows builds. Those remain implementation and verification tasks. Never report a build as passing until CI actually runs it.
+The first SQLite integration slice now includes a shared connection lifecycle (`lib/core/database/sqlite_database.dart`), a trigger-aware SQL script runner, and database integrity/foreign-key health reporting. The canonical v8 migration is bundled as a Flutter asset. Existing v8 databases are preserved; unknown older versions and non-empty version-zero databases fail closed rather than being overwritten.
+
+The repository/transaction abstraction, persisted module/dashboard registries, and WAL-aware backup/restore workflow remain pending. The current CI validates Flutter analysis/tests and Android/Windows builds; each new change must be checked by its own CI run before being called complete.

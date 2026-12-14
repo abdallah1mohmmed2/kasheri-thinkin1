@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [integration/supermarket-erp]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -19,7 +23,9 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build apk --debug
 
   windows:
@@ -37,5 +43,7 @@ jobs:
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build windows
