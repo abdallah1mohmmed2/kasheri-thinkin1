@@ -11,6 +11,8 @@ abstract interface class CatalogReader {
     int offset = 0,
   });
 
+  Future<List<CatalogCategory>> listCategories();
+
   Future<CatalogProductDetails?> getProduct(String id);
 
   Future<CatalogProductDetails?> findByBarcode(String rawBarcode);
@@ -48,6 +50,11 @@ class CatalogService implements CatalogReader {
   }
 
   @override
+  Future<List<CatalogCategory>> listCategories() {
+    return _repository.listCategories();
+  }
+
+  @override
   Future<CatalogProductDetails?> getProduct(String id) {
     return _repository.getProduct(id);
   }
@@ -74,10 +81,6 @@ class CatalogService implements CatalogReader {
 
   Future<void> setProductActive(String productId, bool active) {
     return _repository.setProductActive(productId, active);
-  }
-
-  Future<List<CatalogCategory>> listCategories() {
-    return _repository.listCategories();
   }
 
   Future<void> saveCategory(CatalogCategory category) {
