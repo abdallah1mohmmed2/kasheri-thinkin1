@@ -323,3 +323,5 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Follow-up correction before CI rerun: the view-property assignments in the widget test are synchronous (no `await`); the test source was corrected accordingly. The formatter/analyzer/test/build gates remain pending on the resulting head.
 
 - Rewrote the POS widget test after checking the Flutter test-view API: `physicalSize` and `devicePixelRatio` are set synchronously, and the async catalog callback/test nesting is correctly scoped. Also normalized long POS screen expressions to the repository formatter layout. The new head is awaiting GitHub Actions; no gate is marked passed yet.
+
+- Final source-format pass: normalized the `ListView` builder indentation and expanded the second widget-test declaration to standard formatter layout. These edits are committed; remote CI status still needs to be confirmed from a new workflow run.
