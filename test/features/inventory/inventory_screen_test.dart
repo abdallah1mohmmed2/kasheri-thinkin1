@@ -7,6 +7,68 @@ import 'full_schema_test_support.dart';
 
 void main() {
   testWidgets(
+    'static TabBarView completes its first frame',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DefaultTabController(
+            length: 2,
+            child: Scaffold(
+              appBar: AppBar(bottom: TabBar(tabs: [
+                Tab(text: 'one'),
+                Tab(text: 'two'),
+              ])),
+              body: TabBarView(children: [
+                Text('first-page'),
+                Text('second-page'),
+              ]),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('first-page'), findsOneWidget);
+    },
+    timeout: const Timeout(Duration(seconds: 15)),
+  );
+
+  testWidgets(
+    'full-schema SQLite FutureBuilder completes its first frame',
+    (tester) async {
+      final database = await openFullSchemaInventoryDatabase();
+      addTearDown(database.close);
+      final branchId = (await database.query(
+        'branches',
+        columns: ['id'],
+        limit: 1,
+      )).single['id'] as String;
+      final repository = InventoryRepository(database);
+      final future = repository.listWarehouses(branchId);
+      print('[AGENT04-DIAG-FB-01] before FutureBuilder pumpWidget');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FutureBuilder(
+              future: future,
+              builder: (context, snapshot) {
+                print('[AGENT04-DIAG-FB-STATE] ${snapshot.connectionState}');
+                return Text(snapshot.hasData
+                    ? 'warehouse-count:${snapshot.data!.length}'
+                    : 'warehouse-loading');
+              },
+            ),
+          ),
+        ),
+      );
+      print('[AGENT04-DIAG-FB-02] after FutureBuilder pumpWidget');
+      expect(find.text('warehouse-loading'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('warehouse-count:2'), findsOneWidget);
+    },
+    timeout: const Timeout(Duration(seconds: 15)),
+  );
+
+  testWidgets(
     'Flutter test binding completes a minimal first frame',
     (tester) async {
       print('[AGENT04-ISOLATION-01] before minimal pumpWidget');
