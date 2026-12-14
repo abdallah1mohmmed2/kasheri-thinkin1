@@ -43,145 +43,206 @@ void main() {
           for (final sql in statements) {
             await db.execute(sql);
           }
-          await db.insert('users', {'id':'user-1','is_active':1});
-          await db.insert('branches', {'id':'branch-1','is_active':1});
+          await db.insert('users', {'id': 'user-1', 'is_active': 1});
+          await db.insert('branches', {'id': 'branch-1', 'is_active': 1});
           await db.insert('user_branch_memberships', {
-            'id':'membership-1','user_id':'user-1','branch_id':'branch-1','is_active':1,
+            'id': 'membership-1',
+            'user_id': 'user-1',
+            'branch_id': 'branch-1',
+            'is_active': 1,
           });
           await db.insert('active_branch_sessions', {
-            'id':'session-1','user_id':'user-1','branch_id':'branch-1',
-            'device_id':null,'is_active':1,
+            'id': 'session-1',
+            'user_id': 'user-1',
+            'branch_id': 'branch-1',
+            'device_id': null,
+            'is_active': 1,
           });
-          await db.insert('chart_of_accounts', {'id':'cash-chart','is_postable':1});
-          await db.insert('chart_of_accounts', {'id':'party-chart','is_postable':1});
+          await db.insert('chart_of_accounts', {
+            'id': 'cash-chart',
+            'is_postable': 1,
+          });
+          await db.insert('chart_of_accounts', {
+            'id': 'party-chart',
+            'is_postable': 1,
+          });
           await db.insert('parties', {
-            'id':'party-1','branch_id':'branch-1','is_active':1,
+            'id': 'party-1',
+            'branch_id': 'branch-1',
+            'is_active': 1,
           });
           await db.insert('cash_accounts', {
-            'id':'cash-1','branch_id':'branch-1','account_id':'cash-chart',
-            'currency_code':'YER','current_balance':100,'is_active':1,
+            'id': 'cash-1',
+            'branch_id': 'branch-1',
+            'account_id': 'cash-chart',
+            'currency_code': 'YER',
+            'current_balance': 100,
+            'is_active': 1,
           });
           await db.insert('money_scaled_values', {
-            'source_table':'cash_accounts','source_record_key':'{"id":"cash-1"}',
-            'source_column':'current_balance','currency_code':'YER',
-            'value_scaled':1000000,'source_value_text':'100.0000',
-            'scale':10000,'migration_version':9,'migrated_at':'2026-12-13T00:00:00Z',
+            'source_table': 'cash_accounts',
+            'source_record_key': '{"id":"cash-1"}',
+            'source_column': 'current_balance',
+            'currency_code': 'YER',
+            'value_scaled': 1000000,
+            'source_value_text': '100.0000',
+            'scale': 10000,
+            'migration_version': 9,
+            'migrated_at': '2026-12-13T00:00:00Z',
           });
         },
       ),
     );
     session = const BranchSessionContext(
-      sessionId:'session-1',userId:'user-1',branchId:'branch-1',
+      sessionId: 'session-1',
+      userId: 'user-1',
+      branchId: 'branch-1',
     );
   });
 
   tearDown(() async => database.close());
 
-  test('voucher, journal, ledger, cash, idempotency and audit roll back together',
-      () async {
-    final service = FinancePostingService(
-      database: database,
-      runner: DatabaseTransactionRunner(database),
-      onStage: (stage) {
-        if (stage == 'voucher_ledger_saved') {
-          throw StateError('injected failure after party ledger write');
-        }
-      },
-    );
-    final amount = Money.parse('10.00');
-    final draft = VoucherDraft(
-      type:VoucherType.receipt,
-      partyId:'party-1',
-      amount:amount,
-      currencyCode:'YER',
-      cashAccount:const CashAccountSnapshot(
-        id:'cash-1',currencyCode:'YER',isActive:true,
-      ),
-    );
-    final lines = [
-      JournalLineDraft(
-        accountId:'cash-chart',side:JournalSide.debit,amount:amount,
-      ),
-      JournalLineDraft(
-        accountId:'party-chart',side:JournalSide.credit,
-        amount:amount,partyId:'party-1',
-      ),
-    ];
+  test(
+    'voucher, journal, ledger, cash, idempotency and audit roll back together',
+    () async {
+      final service = FinancePostingService(
+        database: database,
+        runner: DatabaseTransactionRunner(database),
+        onStage: (stage) {
+          if (stage == 'voucher_ledger_saved') {
+            throw StateError('injected failure after party ledger write');
+          }
+        },
+      );
+      final amount = Money.parse('10.00');
+      final draft = VoucherDraft(
+        type: VoucherType.receipt,
+        partyId: 'party-1',
+        amount: amount,
+        currencyCode: 'YER',
+        cashAccount: const CashAccountSnapshot(
+          id: 'cash-1',
+          currencyCode: 'YER',
+          isActive: true,
+        ),
+      );
+      final lines = [
+        JournalLineDraft(
+          accountId: 'cash-chart',
+          side: JournalSide.debit,
+          amount: amount,
+        ),
+        JournalLineDraft(
+          accountId: 'party-chart',
+          side: JournalSide.credit,
+          amount: amount,
+          partyId: 'party-1',
+        ),
+      ];
 
-    await expectLater(
-      service.postVoucher(
-        session:session,draft:draft,journalLines:lines,requestId:'req-rollback-1',
-      ),
-      throwsA(isA<StateError>()),
-    );
+      await expectLater(
+        service.postVoucher(
+          session: session,
+          draft: draft,
+          journalLines: lines,
+          requestId: 'req-rollback-1',
+        ),
+        throwsA(isA<StateError>()),
+      );
 
-    expect(await database.query('vouchers'), isEmpty);
-    expect(await database.query('journal_entries'), isEmpty);
-    expect(await database.query('journal_lines'), isEmpty);
-    expect(await database.query('lah_alayh_ledger'), isEmpty);
-    expect(await database.query('idempotency_keys'), isEmpty);
-    expect(await database.query('audit_logs'), isEmpty);
-    final cash = await database.query('cash_accounts');
-    expect(cash.single['current_balance'], 100);
-    final scaled = await database.query('money_scaled_values');
-    expect(scaled, hasLength(1));
-    expect(scaled.single['value_scaled'], 1000000);
-  });
+      expect(await database.query('vouchers'), isEmpty);
+      expect(await database.query('journal_entries'), isEmpty);
+      expect(await database.query('journal_lines'), isEmpty);
+      expect(await database.query('lah_alayh_ledger'), isEmpty);
+      expect(await database.query('idempotency_keys'), isEmpty);
+      expect(await database.query('audit_logs'), isEmpty);
+      final cash = await database.query('cash_accounts');
+      expect(cash.single['current_balance'], 100);
+      final scaled = await database.query('money_scaled_values');
+      expect(scaled, hasLength(1));
+      expect(scaled.single['value_scaled'], 1000000);
+    },
+  );
 
-  test('cash transfer posts journal and updates both scaled balances once', () async {
-    await database.insert('chart_of_accounts', {
-      'id':'destination-chart','is_postable':1,
-    });
-    await database.insert('chart_of_accounts', {
-      'id':'fee-chart','is_postable':1,
-    });
-    await database.insert('cash_accounts', {
-      'id':'cash-2','branch_id':'branch-1','account_id':'destination-chart',
-      'currency_code':'YER','current_balance':20,'is_active':1,
-    });
-    await database.insert('money_scaled_values', {
-      'source_table':'cash_accounts','source_record_key':'{"id":"cash-2"}',
-      'source_column':'current_balance','currency_code':'YER',
-      'value_scaled':200000,'source_value_text':'20.0000',
-      'scale':10000,'migration_version':9,'migrated_at':'2026-12-13T00:00:00Z',
-    });
-    final service = FinancePostingService(
-      database:database,
-      runner:DatabaseTransactionRunner(database),
-    );
-    final draft = CashTransferDraft(
-      fromAccount:const CashAccountSnapshot(
-        id:'cash-1',currencyCode:'YER',isActive:true,
-      ),
-      toAccount:const CashAccountSnapshot(
-        id:'cash-2',currencyCode:'YER',isActive:true,
-      ),
-      amount:Money.parse('25.00'),
-      fee:Money.parse('0.50'),
-    );
-    final first = await service.transferCash(
-      session:session,draft:draft,requestId:'transfer-once',
-      feeAccountId:'fee-chart',
-    );
-    final second = await service.transferCash(
-      session:session,draft:draft,requestId:'transfer-once',
-      feeAccountId:'fee-chart',
-    );
+  test(
+    'cash transfer posts journal and updates both scaled balances once',
+    () async {
+      await database.insert('chart_of_accounts', {
+        'id': 'destination-chart',
+        'is_postable': 1,
+      });
+      await database.insert('chart_of_accounts', {
+        'id': 'fee-chart',
+        'is_postable': 1,
+      });
+      await database.insert('cash_accounts', {
+        'id': 'cash-2',
+        'branch_id': 'branch-1',
+        'account_id': 'destination-chart',
+        'currency_code': 'YER',
+        'current_balance': 20,
+        'is_active': 1,
+      });
+      await database.insert('money_scaled_values', {
+        'source_table': 'cash_accounts',
+        'source_record_key': '{"id":"cash-2"}',
+        'source_column': 'current_balance',
+        'currency_code': 'YER',
+        'value_scaled': 200000,
+        'source_value_text': '20.0000',
+        'scale': 10000,
+        'migration_version': 9,
+        'migrated_at': '2026-12-13T00:00:00Z',
+      });
+      final service = FinancePostingService(
+        database: database,
+        runner: DatabaseTransactionRunner(database),
+      );
+      final draft = CashTransferDraft(
+        fromAccount: const CashAccountSnapshot(
+          id: 'cash-1',
+          currencyCode: 'YER',
+          isActive: true,
+        ),
+        toAccount: const CashAccountSnapshot(
+          id: 'cash-2',
+          currencyCode: 'YER',
+          isActive: true,
+        ),
+        amount: Money.parse('25.00'),
+        fee: Money.parse('0.50'),
+      );
+      final first = await service.transferCash(
+        session: session,
+        draft: draft,
+        requestId: 'transfer-once',
+        feeAccountId: 'fee-chart',
+      );
+      final second = await service.transferCash(
+        session: session,
+        draft: draft,
+        requestId: 'transfer-once',
+        feeAccountId: 'fee-chart',
+      );
 
-    expect(second, first);
-    expect(await database.query('cash_transfers'), hasLength(1));
-    expect(await database.query('journal_entries'), hasLength(1));
-    expect(await database.query('journal_lines'), hasLength(3));
-    final sourceMoney = await database.query('money_scaled_values',
-      where:'source_table=? AND source_record_key=? AND source_column=?',
-      whereArgs:['cash_accounts','{"id":"cash-1"}','current_balance']);
-    final destinationMoney = await database.query('money_scaled_values',
-      where:'source_table=? AND source_record_key=? AND source_column=?',
-      whereArgs:['cash_accounts','{"id":"cash-2"}','current_balance']);
-    expect(sourceMoney.single['value_scaled'], 745000);
-    expect(destinationMoney.single['value_scaled'], 450000);
-    expect(await database.query('idempotency_keys'), hasLength(1));
-    expect(await database.query('audit_logs'), hasLength(1));
-  });
-
+      expect(second, first);
+      expect(await database.query('cash_transfers'), hasLength(1));
+      expect(await database.query('journal_entries'), hasLength(1));
+      expect(await database.query('journal_lines'), hasLength(3));
+      final sourceMoney = await database.query(
+        'money_scaled_values',
+        where: 'source_table=? AND source_record_key=? AND source_column=?',
+        whereArgs: ['cash_accounts', '{"id":"cash-1"}', 'current_balance'],
+      );
+      final destinationMoney = await database.query(
+        'money_scaled_values',
+        where: 'source_table=? AND source_record_key=? AND source_column=?',
+        whereArgs: ['cash_accounts', '{"id":"cash-2"}', 'current_balance'],
+      );
+      expect(sourceMoney.single['value_scaled'], 745000);
+      expect(destinationMoney.single['value_scaled'], 450000);
+      expect(await database.query('idempotency_keys'), hasLength(1));
+      expect(await database.query('audit_logs'), hasLength(1));
+    },
+  );
 }
