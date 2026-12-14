@@ -20,9 +20,9 @@ Updated: 2026-12-13
 - `test/features/purchasing/supplier_repository_test.dart`
   - Covers create/read, branch isolation, search, active filtering, soft deactivation, and validation.
 - `lib/features/purchasing/data/purchase_invoice_draft_repository.dart`
-  - Creates header-only purchase invoice drafts with status `DRAFT`.
+  - Creates purchase invoice draft headers with status `DRAFT`, and supports validated editing plus soft deletion while the header remains a draft.
   - Validates active supplier eligibility (`SUPPLIER` or `BOTH`), same-branch ownership, currency, date, and optional warehouse.
-  - Lists, searches, and retrieves drafts with branch scoping.
+  - Lists, searches, and retrieves drafts with branch scoping; deleted drafts are excluded from normal reads.
   - Does not create invoice item rows, payments, journal entries, stock batches/movements, or supplier balances.
 - `test/features/purchasing/purchase_invoice_draft_repository_test.dart`
   - Covers draft creation without posting, supplier validation, branch isolation, warehouse/currency/date validation, search, and duplicate invoice numbers.
@@ -50,5 +50,5 @@ Coordination issue: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues
 - CI run #599 (run ID `49159618615`) exposed a Dart formatting failure in the two new draft files. Windows analysis and tests passed; the Windows build was still running at the time of inspection. Android analysis/tests/build were skipped after formatting failed.
 - The two files have now been formatted and committed; a fresh CI run is required to verify both platforms.
 - CI run #626 (run ID `49160725719`) completed successfully for Android and Windows on the header-only commit `334b7230be9edc77862924b46292c94a9c444ead`.
-- The draft-line implementation is a new change and must pass a fresh Android/Windows CI run before it is considered verified.
+- CI run #798 (run ID `49383374969`) caught formatting differences in the new draft-item repository and test; Android stopped at the formatting gate before analysis/tests/build. Formatting was corrected in subsequent commits. A fresh Android/Windows CI run is in progress for the updated branch head.
 - Draft header and line persistence are implemented; no UI flow, posting, payment, accounting, or stock receipt is claimed by this repository slice.
