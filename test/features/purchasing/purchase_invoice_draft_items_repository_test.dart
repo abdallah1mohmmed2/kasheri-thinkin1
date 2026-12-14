@@ -24,6 +24,7 @@ void main() {
         id TEXT PRIMARY KEY,
         branch_id TEXT,
         is_active INTEGER NOT NULL DEFAULT 1,
+        base_unit_name TEXT NOT NULL DEFAULT 'حبة',
         deleted_at TEXT
       )
     ''');
@@ -31,6 +32,7 @@ void main() {
       CREATE TABLE product_units_barcodes (
         id TEXT PRIMARY KEY,
         product_id TEXT NOT NULL REFERENCES products(id),
+        unit_name TEXT NOT NULL,
         deleted_at TEXT
       )
     ''');
@@ -72,10 +74,12 @@ void main() {
     await db.insert('product_units_barcodes', {
       'id': 'unit-a',
       'product_id': 'product-a',
+      'unit_name': 'كرتون',
     });
     await db.insert('product_units_barcodes', {
       'id': 'unit-global',
       'product_id': 'product-global',
+      'unit_name': 'حبة',
     });
     repository = PurchaseInvoiceDraftItemsRepository(db);
   });
