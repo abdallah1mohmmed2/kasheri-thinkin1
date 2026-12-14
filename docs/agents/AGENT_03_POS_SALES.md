@@ -296,3 +296,17 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
   - `8d33680bf12d9f1abb8acf82c7c73b9045cbdbe4` — fix POS draft test setup and formatting.
 - The formatter and test fixes are committed. A new CI run must complete before claiming that either platform is green; no local Flutter/Dart execution is claimed.
 - No shared files, schema, other agent branches, integration branch, or main branch were modified.
+
+## POS sale draft screen — 2026-12-14
+
+- Reviewed the current app shell and Agent 07's published `docs/agents/AGENT_07_REPORTS_INTEGRATION_QA.md`. The published Agent 07 contract specifies `ReportTemplate` and report/PDF/thermal-print conventions; it does not publish `PosShellTemplate` or `TransactionFormTemplate`. No such UI template is assumed or fabricated.
+- Added `lib/features/pos/presentation/sale_screen.dart` as a standalone, reusable Arabic RTL POS draft screen. It accepts a required catalog-search callback and displays only products returned by that injected catalog source; it does not invent a product list or create a second catalog repository.
+- The screen supports customer reference entry, product search by name/barcode through the injected callback, adding returned cart lines, quantity increment/decrement/removal, invoice discount validation, and exact scaled-integer draft totals.
+- The screen explicitly labels the session as an uncommitted in-memory draft. It does not claim to save an invoice, accept/post tenders, deduct stock, print receipts, or finalize a sale. These actions remain blocked on the shared transaction and feature contracts.
+- Added `test/features/pos/sale_screen_test.dart` for injected catalog search/add-to-cart and catalog-error behavior.
+- Commits:
+  - `bc5b91fd89369c215ee4d3c900d72303044e2cec` — initial POS sale draft screen.
+  - `b281cb3db218862f7a536ef3c8be190e22328328` — AppBar compatibility and exact quantity display.
+  - `8d023c84cbb91e070ba2b3b80ab2648fe2a47f0b` — POS screen widget tests.
+- The screen is not registered in the shared app dashboard/router yet; doing so would modify the shared app shell. Integration should be coordinated with the owner of that shared entry point.
+- CI must complete on the updated branch head before reporting the new widget tests or builds as passing. No local Flutter commands are claimed.
