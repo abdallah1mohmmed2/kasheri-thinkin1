@@ -28,7 +28,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpInventoryFrames(tester);
 
     expect(find.text('إدارة المخزون'), findsOneWidget);
     expect(find.text('المستودعات'), findsOneWidget);
@@ -38,11 +38,11 @@ void main() {
     expect(find.text('لا توجد مستودعات لهذا الفرع'), findsOneWidget);
 
     await tester.tap(find.text('مستودع جديد'));
-    await tester.pumpAndSettle();
+    await _pumpInventoryFrames(tester);
     await tester.enterText(find.byType(TextField).at(0), 'UI-WH-01');
     await tester.enterText(find.byType(TextField).at(1), 'مستودع الواجهة');
     await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
+    await _pumpInventoryFrames(tester);
 
     expect(find.text('مستودع الواجهة'), findsOneWidget);
     expect(
@@ -50,4 +50,12 @@ void main() {
       hasLength(1),
     );
   });
+}
+
+Future<void> _pumpInventoryFrames(WidgetTester tester) async {
+  // Pump a bounded number of frames; indeterminate progress indicators must
+  // not make pumpAndSettle wait forever.
+  for (var frame = 0; frame < 20; frame++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
