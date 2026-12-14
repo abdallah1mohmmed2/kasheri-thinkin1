@@ -92,12 +92,15 @@ void main() {
       final database = await openFullSchemaInventoryDatabase();
       print('[AGENT04-UI-02] after database open');
       addTearDown(database.close);
-      final branchId = (await database.query(
-        'branches',
-        columns: ['id'],
-        limit: 1,
-      ))
-          .single['id'] as String;
+      // The canonical schema fixture seeds the main branch with two warehouses.
+      // Use an isolated empty branch so this UI test can assert the empty state
+      // without deleting or mutating shared fixture data.
+      const branchId = 'inventory-ui-empty-branch';
+      await database.insert('branches', {
+        'id': branchId,
+        'code': 'INV-UI-EMPTY',
+        'name': 'فرع اختبار واجهة المخزون',
+      });
       final repository = InventoryRepository(database);
       print('[AGENT04-UI-03] repository created');
 
