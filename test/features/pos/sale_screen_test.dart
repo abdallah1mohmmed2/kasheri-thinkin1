@@ -15,10 +15,11 @@ void main() {
         unitCostSnapshot: SaleMoney.parse('8'),
       );
 
-  testWidgets('searches injected catalog and adds a product to the draft',
-      (tester) async {
-    await tester.view.setPhysicalSize(const Size(1000, 900));
-    await tester.view.setDevicePixelRatio(1);
+  testWidgets(
+    'searches injected catalog and adds a product to the draft',
+    (tester) async {
+    await tester.view.physicalSize = const Size(1000, 900);
+    await tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -52,7 +53,8 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
+    },
+  );
 
   testWidgets('shows catalog errors without adding fake results', (tester) async {
     await tester.pumpWidget(
