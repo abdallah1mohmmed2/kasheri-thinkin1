@@ -18,18 +18,18 @@ void main() {
   testWidgets(
     'searches injected catalog and adds a product to the draft',
     (tester) async {
-    await tester.view.physicalSize = const Size(1000, 900);
-    await tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(1000, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    var searchedQuery = '';
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SaleScreen(
-          searchProducts: (query) async {
-            searchedQuery = query;
-            return [PosProductOption(name: 'صنف تجريبي', line: line())];
+      var searchedQuery = '';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SaleScreen(
+            searchProducts: (query) async {
+              searchedQuery = query;
+              return [PosProductOption(name: 'صنف تجريبي', line: line())];
           },
         ),
       ),
