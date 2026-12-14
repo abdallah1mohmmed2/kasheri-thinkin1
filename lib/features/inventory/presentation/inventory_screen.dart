@@ -296,10 +296,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _message(String value) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(value, textAlign: TextAlign.center),
-    ),
-  );
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(value, textAlign: TextAlign.center),
+        ),
+      );
 }
-

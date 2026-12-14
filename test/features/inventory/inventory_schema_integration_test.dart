@@ -11,13 +11,12 @@ void main() {
 
   setUp(() async {
     database = await openFullSchemaInventoryDatabase();
-    branchId =
-        (await database.query(
-              'branches',
-              columns: ['id'],
-              limit: 1,
-            )).single['id']
-            as String;
+    branchId = (await database.query(
+      'branches',
+      columns: ['id'],
+      limit: 1,
+    ))
+        .single['id'] as String;
     inventory = InventoryRepository(database);
   });
 
@@ -254,7 +253,9 @@ void main() {
       (await inventory.getBalances(
         productId: 'inventory-product-1',
         warehouseId: warehouseId,
-      )).single.quantityBase,
+      ))
+          .single
+          .quantityBase,
       4,
     );
   });

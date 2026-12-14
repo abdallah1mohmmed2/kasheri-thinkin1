@@ -11,8 +11,8 @@ Future<Database> openFullSchemaInventoryDatabase() async {
   final database = await databaseFactory.openDatabase(inMemoryDatabasePath);
   print('[AGENT04-DB-02] after openDatabase');
   await database.execute('PRAGMA foreign_keys = ON');
-  final sql = File('database/migrations/0001_initial_schema.sql')
-      .readAsStringSync();
+  final sql =
+      File('database/migrations/0001_initial_schema.sql').readAsStringSync();
   for (final statement in _splitSqlStatements(sql)) {
     final normalized = statement.trimLeft();
     if (normalized.isEmpty ||
@@ -28,7 +28,8 @@ Future<Database> openFullSchemaInventoryDatabase() async {
     'branches',
     columns: ['id'],
     limit: 1,
-  )).single;
+  ))
+      .single;
   await database.insert('products', {
     'id': 'inventory-product-1',
     'branch_id': branch['id'],
@@ -41,7 +42,8 @@ Future<Database> openFullSchemaInventoryDatabase() async {
     'roles',
     columns: ['id'],
     limit: 1,
-  )).single;
+  ))
+      .single;
   await database.insert('users', {
     'id': 'inventory-schema-user',
     'firebase_uid': 'inventory-schema-firebase-user',
@@ -79,8 +81,7 @@ List<String> _splitSqlStatements(String source) {
     final word = token.toString().toUpperCase();
     token = StringBuffer();
     if (initialTokens.length < 3) initialTokens.add(word);
-    trigger =
-        trigger ||
+    trigger = trigger ||
         (initialTokens.length >= 2 &&
             initialTokens[0] == 'CREATE' &&
             initialTokens[1] == 'TRIGGER') ||

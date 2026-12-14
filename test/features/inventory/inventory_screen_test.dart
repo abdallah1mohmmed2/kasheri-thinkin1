@@ -13,13 +13,12 @@ void main() {
       final database = await openFullSchemaInventoryDatabase();
       print('[AGENT04-UI-02] after database open');
       addTearDown(database.close);
-      final branchId =
-          (await database.query(
-                'branches',
-                columns: ['id'],
-                limit: 1,
-              )).single['id']
-              as String;
+      final branchId = (await database.query(
+        'branches',
+        columns: ['id'],
+        limit: 1,
+      ))
+          .single['id'] as String;
       final repository = InventoryRepository(database);
       print('[AGENT04-UI-03] repository created');
 
