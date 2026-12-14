@@ -31,6 +31,7 @@ void main() {
           ),
         ),
       );
+      print('[inventory-ui] widget mounted; starting initial frame pumps');
       await _pumpInventoryFrames(tester);
       print('[inventory-ui] initial frame pump complete');
 
