@@ -272,9 +272,7 @@ class PurchaseInvoiceDraftItemsRepository {
       whereArgs: [invoiceId],
       orderBy: 'created_at, id',
     );
-    return rows
-        .map(PurchaseInvoiceDraftItem.fromMap)
-        .toList(growable: false);
+    return rows.map(PurchaseInvoiceDraftItem.fromMap).toList(growable: false);
   }
 
   Future<int> totalScaled({
@@ -408,8 +406,7 @@ class PurchaseInvoiceDraftItemsRepository {
   }
 
   int _multiplyScaled(int quantityScaled, int unitCostScaled) {
-    final result = (BigInt.from(quantityScaled) *
-                BigInt.from(unitCostScaled) +
+    final result = (BigInt.from(quantityScaled) * BigInt.from(unitCostScaled) +
             BigInt.from(purchaseDraftScale ~/ 2)) ~/
         BigInt.from(purchaseDraftScale);
     if (result > BigInt.from(0x7fffffffffffffff)) {
