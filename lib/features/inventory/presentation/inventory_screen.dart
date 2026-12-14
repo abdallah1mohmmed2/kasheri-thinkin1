@@ -28,14 +28,21 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   void initState() {
     super.initState();
+    print('[AGENT04-TRACE] initState enter');
     _reload();
+    print('[AGENT04-TRACE] initState exit');
   }
 
   void _reload() {
+    print('[AGENT04-TRACE] reload enter');
     _warehouses = widget.repository.listWarehouses(widget.branchId);
+    print('[AGENT04-TRACE] warehouses future created');
     _balances = widget.repository.getBalances();
+    print('[AGENT04-TRACE] balances future created');
     _movements = widget.repository.getMovementHistory(limit: 100);
+    print('[AGENT04-TRACE] movements future created');
     _expiryByWarehouse.clear();
+    print('[AGENT04-TRACE] reload exit');
   }
 
   Future<List<Map<String, Object?>>> _expiringBatches(String warehouseId) {
@@ -108,7 +115,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
+    print('[AGENT04-TRACE] screen build enter');
+    final result = DefaultTabController(
       length: 4,
       child: Scaffold(
         appBar: AppBar(
@@ -145,12 +153,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ),
       ),
     );
+    print('[AGENT04-TRACE] screen build exit');
+    return result;
   }
 
   Widget _warehouseTab() {
+    print('[AGENT04-TRACE] warehouseTab widget created');
     return FutureBuilder<List<WarehouseRecord>>(
       future: _warehouses,
       builder: (context, snapshot) {
+        print('[AGENT04-TRACE] warehouse FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -184,6 +196,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _balanceTab() {
+    print('[AGENT04-TRACE] balanceTab widget created');
     return FutureBuilder<List<StockBalance>>(
       future: _balances,
       builder: (context, snapshot) {
@@ -215,6 +228,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _expiryTab() {
+    print('[AGENT04-TRACE] expiryTab widget created');
     return FutureBuilder<List<WarehouseRecord>>(
       future: _warehouses,
       builder: (context, snapshot) {
@@ -266,6 +280,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _movementTab() {
+    print('[AGENT04-TRACE] movementTab widget created');
     return FutureBuilder<List<Map<String, Object?>>>(
       future: _movements,
       builder: (context, snapshot) {
