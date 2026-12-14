@@ -62,7 +62,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: SaleScreen(
-            searchProducts: (_) async => throw StateError('catalog unavailable'),
+            searchProducts: (_) async =>
+                throw StateError('catalog unavailable'),
           ),
         ),
       );
