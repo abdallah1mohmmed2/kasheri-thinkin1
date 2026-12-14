@@ -268,3 +268,18 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - This confirms the source/import and formatting repair. It does not complete the operational POS workflow.
 - PR #1 remains open and unmerged. No integration or main branch was modified.
 - Remaining work: implement invoice/payment persistence and atomic sale/return orchestration using Agent 01's transaction contract, Agent 02's catalog contract, Agent 04's inventory contract, Agent 06's financial posting contract, and Agent 07's UI/printing contracts. Do not create parallel inventory/accounting implementations or persist returns without the coordinated original-line schema support.
+
+
+## Independent sale-session domain — 2026-12-14
+
+- Added `lib/features/pos/domain/sale_draft.dart` as an immutable in-memory sale session composed from the existing POS cart, exact-money totals, and validated payment drafts.
+- The draft supports customer assignment/removal, document discount validation, cart line edits, tender addition/removal, notes, and clearing the cart/session values.
+- Payment amounts are currently accepted into the draft only when they use the invoice currency at a 1:1 exchange rate. Cross-currency conversion remains deferred to the shared Finance contract; this avoids silently summing unlike currencies.
+- The draft is explicitly not a persisted invoice and does not mark a sale as posted/complete. It opens no database transaction and performs no inventory or financial posting.
+- Added `test/features/pos/sale_draft_test.dart` covering normalization, remaining customer balance, required customer for credit, currency guard, overpayment rejection, immutable edits, clear behavior, and invalid currency.
+- This is independent POS-owned domain work and does not modify another agent's branch, shared bootstrap, templates, or schema.
+- GitHub commits:
+  - `363ff7b4de6bf57d1dd18955a2f4e108881a4b33` — add sale draft domain.
+  - `ee6c22cfae0e4cdaed05d3fefebe27438b0ccf0a` — add sale draft tests.
+  - `9c5f64f587c057bbfb182fea737d226da509ae61` — fix explicit clearing of nullable customer/notes fields.
+- GitHub Actions must be inspected before reporting test/build success. No local Flutter/Dart test run is claimed.
