@@ -310,3 +310,12 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
   - `8d023c84cbb91e070ba2b3b80ab2648fe2a47f0b` — POS screen widget tests.
 - The screen is not registered in the shared app dashboard/router yet; doing so would modify the shared app shell. Integration should be coordinated with the owner of that shared entry point.
 - CI must complete on the updated branch head before reporting the new widget tests or builds as passing. No local Flutter commands are claimed.
+
+
+## POS screen CI repair — 2026-12-14
+
+- Inspected failed push run [49380135137](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49380135137) and pull-request run [49380147704](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49380147704), both on head `11353a16554811eceffdb2b7b1afd63a8227cd18`.
+- Android failed the strict Dart formatter because `sale_screen.dart` and `sale_screen_test.dart` were not formatted.
+- Windows failed `flutter analyze` with five compile errors: three references to an undefined local `lines` in `_buildContent`, and two unsupported `TestFlutterView.setPhysicalSize/setDevicePixelRatio` method calls in the widget test.
+- The screen fix scopes the cart-lines snapshot inside `_buildContent`; the test now uses the supported `physicalSize` and `devicePixelRatio` view properties. These are compile-time/test harness corrections, not product behavior changes.
+- Both runs stopped before tests/builds; no successful build or test result is inferred from them.
