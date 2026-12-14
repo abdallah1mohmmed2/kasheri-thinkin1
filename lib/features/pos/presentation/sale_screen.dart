@@ -156,7 +156,8 @@ class _SaleScreenState extends State<SaleScreen> {
     return total;
   }
 
-  SaleMoney get _draftTotal => _grossTotal - _lineDiscounts - _draft.documentDiscount;
+  SaleMoney get _draftTotal =>
+      _grossTotal - _lineDiscounts - _draft.documentDiscount;
 
   String _money(SaleMoney value) =>
       '${value.toDecimalString()} ${_draft.currencyCode}';
@@ -249,7 +250,10 @@ class _SaleScreenState extends State<SaleScreen> {
           ),
           if (_searchError != null) ...[
             const SizedBox(height: 8),
-            Text(_searchError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _searchError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
           if (_results.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -330,7 +334,10 @@ class _SaleScreenState extends State<SaleScreen> {
             ),
           ),
           if (_editError != null)
-            Text(_editError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _editError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           const SizedBox(height: 16),
           _buildSummary(),
         ],
