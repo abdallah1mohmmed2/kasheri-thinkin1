@@ -32,7 +32,7 @@ jobs:
       - run: dart format .
       - name: Commit formatted inventory Dart files
         run: |
-          git add -- lib/features/inventory/presentation/inventory_screen.dart test/features/inventory/full_schema_test_support.dart test/features/inventory/inventory_schema_integration_test.dart test/features/inventory/inventory_screen_test.dart
+          git add -- lib/features/inventory/data/inventory_repository.dart lib/features/inventory/presentation/inventory_screen.dart test/features/inventory/full_schema_test_support.dart test/features/inventory/inventory_schema_integration_test.dart test/features/inventory/inventory_screen_test.dart
           if git diff --cached --quiet; then
             echo "Inventory Dart files are already formatted."
             exit 0
