@@ -14,7 +14,8 @@ void main() {
           home: DefaultTabController(
             length: 2,
             child: Scaffold(
-              appBar: AppBar(bottom: TabBar(tabs: [
+              appBar: AppBar(
+                  bottom: TabBar(tabs: [
                 Tab(text: 'one'),
                 Tab(text: 'two'),
               ])),
@@ -40,7 +41,8 @@ void main() {
         'branches',
         columns: ['id'],
         limit: 1,
-      )).single['id'] as String;
+      ))
+          .single['id'] as String;
       final repository = InventoryRepository(database);
       final future = repository.listWarehouses(branchId);
       print('[AGENT04-DIAG-FB-01] before FutureBuilder pumpWidget');
