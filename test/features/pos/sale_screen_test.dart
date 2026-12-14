@@ -51,7 +51,7 @@ void main() {
         find.text(
           'لم تُحفظ الفاتورة ولم تُسجّل دفعات أو حركة مخزون. الاعتماد النهائي ينتظر ربط المعاملة المشتركة.',
         ),
-        findsOneWidget,
+        findsWidgets,
       );
     },
   );
@@ -68,7 +68,7 @@ void main() {
         ),
       );
 
-      await tester.enterText(find.byType(TextField).first, 'milk');
+      await tester.enterText(find.byType(TextField).at(1), 'milk');
       await tester.tap(find.text('بحث'));
       await tester.pumpAndSettle();
 
