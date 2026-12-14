@@ -325,3 +325,5 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Rewrote the POS widget test after checking the Flutter test-view API: `physicalSize` and `devicePixelRatio` are set synchronously, and the async catalog callback/test nesting is correctly scoped. Also normalized long POS screen expressions to the repository formatter layout. The new head is awaiting GitHub Actions; no gate is marked passed yet.
 
 - Final source-format pass: normalized the `ListView` builder indentation and expanded the second widget-test declaration to standard formatter layout. These edits are committed; remote CI status still needs to be confirmed from a new workflow run.
+
+- Corrected the second widget-test callback indentation after re-reading the committed file. The PR head now contains the scoped cart-line fix, supported test-view property setup, and formatted widget tests. Awaiting a new Actions run for definitive validation.
