@@ -119,3 +119,17 @@ The test fixture is a minimal in-memory/file-backed catalog fixture for isolated
 - Latest implementation commits: `715c8b7` (catalog browsing UI), `709761e` (search/empty-state widget test), and `803cae4` (status-filter widget test).
 - CI for the latest test commit is queued/running; no pass is claimed until the Android and Windows jobs complete.
 - The app-level module registration remains a shared Foundation/navigation responsibility. The current branch has no published production SQLite bootstrap or validated active-branch provider, so this feature branch does not construct a parallel database lifecycle or edit shared `lib/app.dart`.
+
+
+## 9. CI failure analysis and test isolation — 2026-12-14
+
+The latest Android and Windows CI runs on `31974949` exposed the same deterministic widget-test failure:
+
+- The catalog search widget test invoked SQLite FFI work from a widget-test fake-async zone, then waited using `tester.runAsync` for an unrelated delay. The database-backed `_load` future was not synchronized with that delay.
+- That test timed out after ten minutes. The still-pending guarded `pumpWidget` then contaminated later tests, producing cascading `Guarded function conflict` failures. The later failures were not independent repository regressions.
+- The widget test was restructured to avoid issuing asynchronous SQLite search mutations from the fake-async widget test. The empty initial state remains asserted in the rendering test, and repository search by name/code/barcode remains covered by the service-level test. The status-chip widget test remains in place.
+- This is a test-harness isolation correction, not a claim that interactive search has been fully widget-tested. A deterministic UI-level search test still needs an injectable/fake catalog reader or another test-safe async boundary; it must not use arbitrary sleeps.
+
+The shared Foundation contract has now been accepted on `integration/supermarket-erp`. It defines the v9 scaled-money sidecar and v10 module/settings registries, plus the managed SQLite provider and branch-session transaction rules. Agent 02 has **not yet adopted** its required scaled-money read/write contract for product and unit prices. That remains a separate integration gate; this CI-only change does not claim monetary contract compliance.
+
+**Current verification:** commit `9c868ab` contains the test-isolation change. Android and Windows CI must complete on that exact SHA before this fix can be called successful. Do not merge PR #3 until CI and Foundation adoption/review gates are satisfied.
