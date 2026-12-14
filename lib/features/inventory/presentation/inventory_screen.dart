@@ -201,7 +201,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return FutureBuilder<List<StockBalance>>(
       future: _balances,
       builder: (context, snapshot) {
-        print('[AGENT04-TRACE] balances FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
+        print(
+            '[AGENT04-TRACE] balances FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -234,7 +235,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return FutureBuilder<List<WarehouseRecord>>(
       future: _warehouses,
       builder: (context, snapshot) {
-        print('[AGENT04-TRACE] expiry warehouses FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
+        print(
+            '[AGENT04-TRACE] expiry warehouses FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -248,7 +250,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
               FutureBuilder<List<Map<String, Object?>>>(
                 future: _expiringBatches(warehouse.id),
                 builder: (context, batches) {
-                  print('[AGENT04-TRACE] expiry batches FutureBuilder state=${batches.connectionState} error=${batches.error}');
+                  print(
+                      '[AGENT04-TRACE] expiry batches FutureBuilder state=${batches.connectionState} error=${batches.error}');
                   if (batches.connectionState == ConnectionState.waiting) {
                     return const LinearProgressIndicator();
                   }
@@ -288,7 +291,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return FutureBuilder<List<Map<String, Object?>>>(
       future: _movements,
       builder: (context, snapshot) {
-        print('[AGENT04-TRACE] movements FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
+        print(
+            '[AGENT04-TRACE] movements FutureBuilder state=${snapshot.connectionState} error=${snapshot.error}');
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
