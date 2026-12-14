@@ -180,3 +180,12 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - The CI workflow now includes a diagnostic step before the enforcing format gate. It formats a temporary working copy of the identified test file, prints the exact no-index diff against the checked-out source, restores the original file, and then runs the normal repository-wide format check. This preserves the failing gate and does not silently make CI pass against an uncommitted formatted file.
 - Workflow instrumentation commit: `b8c0513` (`b8c051307e3a2766cdd45c8fd537912af5416e8a`).
 - Next action: inspect the diagnostic diff in the new Android run, apply only that exact formatting change to the source, remove the temporary diagnostic step, and rerun Android and Windows. No Android verification success is claimed yet.
+
+
+## 16. Exact formatter failure fixed — 2026-12-14
+
+- Android run **49309235368** checked out workflow instrumentation commit `b8c0513`. Its diagnostic step succeeded and exposed the exact remaining formatting difference in `test/features/catalog/catalog_repository_test.dart`: the fake reader's `products.where(...).skip(...).take(...).toList(...)` chain had to be split into a multiline receiver/cascade-style chain, with the predicate indentation adjusted to Dart formatter output.
+- Applied only that formatter-produced layout; predicate logic and test behavior are unchanged. Source fix commit: `fccc4a9` (`fccc4a9747b47e29a23617e6f048e42c26b4a9ad`).
+- Removed the temporary diagnostic step and restored the normal enforcing repository-wide format gate. Workflow cleanup commit: `dc5ffc1` (`dc5ffc1b295aba7f3ba9916fca765e4da7a7d81f`).
+- Run **49309235368** completed with Windows analyze, tests, and Windows build passing. Android's diagnostic identified the formatting mismatch; its formatter gate failed, so Android analyze, tests, and APK build were skipped.
+- A new CI run on the updated branch head is required to verify the source correction and both platform pipelines. No Android pass or overall CI success is claimed until that run completes.
