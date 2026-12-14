@@ -408,9 +408,7 @@ class _FakeCatalogReader implements CatalogReader {
   Future<CatalogProductDetails?> getProduct(String id) async => null;
 
   @override
-  Future<CatalogProductDetails?> findByBarcode(
-    String rawBarcode,
-  ) async => null;
+  Future<CatalogProductDetails?> findByBarcode(String rawBarcode) async => null;
 
   @override
   Future<List<CatalogUnit>> listUnits(String productId) async => const [];
