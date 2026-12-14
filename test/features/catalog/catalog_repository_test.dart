@@ -389,8 +389,10 @@ class _FakeCatalogReader implements CatalogReader {
     int offset = 0,
   }) async {
     return products.where((product) {
-      final matchesQuery = query.isEmpty ||
-          product.name.contains(query) || product.code.contains(query);
+      final matchesQuery =
+          query.isEmpty ||
+          product.name.contains(query) ||
+          product.code.contains(query);
       final matchesCategory =
           categoryId == null || product.categoryId == categoryId;
       return matchesQuery &&
