@@ -1,0 +1,46 @@
+name: Agent 04 format repair
+
+on:
+  push:
+    branches: [agent/04-inventory]
+    paths:
+      - 'lib/features/inventory/presentation/inventory_screen.dart'
+      - 'test/features/inventory/**'
+      - '.github/workflows/agent04-format.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/04-inventory
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Format inventory files
+        run: |
+          dart format \
+            lib/features/inventory/presentation/inventory_screen.dart \
+            test/features/inventory/full_schema_test_support.dart \
+            test/features/inventory/inventory_schema_integration_test.dart \
+            test/features/inventory/inventory_screen_test.dart
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "All inventory files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            lib/features/inventory/presentation/inventory_screen.dart \
+            test/features/inventory/full_schema_test_support.dart \
+            test/features/inventory/inventory_schema_integration_test.dart \
+            test/features/inventory/inventory_screen_test.dart
+          git commit -m "style(inventory): apply Dart formatter"
+          git push origin HEAD:agent/04-inventory
