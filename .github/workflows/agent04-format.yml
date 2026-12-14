@@ -1,0 +1,37 @@
+name: Agent 04 Dart formatting
+
+on:
+  push:
+    branches: ['agent/04-inventory']
+    paths:
+      - 'lib/**/*.dart'
+      - 'test/**/*.dart'
+      - '.github/workflows/agent04-format.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: dart format .
+      - name: Commit formatted Dart files
+        run: |
+          if git diff --quiet; then
+            echo "All Dart files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.dart'
+          git commit -m "style(inventory): apply Dart formatter"
+          git push origin HEAD:${{ github.ref_name }}
