@@ -56,48 +56,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> _createWarehouse() async {
-    final code = TextEditingController();
-    final name = TextEditingController();
-    final saved = await showDialog<bool>(
+    final draft = await showDialog<_WarehouseDraft>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إضافة مستودع'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: code,
-              decoration: const InputDecoration(labelText: 'رمز المستودع'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'اسم المستودع'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('حفظ'),
-          ),
-        ],
+      builder: (dialogContext) => _WarehouseFormDialog(
+        onCancel: () => Navigator.pop(dialogContext),
+        onSave: (draft) => Navigator.pop(dialogContext, draft),
       ),
     );
-    if (saved != true) {
-      code.dispose();
-      name.dispose();
-      return;
-    }
+    if (draft == null) return;
+
     try {
       await widget.repository.createWarehouse(
         branchId: widget.branchId,
-        code: code.text,
-        name: name.text,
+        code: draft.code,
+        name: draft.name,
       );
       if (!mounted) return;
       setState(_reload);
@@ -107,9 +79,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('تعذر حفظ المستودع: $error')));
-    } finally {
-      code.dispose();
-      name.dispose();
     }
   }
 
@@ -325,4 +294,73 @@ class _InventoryScreenState extends State<InventoryScreen> {
           child: Text(value, textAlign: TextAlign.center),
         ),
       );
+}
+
+
+class _WarehouseDraft {
+  const _WarehouseDraft({required this.code, required this.name});
+
+  final String code;
+  final String name;
+}
+
+class _WarehouseFormDialog extends StatefulWidget {
+  const _WarehouseFormDialog({
+    required this.onCancel,
+    required this.onSave,
+  });
+
+  final VoidCallback onCancel;
+  final ValueChanged<_WarehouseDraft> onSave;
+
+  @override
+  State<_WarehouseFormDialog> createState() => _WarehouseFormDialogState();
+}
+
+class _WarehouseFormDialogState extends State<_WarehouseFormDialog> {
+  final _codeController = TextEditingController();
+  final _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('إضافة مستودع'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _codeController,
+            decoration: const InputDecoration(labelText: 'رمز المستودع'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'اسم المستودع'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: widget.onCancel,
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () => widget.onSave(
+            _WarehouseDraft(
+              code: _codeController.text,
+              name: _nameController.text,
+            ),
+          ),
+          child: const Text('حفظ'),
+        ),
+      ],
+    );
+  }
 }
