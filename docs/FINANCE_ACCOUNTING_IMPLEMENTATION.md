@@ -72,8 +72,22 @@ Rollback coverage:
 - `finance_posting_service_test.dart` injects a failure after the voucher, journal, cash balance and party ledger writes. It asserts that all documents, journal rows, ledger rows, idempotency rows, audit rows and scaled cash changes are rolled back.
 
 Integration dependency and limits:
-- PR #5 (Agent 01) remains a separate, unmerged prerequisite. This branch imports its shared transaction/session/scaled-money APIs; integration CI cannot pass until those exact files are present in the integration base.
+- Agent 01 foundation is merged into `integration/supermarket-erp` (merge `2f485829e46c041d81e60efb9e7e9991c46586d1`). This finance branch now carries the exact shared audit/session/transaction/scaled-money source files from that integration contract; this is source adoption only, not proof of passing CI.
 - This commit adds persistence services, not UI screens or a posting-account configuration wizard.
 - Receipt/payment journal account selection is supplied by the caller and validated against the selected cash account and party. No automatic chart-of-account mapping is invented.
 - Currency conversion/FX vouchers and adjustment vouchers are outside this slice.
 - CI is the acceptance gate; code commits alone are not proof of successful tests or native builds.
+
+
+## POS sale posting integration — blocked on upstream contracts
+
+A source inspection on 2026-12-14 found that Agent 03's `agent/03-pos-sales` branch currently exposes POS domain value objects (`SaleMoney`, `SaleCart`, `SalePayment`) under `lib/features/pos/domain/`, but no invoice persistence/use-case contract was present under `lib/features/pos` at the inspected branch head.
+
+Agent 04's `InventoryRepository.deductSaleStockInTransaction` accepts a caller-owned `Transaction` and returns `List<BatchAllocation>`. The current `BatchAllocation` contains batch ID and quantity only; it does not expose an exact scaled cost allocation. The inventory repository also currently uses `double` for base quantities and batch costs.
+
+Consequently, this branch does not add a speculative `SaleFinancePostingDraft` or COGS calculation. A safe implementation requires:
+- Agent 03 to publish the persisted/approved sale header and line contract, including branch, party, currency, exact net/discount/payment amounts, and the caller-owned transaction boundary.
+- Agent 04 to publish an exact scaled cost allocation result for each consumed batch (and clarify whether inventory movement/cost valuation is already written by the same transaction).
+- Finance to consume those contracts without re-deducting stock, deriving cost from selling price, or opening a nested transaction.
+
+Until those contracts exist and a shared transaction integration test can exercise them, POS sale journal/party/COGS posting remains unimplemented and this PR must remain draft.
