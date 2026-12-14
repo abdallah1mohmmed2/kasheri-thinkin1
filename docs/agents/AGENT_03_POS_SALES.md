@@ -327,3 +327,5 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Final source-format pass: normalized the `ListView` builder indentation and expanded the second widget-test declaration to standard formatter layout. These edits are committed; remote CI status still needs to be confirmed from a new workflow run.
 
 - Corrected the second widget-test callback indentation after re-reading the committed file. The PR head now contains the scoped cart-line fix, supported test-view property setup, and formatted widget tests. Awaiting a new Actions run for definitive validation.
+
+- Replaced the widget test file with a clean, correctly nested test structure to eliminate accidental indentation/closure drift from the previous formatting edits. CI must still confirm the result.
