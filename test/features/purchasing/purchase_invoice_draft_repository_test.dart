@@ -263,10 +263,3 @@ void main() {
     expect(await db.query('purchase_invoices'), hasLength(1));
   });
 }
-Formatted 3 files (2 changed) in 0.01 seconds.
-##[group]Run flutter analyze --no-fatal-infos
-flutter analyze --no-fatal-infos
-shell: /usr/bin/bash -e {0}
-env:
-  FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter
-  PUB_CACHE: /home/runner/.pub-cache
