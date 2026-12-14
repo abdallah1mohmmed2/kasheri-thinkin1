@@ -9,9 +9,7 @@ void main() {
   testWidgets(
     'inventory workspace renders Arabic tabs and creates a warehouse',
     (tester) async {
-      print('[inventory-ui] opening full-schema database');
       final database = await openFullSchemaInventoryDatabase();
-      print('[inventory-ui] database opened');
       addTearDown(database.close);
       final branchId =
           (await database.query(
@@ -21,7 +19,6 @@ void main() {
               )).single['id']
               as String;
       final repository = InventoryRepository(database);
-      print('[inventory-ui] repository ready');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -31,9 +28,7 @@ void main() {
           ),
         ),
       );
-      print('[inventory-ui] widget mounted; starting initial frame pumps');
       await _pumpInventoryFrames(tester);
-      print('[inventory-ui] initial frame pump complete');
 
       expect(find.text('إدارة المخزون'), findsOneWidget);
       expect(find.text('المستودعات'), findsOneWidget);
@@ -42,18 +37,12 @@ void main() {
       expect(find.text('الحركات'), findsOneWidget);
       expect(find.text('لا توجد مستودعات لهذا الفرع'), findsOneWidget);
 
-      print('[inventory-ui] initial assertions complete');
       await tester.tap(find.text('مستودع جديد'));
-      print('[inventory-ui] create dialog tap complete');
       await _pumpInventoryFrames(tester);
-      print('[inventory-ui] dialog frame pump complete');
       await tester.enterText(find.byType(TextField).at(0), 'UI-WH-01');
       await tester.enterText(find.byType(TextField).at(1), 'مستودع الواجهة');
-      print('[inventory-ui] dialog fields entered');
       await tester.tap(find.text('حفظ'));
-      print('[inventory-ui] save tap complete');
       await _pumpInventoryFrames(tester);
-      print('[inventory-ui] post-save frame pump complete');
 
       expect(find.text('مستودع الواجهة'), findsOneWidget);
       expect(await repository.listWarehouses(branchId), hasLength(1));
