@@ -128,7 +128,9 @@ class PurchaseInvoiceDraftItemsRepository {
       await _validateDraft(txn, branchId, invoiceId);
       await _validateProduct(txn, branchId, productId);
       if (unitId != null) {
-        await _validateUnit(txn, productId, unitId);
+        await _validateUnit(txn, productId, unitId, unitName);
+      } else {
+        await _validateBaseUnit(txn, productId, unitName);
       }
       final gross = _multiplyScaled(quantityScaled, unitCostScaled);
       if (discountAmountScaled > gross) {
@@ -335,19 +337,42 @@ class PurchaseInvoiceDraftItemsRepository {
     DatabaseExecutor db,
     String productId,
     String unitId,
+    String unitName,
   ) async {
     final rows = await db.query(
       'product_units_barcodes',
       columns: ['id'],
-      where: 'id = ? AND product_id = ? AND deleted_at IS NULL',
-      whereArgs: [unitId, productId],
+      where: 'id = ? AND product_id = ? AND unit_name = ? '
+          'AND deleted_at IS NULL',
+      whereArgs: [unitId, productId, unitName.trim()],
       limit: 1,
     );
     if (rows.isEmpty) {
       throw ArgumentError.value(
         unitId,
         'unitId',
-        'الوحدة لا تتبع الصنف أو أنها محذوفة',
+        'الوحدة لا تتبع الصنف أو أن اسمها غير مطابق أو أنها محذوفة',
+      );
+    }
+  }
+
+  Future<void> _validateBaseUnit(
+    DatabaseExecutor db,
+    String productId,
+    String unitName,
+  ) async {
+    final rows = await db.query(
+      'products',
+      columns: ['base_unit_name'],
+      where: 'id = ?',
+      whereArgs: [productId],
+      limit: 1,
+    );
+    if (rows.isEmpty || rows.single['base_unit_name'] != unitName.trim()) {
+      throw ArgumentError.value(
+        unitName,
+        'unitName',
+        'الوحدة الأساسية لا تطابق وحدة الصنف',
       );
     }
   }
