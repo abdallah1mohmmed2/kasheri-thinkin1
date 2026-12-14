@@ -133,3 +133,14 @@ The latest Android and Windows CI runs on `31974949` exposed the same determinis
 The shared Foundation contract has now been accepted on `integration/supermarket-erp`. It defines the v9 scaled-money sidecar and v10 module/settings registries, plus the managed SQLite provider and branch-session transaction rules. Agent 02 has **not yet adopted** its required scaled-money read/write contract for product and unit prices. That remains a separate integration gate; this CI-only change does not claim monetary contract compliance.
 
 **Current verification:** commit `9c868ab` contains the test-isolation change. Android and Windows CI must complete on that exact SHA before this fix can be called successful. Do not merge PR #3 until CI and Foundation adoption/review gates are satisfied.
+
+
+## 10. Deterministic catalog widget test boundary — 2026-12-14
+
+- Added the read-only category-list operation to the `CatalogReader` contract so the screen can consume an injectable reader without changing its write service.
+- `CatalogScreen` now accepts an optional `CatalogReader`; production behavior defaults to the existing `CatalogService`.
+- Widget tests supply an in-memory fake reader and use Flutter's pump cycle rather than sleeping in `tester.runAsync` while SQLite FFI work is pending.
+- Active/inactive chip coverage now tests the presentation filter with deterministic product fixtures. Repository and SQLite persistence behavior remain covered by the service/repository tests.
+- This separates the Flutter widget fake-async zone from real SQLite FFI I/O; it does not remove repository coverage or weaken the status-filter assertions.
+- Commits: `b72ed34` (reader category contract), `eca92ba` (screen reader injection), `0ef175e` (fake-reader widget tests), `6fc1d8c` (explicit inactive fixture).
+- CI has been triggered by these commits. Android and Windows must both pass on the final branch head before this correction is accepted.
