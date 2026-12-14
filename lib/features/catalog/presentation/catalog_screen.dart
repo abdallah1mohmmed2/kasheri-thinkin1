@@ -6,9 +6,10 @@ import 'catalog_management_dialogs.dart';
 import 'catalog_product_dialog.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({required this.service, super.key});
+  const CatalogScreen({required this.service, this.reader, super.key});
 
   final CatalogService service;
+  final CatalogReader? reader;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -49,14 +50,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
       _error = null;
     });
     try {
+      final catalogReader = widget.reader ?? widget.service;
       final results = await Future.wait([
-        widget.service.searchProducts(
+        catalogReader.searchProducts(
           _searchController.text,
           categoryId: _categoryFilter.isEmpty ? null : _categoryFilter,
           activeOnly: false,
           limit: 500,
         ),
-        widget.service.listCategories(),
+        catalogReader.listCategories(),
       ]);
       if (!mounted) return;
       setState(() {
