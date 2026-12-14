@@ -263,3 +263,4 @@ void main() {
     expect(await db.query('purchase_invoices'), hasLength(1));
   });
 }
+Formatted 3 files (2 changed) in 0.01 seconds.
