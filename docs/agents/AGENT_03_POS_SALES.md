@@ -254,3 +254,17 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
   - Schema v8 financial columns use SQLite REAL affinity; POS must not write scaled integers into them until Agent 01/06 publish a storage compatibility decision.
 - Do not treat the domain expansion as completion of POS. Production persistence, atomic sale/return orchestration, stock/accounting posting, UI routing, printing and end-to-end offline tests remain blocked by the shared contracts above.
 - Remote CI is triggered by the latest branch commits; record its actual outcome in the next handoff update. No local Flutter/Dart test execution is claimed.
+
+## POS source repair and full CI verification — 2026-12-14
+
+- Repaired `lib/features/pos/domain/sale_cart.dart` after detecting that the file contained duplicated `SalePayment` declarations and repeated imports embedded before the cart declarations. Restored the file to the cart-domain implementation and its single `sale_amounts.dart` import.
+- Added the missing `sale_amounts.dart` import to `lib/features/pos/domain/sale_return.dart` so `SaleMoney` resolves from the canonical POS money type.
+- Commits:
+  - `9b8c16d390c59d3109fef350528192bae9302f2f` — repair cart source structure.
+  - `12485b9f5d226c227ecdaf54306784ae98b3a313` — repair return money import.
+- Verified pull-request CI run [49284591886](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49284591886), head `12485b9f5d226c227ecdaf54306784ae98b3a313`:
+  - Android job `151635836136`: **success** — dependency resolution, strict repository-wide Dart formatting, Flutter analyze, Flutter tests, and debug APK build all passed.
+  - Windows job `151635836722`: **success** — dependency resolution, Flutter analyze, Flutter tests, and Windows build all passed.
+- This confirms the source/import and formatting repair. It does not complete the operational POS workflow.
+- PR #1 remains open and unmerged. No integration or main branch was modified.
+- Remaining work: implement invoice/payment persistence and atomic sale/return orchestration using Agent 01's transaction contract, Agent 02's catalog contract, Agent 04's inventory contract, Agent 06's financial posting contract, and Agent 07's UI/printing contracts. Do not create parallel inventory/accounting implementations or persist returns without the coordinated original-line schema support.
