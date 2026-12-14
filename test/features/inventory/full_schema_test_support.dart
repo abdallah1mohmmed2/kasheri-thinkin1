@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Loads the repository's canonical schema v8 migration into an in-memory DB.
