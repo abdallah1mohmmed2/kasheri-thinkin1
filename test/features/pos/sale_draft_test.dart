@@ -78,9 +78,10 @@ void main() {
     });
 
     test('discount and customer edits do not mutate the original draft', () {
-      final original =
-          SaleDraft(currencyCode: 'YER', customerId: 'customer-1')
-              .addLine(_line());
+      final original = SaleDraft(
+        currencyCode: 'YER',
+        customerId: 'customer-1',
+      ).addLine(_line());
       final discounted = original.setDocumentDiscount(SaleMoney.parse('2'));
       final withoutCustomer = discounted.setCustomer(null);
 
@@ -93,7 +94,7 @@ void main() {
     });
 
     test('clearing cart also clears payments and document discount', () {
-      final draft = SaleDraft(currencyCode: 'YER')
+      final draft = SaleDraft(currencyCode: 'YER', customerId: 'customer-1')
           .addLine(_line())
           .setDocumentDiscount(SaleMoney.parse('1'))
           .addPayment(_cash('9'));
