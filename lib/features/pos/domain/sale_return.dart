@@ -1,3 +1,5 @@
+import 'sale_amounts.dart';
+
 /// A return draft always references the exact original invoice line.
 /// Schema v8 currently lacks this reference in sales_return_items, so this
 /// domain contract must not be persisted until Agent 01 coordinates migration.
