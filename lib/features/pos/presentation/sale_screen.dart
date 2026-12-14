@@ -367,7 +367,12 @@ class _SaleScreenState extends State<SaleScreen> {
         ),
       );
 
-  Widget _summaryRow(String label, String value, {bool strong = false}) => Padding(
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool strong = false,
+  }) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
