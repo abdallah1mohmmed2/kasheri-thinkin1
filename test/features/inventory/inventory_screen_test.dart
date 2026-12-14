@@ -7,6 +7,21 @@ import 'full_schema_test_support.dart';
 
 void main() {
   testWidgets(
+    'Flutter test binding completes a minimal first frame',
+    (tester) async {
+      print('[AGENT04-ISOLATION-01] before minimal pumpWidget');
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: Center(child: Text('binding-ready'))),
+        ),
+      );
+      print('[AGENT04-ISOLATION-02] after minimal pumpWidget');
+      expect(find.text('binding-ready'), findsOneWidget);
+    },
+    timeout: const Timeout(Duration(seconds: 15)),
+  );
+
+  testWidgets(
     'inventory workspace renders Arabic tabs and creates a warehouse',
     (tester) async {
       print('[AGENT04-UI-01] before database open');

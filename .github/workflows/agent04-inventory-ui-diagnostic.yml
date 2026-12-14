@@ -35,5 +35,5 @@ jobs:
       - name: Restore repository analyzer configuration
         run: git restore --source=HEAD -- analysis_options.yaml
         shell: bash
-      - name: Run only the inventory workspace UI test
-        run: flutter test --reporter expanded test/features/inventory/inventory_screen_test.dart --plain-name "inventory workspace renders Arabic tabs and creates a warehouse"
+      - name: Run inventory screen tests including pumpWidget isolation
+        run: flutter test --reporter expanded test/features/inventory/inventory_screen_test.dart
