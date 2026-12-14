@@ -26,6 +26,17 @@ Updated: 2026-12-13
   - Does not create invoice item rows, payments, journal entries, stock batches/movements, or supplier balances.
 - `test/features/purchasing/purchase_invoice_draft_repository_test.dart`
   - Covers draft creation without posting, supplier validation, branch isolation, warehouse/currency/date validation, search, and duplicate invoice numbers.
+- `lib/features/purchasing/data/purchase_invoice_draft_items_repository.dart`
+  - Adds an isolated `purchase_invoice_draft_items` table lazily with `CREATE TABLE IF NOT EXISTS`; Schema v8 migration remains unchanged.
+  - Stores quantity, bonus quantity, unit conversion, unit cost, discount and line total as SQLite INTEGER values scaled by 10,000.
+  - Supports adding, editing, removing, listing and totaling draft lines.
+  - Validates that the invoice is still a DRAFT in the requested branch; product is active and belongs to that branch or is a shared catalog product; optional unit belongs to that product; and quantity/cost/discount/expiry inputs are valid.
+  - Uses integer/BigInt arithmetic for line totals. It does not write to `purchase_invoice_items`, invoice REAL totals, supplier balances, journals, cash, batches or stock movements.
+- `test/features/purchasing/purchase_invoice_draft_items_repository_test.dart`
+  - Covers scaled integer totals, shared and branch products, branch/status isolation, invalid units/values, update and removal.
+
+## Draft item storage and deliberate scope
+Schema v8 remains at version 8. Draft line data is stored in a separate lazily-created local table using scaled INTEGER values (scale 10000), so item drafts can be edited without placing money in the legacy REAL-valued invoice-item table. The line total is calculated with integer arithmetic and is exposed as a draft-only total; it is not copied into the legacy invoice header totals.
 
 ## Shared-contract blocker and deliberate scope
 Schema v8 currently stores monetary fields in `REAL` in purchase invoices/items, supplier returns, vouchers, cash accounts, and journal lines. The shared templates and Agent 05/06 contracts require scaled-integer money (scale 10000).
@@ -38,4 +49,6 @@ Coordination issue: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/issues
 - Flutter CI run #219 (run ID `49014725980`) on commit `e052983aa74a1d94f2ad5d38ce081e980692b50d` completed successfully for the earlier supplier-only slice.
 - CI run #599 (run ID `49159618615`) exposed a Dart formatting failure in the two new draft files. Windows analysis and tests passed; the Windows build was still running at the time of inspection. Android analysis/tests/build were skipped after formatting failed.
 - The two files have now been formatted and committed; a fresh CI run is required to verify both platforms.
-- This branch currently implements draft headers only, not a complete purchasing workflow.
+- CI run #626 (run ID `49160725719`) completed successfully for Android and Windows on the header-only commit `334b7230be9edc77862924b46292c94a9c444ead`.
+- The draft-line implementation is a new change and must pass a fresh Android/Windows CI run before it is considered verified.
+- Draft header and line persistence are implemented; no UI flow, posting, payment, accounting, or stock receipt is claimed by this repository slice.
