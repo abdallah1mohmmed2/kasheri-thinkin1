@@ -59,22 +59,22 @@ void main() {
   testWidgets(
     'shows catalog errors without adding fake results',
     (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SaleScreen(
-          searchProducts: (_) async => throw StateError('catalog unavailable'),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SaleScreen(
+            searchProducts: (_) async => throw StateError('catalog unavailable'),
+          ),
         ),
-      ),
-    );
-
-    await tester.enterText(find.byType(TextField).first, 'milk');
-    await tester.tap(find.text('بحث'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('تعذر البحث عن الأصناف. تحقق من مصدر الكتالوج.'),
-      findsOneWidget,
-    );
-    expect(find.text('بنود الفاتورة (0)'), findsOneWidget);
+      );
+  
+      await tester.enterText(find.byType(TextField).first, 'milk');
+      await tester.tap(find.text('بحث'));
+      await tester.pumpAndSettle();
+  
+      expect(
+        find.text('تعذر البحث عن الأصناف. تحقق من مصدر الكتالوج.'),
+        findsOneWidget,
+      );
+      expect(find.text('بنود الفاتورة (0)'), findsOneWidget);
   });
 }
