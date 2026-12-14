@@ -342,7 +342,8 @@ class FinancePostingService {
     final p = await database.query(
       'parties',
       columns: ['id'],
-      where: 'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?)',
+      where:
+          'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?)',
       whereArgs: [partyId, branchId],
       limit: 1,
     );
@@ -496,14 +497,15 @@ class FinancePostingService {
     String column,
     Money value,
     String currency,
-  ) => ScaledMoneyStore.write(
-    txn,
-    table: table,
-    primaryKey: {'id': id},
-    column: column,
-    valueScaled: value.scaled,
-    currencyCode: currency,
-  );
+  ) =>
+      ScaledMoneyStore.write(
+        txn,
+        table: table,
+        primaryKey: {'id': id},
+        column: column,
+        valueScaled: value.scaled,
+        currencyCode: currency,
+      );
 
   Future<Map<String, Object?>> _cash(
     Transaction txn,
@@ -513,7 +515,8 @@ class FinancePostingService {
   ) async {
     final rows = await txn.query(
       'cash_accounts',
-      where: 'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?) AND currency_code=?',
+      where:
+          'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?) AND currency_code=?',
       whereArgs: [id, branch, currency],
       limit: 1,
     );
@@ -526,7 +529,8 @@ class FinancePostingService {
     final rows = await txn.query(
       'parties',
       columns: ['id'],
-      where: 'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?)',
+      where:
+          'id=? AND is_active=1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id=?)',
       whereArgs: [id, branch],
       limit: 1,
     );
@@ -615,12 +619,12 @@ class FinancePostingService {
   }
 
   static Map<String, Object?> _lineMap(JournalLineDraft l) => {
-    'account': l.accountId,
-    'side': l.side.name,
-    'amount': l.amount.scaled,
-    'party': l.partyId,
-    'memo': l.memo,
-  };
+        'account': l.accountId,
+        'side': l.side.name,
+        'amount': l.amount.scaled,
+        'party': l.partyId,
+        'memo': l.memo,
+      };
   static String _hash(Map<String, Object?> value) =>
       sha256.convert(utf8.encode(jsonEncode(value))).toString();
 }
