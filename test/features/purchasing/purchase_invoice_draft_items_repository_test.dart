@@ -125,7 +125,8 @@ void main() {
       'purchase_invoices',
       where: 'id = ?',
       whereArgs: ['draft-a'],
-    )).single;
+    ))
+        .single;
     expect(header.keys, contains('status'));
     expect(header['status'], 'DRAFT');
   });
