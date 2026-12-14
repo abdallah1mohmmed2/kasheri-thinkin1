@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [integration/supermarket-erp]
 
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -17,9 +21,11 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - run: flutter test --reporter expanded
       - run: flutter build apk --debug
 
   windows:
@@ -36,6 +42,8 @@ jobs:
         shell: bash
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - run: flutter test --reporter expanded
       - run: flutter build windows
