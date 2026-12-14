@@ -371,8 +371,7 @@ class _SaleScreenState extends State<SaleScreen> {
     String label,
     String value, {
     bool strong = false,
-  }) =>
-      Padding(
+  }) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
