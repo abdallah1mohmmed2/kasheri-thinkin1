@@ -1,0 +1,37 @@
+name: Agent 04 Windows inventory UI diagnostic
+
+on:
+  push:
+    branches: ['agent/04-inventory']
+    paths:
+      - 'test/features/inventory/inventory_screen_test.dart'
+      - 'test/features/inventory/full_schema_test_support.dart'
+      - '.github/workflows/agent04-inventory-ui-diagnostic.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent04-ui-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inventory-ui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install unzip required by flutter-action on Windows
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate native Android and Windows runners
+        shell: bash
+        run: bash scripts/bootstrap_platforms.sh
+      - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
+        shell: bash
+      - name: Run only the inventory workspace UI test
+        run: flutter test --reporter expanded test/features/inventory/inventory_screen_test.dart --plain-name "inventory workspace renders Arabic tabs and creates a warehouse"

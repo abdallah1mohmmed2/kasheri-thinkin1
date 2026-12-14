@@ -9,7 +9,9 @@ void main() {
   testWidgets(
     'inventory workspace renders Arabic tabs and creates a warehouse',
     (tester) async {
+      print('[AGENT04-UI-01] before database open');
       final database = await openFullSchemaInventoryDatabase();
+      print('[AGENT04-UI-02] after database open');
       addTearDown(database.close);
       final branchId =
           (await database.query(
@@ -19,7 +21,9 @@ void main() {
               )).single['id']
               as String;
       final repository = InventoryRepository(database);
+      print('[AGENT04-UI-03] repository created');
 
+      print('[AGENT04-UI-04] before pumpWidget');
       await tester.pumpWidget(
         MaterialApp(
           home: Directionality(
@@ -28,7 +32,9 @@ void main() {
           ),
         ),
       );
+      print('[AGENT04-UI-05] after pumpWidget');
       await _pumpInventoryFrames(tester);
+      print('[AGENT04-UI-06] initial frames pumped');
 
       expect(find.text('إدارة المخزون'), findsOneWidget);
       expect(find.text('المستودعات'), findsOneWidget);
@@ -37,15 +43,26 @@ void main() {
       expect(find.text('الحركات'), findsOneWidget);
       expect(find.text('لا توجد مستودعات لهذا الفرع'), findsOneWidget);
 
+      print('[AGENT04-UI-07] before create warehouse tap');
       await tester.tap(find.text('مستودع جديد'));
+      print('[AGENT04-UI-08] after create warehouse tap');
       await _pumpInventoryFrames(tester);
+      print('[AGENT04-UI-09] before warehouse code entry');
       await tester.enterText(find.byType(TextField).at(0), 'UI-WH-01');
+      print('[AGENT04-UI-10] after warehouse code entry');
+      print('[AGENT04-UI-11] before warehouse name entry');
       await tester.enterText(find.byType(TextField).at(1), 'مستودع الواجهة');
+      print('[AGENT04-UI-12] after warehouse name entry');
+      print('[AGENT04-UI-13] before save tap');
       await tester.tap(find.text('حفظ'));
+      print('[AGENT04-UI-14] after save tap');
       await _pumpInventoryFrames(tester);
+      print('[AGENT04-UI-15] frames pumped after save');
 
       expect(find.text('مستودع الواجهة'), findsOneWidget);
+      print('[AGENT04-UI-16] before repository warehouse read');
       expect(await repository.listWarehouses(branchId), hasLength(1));
+      print('[AGENT04-UI-17] after repository warehouse read');
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );

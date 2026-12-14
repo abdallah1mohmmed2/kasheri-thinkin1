@@ -7,7 +7,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 Future<Database> openFullSchemaInventoryDatabase() async {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+  print('[AGENT04-DB-01] before openDatabase');
   final database = await databaseFactory.openDatabase(inMemoryDatabasePath);
+  print('[AGENT04-DB-02] after openDatabase');
   await database.execute('PRAGMA foreign_keys = ON');
   final sql = File('database/migrations/0001_initial_schema.sql')
       .readAsStringSync();

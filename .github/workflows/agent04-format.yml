@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: agent04-format-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   format:
     if: github.actor != 'github-actions[bot]'
@@ -23,16 +27,18 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
       - run: dart format .
-      - name: Commit formatted Dart files
+      - name: Commit formatted inventory Dart files
         run: |
-          if git diff --quiet; then
-            echo "All Dart files are already formatted."
+          git add -- lib/features/inventory/presentation/inventory_screen.dart test/features/inventory/full_schema_test_support.dart test/features/inventory/inventory_schema_integration_test.dart test/features/inventory/inventory_screen_test.dart
+          if git diff --cached --quiet; then
+            echo "Inventory Dart files are already formatted."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- '*.dart'
-          git commit -m "style(inventory): apply Dart formatter"
+          git commit -m "style(inventory): format inventory sources and tests"
           git pull --rebase origin ${{ github.ref_name }}
           git push origin HEAD:${{ github.ref_name }}
