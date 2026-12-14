@@ -172,3 +172,11 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Run **49301935426** again reported one formatted file, `test/features/catalog/catalog_repository_test.dart`. Windows completed successfully; Android stopped at the formatter, so its analyze/tests/APK build were skipped.
 - Inspection of the committed source showed the fake reader's `findByBarcode` declaration still exceeded the formatter's preferred line layout when its expression was kept on the same line. The expression is now wrapped onto its own continuation line in commit `b9fda6a`.
 - This is a targeted formatting correction inferred from the exact reported file and current source. It still requires CI confirmation; no Android success is claimed.
+
+
+## 15. Formatter diagnosis instrumentation — 2026-12-14
+
+- Latest Android run **49308180087** checked out the PR merge commit and still reported only `test/features/catalog/catalog_repository_test.dart` as changed by `dart format`; Android analyze, tests, and APK build were skipped. Windows analysis and tests passed; its build was still running at the last inspection.
+- The CI workflow now includes a diagnostic step before the enforcing format gate. It formats a temporary working copy of the identified test file, prints the exact no-index diff against the checked-out source, restores the original file, and then runs the normal repository-wide format check. This preserves the failing gate and does not silently make CI pass against an uncommitted formatted file.
+- Workflow instrumentation commit: `b8c0513` (`b8c051307e3a2766cdd45c8fd537912af5416e8a`).
+- Next action: inspect the diagnostic diff in the new Android run, apply only that exact formatting change to the source, remove the temporary diagnostic step, and rerun Android and Windows. No Android verification success is claimed yet.
