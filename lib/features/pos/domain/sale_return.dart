@@ -1,5 +1,3 @@
-import 'sale_amounts.dart';
-
 /// A return draft always references the exact original invoice line.
 /// Schema v8 currently lacks this reference in sales_return_items, so this
 /// domain contract must not be persisted until Agent 01 coordinates migration.
@@ -16,8 +14,7 @@ final class SaleReturnLine {
   }) {
     if (originalInvoiceLineId.trim().isEmpty || productId.trim().isEmpty) {
       throw const SaleReturnException(
-        'Original invoice line and product are required.',
-      );
+          'Original invoice line and product are required.');
     }
     if (soldQuantityScaled <= 0 ||
         previouslyReturnedQuantityScaled < 0 ||
@@ -36,8 +33,7 @@ final class SaleReturnLine {
     }
     if (previouslyRefundedTotal > originalLineNetTotal) {
       throw const SaleReturnException(
-        'Previous refunds exceed the original line total.',
-      );
+          'Previous refunds exceed the original line total.');
     }
     final expectedPreviousRefund = originalLineNetTotal.multiplyByRatio(
       previouslyReturnedQuantityScaled,
@@ -81,7 +77,8 @@ final class SaleReturnDraft {
   SaleReturnDraft(List<SaleReturnLine> lines)
       : lines = List.unmodifiable(lines) {
     if (lines.isEmpty) {
-      throw const SaleReturnException('A return must contain at least one line.');
+      throw const SaleReturnException(
+          'A return must contain at least one line.');
     }
     final ids = lines.map((line) => line.originalInvoiceLineId).toSet();
     if (ids.length != lines.length) {
