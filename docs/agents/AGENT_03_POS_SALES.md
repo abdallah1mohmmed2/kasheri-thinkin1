@@ -319,3 +319,5 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Windows failed `flutter analyze` with five compile errors: three references to an undefined local `lines` in `_buildContent`, and two unsupported `TestFlutterView.setPhysicalSize/setDevicePixelRatio` method calls in the widget test.
 - The screen fix scopes the cart-lines snapshot inside `_buildContent`; the test now uses the supported `physicalSize` and `devicePixelRatio` view properties. These are compile-time/test harness corrections, not product behavior changes.
 - Both runs stopped before tests/builds; no successful build or test result is inferred from them.
+
+- Follow-up correction before CI rerun: the view-property assignments in the widget test are synchronous (no `await`); the test source was corrected accordingly. The formatter/analyzer/test/build gates remain pending on the resulting head.
