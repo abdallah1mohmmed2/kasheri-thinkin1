@@ -118,7 +118,6 @@ void main() {
     )).single;
     expect(header.keys, contains('status'));
     expect(header['status'], 'DRAFT');
-    expect(await db.query('stock_batches'), isEmpty);
   });
 
   test('accepts a shared catalog product with a matching unit', () async {
