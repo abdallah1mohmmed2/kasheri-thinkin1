@@ -66,15 +66,16 @@ void main() {
           ),
         ),
       );
-  
+
       await tester.enterText(find.byType(TextField).first, 'milk');
       await tester.tap(find.text('بحث'));
       await tester.pumpAndSettle();
-  
+
       expect(
         find.text('تعذر البحث عن الأصناف. تحقق من مصدر الكتالوج.'),
         findsOneWidget,
       );
       expect(find.text('بنود الفاتورة (0)'), findsOneWidget);
-  });
+    },
+  );
 }
