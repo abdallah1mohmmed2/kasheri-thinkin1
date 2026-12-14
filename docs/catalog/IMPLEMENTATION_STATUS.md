@@ -144,3 +144,10 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - This separates the Flutter widget fake-async zone from real SQLite FFI I/O; it does not remove repository coverage or weaken the status-filter assertions.
 - Commits: `b72ed34` (reader category contract), `eca92ba` (screen reader injection), `0ef175e` (fake-reader widget tests), `6fc1d8c` (explicit inactive fixture).
 - CI has been triggered by these commits. Android and Windows must both pass on the final branch head before this correction is accepted.
+
+## 11. Android formatter gate correction — 2026-12-14
+
+- CI run `49296318615` completed with Windows analyze, tests, and build passing; Android stopped at `dart format --output=none --set-exit-if-changed .`.
+- The formatter identified a remaining line-wrap violation in `test/features/catalog/catalog_repository_test.dart` inside the fake reader's query predicate.
+- Corrected that predicate in commit `7067083`. This is a formatting-only change; no test behavior or production logic changed.
+- A fresh CI run is required on the updated branch head. Android analysis, tests, and APK build remain unverified until that run completes.
