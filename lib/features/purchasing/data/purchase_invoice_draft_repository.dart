@@ -117,6 +117,77 @@ class PurchaseInvoiceDraftRepository {
     });
   }
 
+  Future<PurchaseInvoiceDraft> update({
+    required String branchId,
+    required String id,
+    required String invoiceNo,
+    required String supplierId,
+    required String invoiceDate,
+    String currencyCode = 'YER',
+    String? supplierInvoiceNo,
+    String? warehouseId,
+    String? notes,
+  }) async {
+    final branch = branchId.trim();
+    final number = invoiceNo.trim();
+    final supplier = supplierId.trim();
+    final currency = currencyCode.trim().toUpperCase();
+    if (branch.isEmpty || number.isEmpty || supplier.isEmpty) {
+      throw ArgumentError('الفرع ورقم الفاتورة والمورد حقول مطلوبة');
+    }
+    _validateDate(invoiceDate);
+    return _db.transaction((txn) async {
+      await _validateSupplier(txn, branch, supplier);
+      await _validateCurrency(txn, currency);
+      if (warehouseId != null && warehouseId.trim().isNotEmpty) {
+        await _validateWarehouse(txn, branch, warehouseId.trim());
+      }
+      final now = DateTime.now().toUtc().toIso8601String();
+      final changed = await txn.update(
+        'purchase_invoices',
+        {
+          'invoice_no': number,
+          'supplier_invoice_no': _clean(supplierInvoiceNo),
+          'party_id': supplier,
+          'warehouse_id': _clean(warehouseId),
+          'invoice_date': invoiceDate,
+          'currency_code': currency,
+          'notes': _clean(notes),
+          'updated_at': now,
+        },
+        where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+            'AND deleted_at IS NULL',
+        whereArgs: [id, branch],
+      );
+      if (changed != 1) {
+        throw StateError('المسودة غير موجودة أو لم تعد قابلة للتعديل');
+      }
+      final rows = await txn.query(
+        'purchase_invoices',
+        where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+            'AND deleted_at IS NULL',
+        whereArgs: [id, branch],
+        limit: 1,
+      );
+      return PurchaseInvoiceDraft.fromMap(rows.single);
+    });
+  }
+
+  /// Soft-deletes a draft header; posted invoices cannot be deleted here.
+  Future<bool> remove({
+    required String branchId,
+    required String id,
+  }) async {
+    final changed = await _db.update(
+      'purchase_invoices',
+      {'deleted_at': DateTime.now().toUtc().toIso8601String()},
+      where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+          'AND deleted_at IS NULL',
+      whereArgs: [id, branchId],
+    );
+    return changed == 1;
+  }
+
   Future<PurchaseInvoiceDraft?> getById({
     required String branchId,
     required String id,
