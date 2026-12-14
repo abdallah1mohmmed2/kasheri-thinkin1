@@ -10,7 +10,7 @@ void main() {
     'static TabBarView completes its first frame',
     (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: DefaultTabController(
             length: 2,
             child: Scaffold(
