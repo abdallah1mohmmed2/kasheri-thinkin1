@@ -165,7 +165,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('إضافة صنف'), findsOneWidget);
-  });
+    },
+  );
 
   testWidgets(
     'catalog search shows a clear empty state and resets filters',
@@ -203,7 +204,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('أرز بسمتي'), findsOneWidget);
-  });
+    },
+  );
 
   testWidgets(
     'catalog status chips isolate inactive products',
@@ -239,7 +241,8 @@ void main() {
 
       expect(find.text('صنف نشط'), findsOneWidget);
       expect(find.text('صنف متوقف'), findsNothing);
-  });
+    },
+  );
 
   test('validates barcode length and scale PLU', () async {
     await expectLater(
