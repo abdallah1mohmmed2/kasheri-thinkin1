@@ -17,7 +17,7 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - run: dart format --output=show lib/features/purchasing/data/purchase_invoice_draft_items_repository.dart test/features/purchasing/purchase_invoice_draft_items_repository_test.dart test/features/purchasing/purchase_invoice_draft_repository_test.dart
+      - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --debug
