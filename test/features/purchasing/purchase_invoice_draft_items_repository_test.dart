@@ -102,14 +102,20 @@ void main() {
     expect(item.bonusQuantityScaled, 5000);
     expect(item.conversionFactorScaled, 120000);
     expect(item.lineTotalScaled, 28750);
-    expect(await repository.totalScaled(
-      branchId: 'branch-a',
-      invoiceId: 'draft-a',
-    ), 28750);
-    expect((await repository.list(
-      branchId: 'branch-a',
-      invoiceId: 'draft-a',
-    )), hasLength(1));
+    expect(
+      await repository.totalScaled(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      28750,
+    );
+    expect(
+      await repository.list(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      hasLength(1),
+    );
 
     final header = (await db.query(
       'purchase_invoices',
@@ -234,18 +240,27 @@ void main() {
       unitCostScaled: 20000,
     );
     expect(updated.lineTotalScaled, 40000);
-    expect(await repository.totalScaled(
-      branchId: 'branch-a',
-      invoiceId: 'draft-a',
-    ), 40000);
-    expect(await repository.remove(
-      branchId: 'branch-a',
-      invoiceId: 'draft-a',
-      itemId: item.id,
-    ), isTrue);
-    expect(await repository.totalScaled(
-      branchId: 'branch-a',
-      invoiceId: 'draft-a',
-    ), 0);
+    expect(
+      await repository.totalScaled(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      40000,
+    );
+    expect(
+      await repository.remove(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+        itemId: item.id,
+      ),
+      isTrue,
+    );
+    expect(
+      await repository.totalScaled(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      0,
+    );
   });
 }
