@@ -60,7 +60,7 @@ void main() {
     await inventory.submitStocktakeForReview(stocktakeId);
     await inventory.approveStocktake(
       stocktakeId: stocktakeId,
-      approvedBy: 'schema-test-user',
+      approvedBy: 'inventory-schema-user',
     );
 
     final balances = await inventory.getBalances(
