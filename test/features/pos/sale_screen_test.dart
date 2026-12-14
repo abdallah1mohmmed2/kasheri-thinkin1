@@ -56,7 +56,9 @@ void main() {
     },
   );
 
-  testWidgets('shows catalog errors without adding fake results', (tester) async {
+  testWidgets(
+    'shows catalog errors without adding fake results',
+    (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SaleScreen(
