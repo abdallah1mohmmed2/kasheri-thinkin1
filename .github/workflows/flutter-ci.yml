@@ -17,19 +17,6 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - name: Diagnose catalog Dart formatter diff
-        shell: bash
-        run: |
-          set -e
-          target="test/features/catalog/catalog_repository_test.dart"
-          temp_dir="$(mktemp -d)"
-          cp "$target" "$temp_dir/original.dart"
-          dart format "$target"
-          echo "::group::Formatter diff for $target"
-          git diff --no-index -- "$temp_dir/original.dart" "$target" || true
-          echo "::endgroup::"
-          cp "$temp_dir/original.dart" "$target"
-          rm -rf "$temp_dir"
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
