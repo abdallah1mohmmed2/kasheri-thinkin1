@@ -148,16 +148,11 @@ void main() {
         MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: CatalogScreen(service: service),
+            child: CatalogScreen(service: service, reader: _FakeCatalogReader()),
           ),
         ),
       );
-      // sqflite_common_ffi uses real asynchronous work guarded by a timeout.
-      // Let the initial catalog query finish outside the widget test's fake clock.
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('إدارة الأصناف'), findsOneWidget);
       expect(find.text('صنف جديد'), findsOneWidget);
@@ -174,22 +169,19 @@ void main() {
     (tester) async {
       final active = _product(code: 'ACTIVE-UI', name: 'صنف نشط');
       final inactive = _product(code: 'INACTIVE-UI', name: 'صنف متوقف');
-      await service.createProduct(active);
-      await service.createProduct(inactive);
-      await service.setProductActive(inactive.id, false);
 
       await tester.pumpWidget(
         MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: CatalogScreen(service: service),
+            child: CatalogScreen(
+              service: service,
+              reader: _FakeCatalogReader(products: [active, inactive.copyWith(isActive: false)]),
+            ),
           ),
         ),
       );
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('صنف نشط'), findsOneWidget);
       expect(find.text('صنف متوقف'), findsOneWidget);
@@ -366,6 +358,41 @@ void main() {
     await persistentDb.close();
     await directory.delete(recursive: true);
   });
+}
+
+class _FakeCatalogReader implements CatalogReader {
+  _FakeCatalogReader({this.products = const []});
+
+  final List<CatalogProduct> products;
+
+  @override
+  Future<List<CatalogProduct>> searchProducts(
+    String query, {
+    String? categoryId,
+    bool activeOnly = true,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    return products.where((product) {
+      final matchesQuery = query.isEmpty ||
+          product.name.contains(query) || product.code.contains(query);
+      final matchesCategory = categoryId == null ||
+          product.categoryId == categoryId;
+      return matchesQuery && matchesCategory && (!activeOnly || product.isActive);
+    }).skip(offset).take(limit).toList(growable: false);
+  }
+
+  @override
+  Future<List<CatalogCategory>> listCategories() async => const [];
+
+  @override
+  Future<CatalogProductDetails?> getProduct(String id) async => null;
+
+  @override
+  Future<CatalogProductDetails?> findByBarcode(String rawBarcode) async => null;
+
+  @override
+  Future<List<CatalogUnit>> listUnits(String productId) async => const [];
 }
 
 CatalogProduct _product({required String code, required String name}) {
