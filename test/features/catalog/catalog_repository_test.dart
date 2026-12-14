@@ -148,7 +148,10 @@ void main() {
         MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: CatalogScreen(service: service, reader: _FakeCatalogReader()),
+            child: CatalogScreen(
+              service: service,
+              reader: _FakeCatalogReader(),
+            ),
           ),
         ),
       );
@@ -176,17 +179,19 @@ void main() {
             textDirection: TextDirection.rtl,
             child: CatalogScreen(
               service: service,
-              reader: _FakeCatalogReader(products: [
-                active,
-                CatalogProduct(
-                  id: inactive.id,
-                  branchId: inactive.branchId,
-                  code: inactive.code,
-                  name: inactive.name,
-                  baseUnitName: inactive.baseUnitName,
-                  isActive: false,
-                ),
-              ]),
+              reader: _FakeCatalogReader(
+                products: [
+                  active,
+                  CatalogProduct(
+                    id: inactive.id,
+                    branchId: inactive.branchId,
+                    code: inactive.code,
+                    name: inactive.name,
+                    baseUnitName: inactive.baseUnitName,
+                    isActive: false,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -386,9 +391,11 @@ class _FakeCatalogReader implements CatalogReader {
     return products.where((product) {
       final matchesQuery = query.isEmpty ||
           product.name.contains(query) || product.code.contains(query);
-      final matchesCategory = categoryId == null ||
-          product.categoryId == categoryId;
-      return matchesQuery && matchesCategory && (!activeOnly || product.isActive);
+      final matchesCategory =
+          categoryId == null || product.categoryId == categoryId;
+      return matchesQuery &&
+          matchesCategory &&
+          (!activeOnly || product.isActive);
     }).skip(offset).take(limit).toList(growable: false);
   }
 
