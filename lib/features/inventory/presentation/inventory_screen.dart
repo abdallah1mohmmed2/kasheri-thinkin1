@@ -296,7 +296,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
       );
 }
 
-
 class _WarehouseDraft {
   const _WarehouseDraft({required this.code, required this.name});
 
