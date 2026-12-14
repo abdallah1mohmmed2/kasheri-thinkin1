@@ -158,3 +158,10 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Android CI run **49300675283** failed at `dart format --output=none --set-exit-if-changed .`; Windows analysis, tests, and build passed.
 - The formatter again identified `test/features/catalog/catalog_repository_test.dart`. The remaining long fake-reader method signature was wrapped in commit `04c94d9` (`04c94d971cb709453a0ad7592b84abc1cd365978`).
 - This is a source-format correction only. Android analyze, tests, and APK build remain unverified until the new CI run completes.
+
+
+## 13. Android formatter follow-up — 2026-12-14
+
+- Android run **49301577829** checked out branch head `dbf3313` and failed only at the repository-wide Dart formatter gate. The formatter reported exactly one changed file: `test/features/catalog/catalog_repository_test.dart`; analyze, tests, and APK build were skipped as a consequence.
+- The fake reader's short `findByBarcode` method declaration was still split across lines even though it fits on one formatted line. It is now normalized in commit `7c8f397`.
+- This commit addresses the source-format mismatch indicated by the log. A new Android and Windows CI run is required; no build/test success is claimed yet.
