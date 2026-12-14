@@ -128,9 +128,20 @@ class PurchaseInvoiceDraftItemsRepository {
       await _validateDraft(txn, branchId, invoiceId);
       await _validateProduct(txn, branchId, productId);
       if (unitId != null) {
-        await _validateUnit(txn, productId, unitId, unitName);
+        await _validateUnit(
+          txn,
+          productId,
+          unitId,
+          unitName,
+          conversionFactorScaled,
+        );
       } else {
-        await _validateBaseUnit(txn, productId, unitName);
+        await _validateBaseUnit(
+          txn,
+          productId,
+          unitName,
+          conversionFactorScaled,
+        );
       }
       final gross = _multiplyScaled(quantityScaled, unitCostScaled);
       if (discountAmountScaled > gross) {
@@ -338,10 +349,11 @@ class PurchaseInvoiceDraftItemsRepository {
     String productId,
     String unitId,
     String unitName,
+    int conversionFactorScaled,
   ) async {
     final rows = await db.query(
       'product_units_barcodes',
-      columns: ['id'],
+      columns: ['id', 'conversion_factor'],
       where: 'id = ? AND product_id = ? AND unit_name = ? '
           'AND deleted_at IS NULL',
       whereArgs: [unitId, productId, unitName.trim()],
@@ -354,12 +366,23 @@ class PurchaseInvoiceDraftItemsRepository {
         'الوحدة لا تتبع الصنف أو أن اسمها غير مطابق أو أنها محذوفة',
       );
     }
+    final storedFactor = rows.single['conversion_factor'] as num;
+    final expectedScaled =
+        (storedFactor.toDouble() * purchaseDraftScale).round();
+    if (conversionFactorScaled != expectedScaled) {
+      throw ArgumentError.value(
+        conversionFactorScaled,
+        'conversionFactorScaled',
+        'معامل التحويل لا يطابق وحدة الصنف',
+      );
+    }
   }
 
   Future<void> _validateBaseUnit(
     DatabaseExecutor db,
     String productId,
     String unitName,
+    int conversionFactorScaled,
   ) async {
     final rows = await db.query(
       'products',
@@ -368,7 +391,9 @@ class PurchaseInvoiceDraftItemsRepository {
       whereArgs: [productId],
       limit: 1,
     );
-    if (rows.isEmpty || rows.single['base_unit_name'] != unitName.trim()) {
+    if (rows.isEmpty ||
+        rows.single['base_unit_name'] != unitName.trim() ||
+        conversionFactorScaled != purchaseDraftScale) {
       throw ArgumentError.value(
         unitName,
         'unitName',
