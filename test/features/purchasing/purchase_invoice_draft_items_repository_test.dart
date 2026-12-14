@@ -33,6 +33,7 @@ void main() {
         id TEXT PRIMARY KEY,
         product_id TEXT NOT NULL REFERENCES products(id),
         unit_name TEXT NOT NULL,
+        conversion_factor REAL NOT NULL,
         deleted_at TEXT
       )
     ''');
@@ -75,11 +76,13 @@ void main() {
       'id': 'unit-a',
       'product_id': 'product-a',
       'unit_name': 'كرتون',
+      'conversion_factor': 12.0,
     });
     await db.insert('product_units_barcodes', {
       'id': 'unit-global',
       'product_id': 'product-global',
       'unit_name': 'حبة',
+      'conversion_factor': 1.0,
     });
     repository = PurchaseInvoiceDraftItemsRepository(db);
   });
