@@ -151,3 +151,10 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - The formatter identified a remaining line-wrap violation in `test/features/catalog/catalog_repository_test.dart` inside the fake reader's query predicate.
 - Corrected that predicate in commit `7067083`. This is a formatting-only change; no test behavior or production logic changed.
 - A fresh CI run is required on the updated branch head. Android analysis, tests, and APK build remain unverified until that run completes.
+
+
+## 12. Android formatter follow-up
+
+- Android CI run **49300675283** failed at `dart format --output=none --set-exit-if-changed .`; Windows analysis, tests, and build passed.
+- The formatter again identified `test/features/catalog/catalog_repository_test.dart`. The remaining long fake-reader method signature was wrapped in commit `04c94d9` (`04c94d971cb709453a0ad7592b84abc1cd365978`).
+- This is a source-format correction only. Android analyze, tests, and APK build remain unverified until the new CI run completes.
