@@ -283,3 +283,16 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
   - `ee6c22cfae0e4cdaed05d3fefebe27438b0ccf0a` — add sale draft tests.
   - `9c5f64f587c057bbfb182fea737d226da509ae61` — fix explicit clearing of nullable customer/notes fields.
 - GitHub Actions must be inspected before reporting test/build success. No local Flutter/Dart test run is claimed.
+
+## Sale draft CI failure diagnosis and correction — 2026-12-14
+
+- Inspected failed GitHub Actions run [49374767844](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49374767844) on head `9c5f64f587c057bbfb182fea737d226da509ae61`.
+- Android stopped at the strict repository-wide formatter because `test/features/pos/sale_draft_test.dart` needed Dart formatting. Analyze, tests, and APK build were consequently skipped on Android.
+- Windows analysis passed, but the test run had 35 passing tests and one failing test: clearing-cart setup called `setDocumentDiscount` on a draft without a customer. The implementation called full `totals` validation while editing the discount, which incorrectly applied the credit/customer completion rule to a draft edit.
+- Corrected `SaleDraft.setDocumentDiscount` to validate the document discount against the eligible line subtotal directly. It no longer invokes payment/credit completion validation merely because the cashier edits a draft. Full totals still enforce the customer requirement when the totals are requested or a payment is added.
+- Corrected the clearing-cart test fixture to provide a customer before adding an unpaid payment, preserving the intended credit rule while testing cart clearing.
+- Commits:
+  - `9df64c072d2ebacec447bbe44e54d60eeba4b6f2` — validate draft discounts without requiring credit completion.
+  - `8d33680bf12d9f1abb8acf82c7c73b9045cbdbe4` — fix POS draft test setup and formatting.
+- The formatter and test fixes are committed. A new CI run must complete before claiming that either platform is green; no local Flutter/Dart execution is claimed.
+- No shared files, schema, other agent branches, integration branch, or main branch were modified.
