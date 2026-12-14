@@ -176,7 +176,17 @@ void main() {
             textDirection: TextDirection.rtl,
             child: CatalogScreen(
               service: service,
-              reader: _FakeCatalogReader(products: [active, inactive.copyWith(isActive: false)]),
+              reader: _FakeCatalogReader(products: [
+                active,
+                CatalogProduct(
+                  id: inactive.id,
+                  branchId: inactive.branchId,
+                  code: inactive.code,
+                  name: inactive.name,
+                  baseUnitName: inactive.baseUnitName,
+                  isActive: false,
+                ),
+              ]),
             ),
           ),
         ),
