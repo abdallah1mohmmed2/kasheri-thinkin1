@@ -337,3 +337,12 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Both Android jobs stopped at the strict repository-wide Dart formatter. The formatter identified only `sale_screen.dart` and `sale_screen_test.dart`; Android analyze, tests, and APK build were skipped. Windows was still running at the time of inspection.
 - Applied the corresponding formatting adjustments to those two POS-owned files in commits `05ebf510305f33c9e0084889fc20796691da5883` and `c985ecb4c61cc4dcf6c26fc456d555e0b5b52123`.
 - The new head must pass a fresh formatter run before any analysis, test, or build result is claimed. This entry does not claim CI success.
+
+
+## POS widget-test failure diagnosis and correction — 2026-12-14
+
+- Inspected workflow run [49383194209](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49383194209) on head `83885ecb70709565c9061a2fa87b955199ab0b9f`.
+- Windows: `flutter analyze --no-fatal-infos` completed successfully (six informational deprecation notices, no analyzer errors); `flutter test` failed in both POS widget tests. The wide-layout test rendered the summary twice but asserted exactly one instance. The catalog-error test typed into the first text field (customer) instead of the second (catalog search), so the empty-query validation ran instead of the injected failing callback.
+- Android: strict formatting failed because `sale_screen.dart` still differed from Dart formatter output. Android analyze, tests and APK build were skipped.
+- Corrected the summary assertion to accept both responsive summary instances, targeted the catalog search field in the error test, and adjusted the summary-row expression layout. Commits: `3062b888e5353d9f243728652f22a66fceafcad9` and `067de44dab4c981c4cc18425ea9c6673288e2e63`.
+- A new CI run on the resulting branch head is required to verify the formatter, widget tests, and platform builds. No success is claimed in this entry.
