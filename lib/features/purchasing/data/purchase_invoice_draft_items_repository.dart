@@ -198,7 +198,9 @@ class PurchaseInvoiceDraftItemsRepository {
       await _validateDraft(txn, branchId, invoiceId);
       await _validateProduct(txn, branchId, productId);
       if (unitId != null) {
-        await _validateUnit(txn, productId, unitId);
+        await _validateUnit(txn, productId, unitId, unitName);
+      } else {
+        await _validateBaseUnit(txn, productId, unitName);
       }
       final gross = _multiplyScaled(quantityScaled, unitCostScaled);
       if (discountAmountScaled > gross) {
