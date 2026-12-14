@@ -20,6 +20,9 @@ class InventoryScreen extends StatefulWidget {
 
 class _InventoryScreenState extends State<InventoryScreen> {
   late Future<List<WarehouseRecord>> _warehouses;
+  late Future<List<StockBalance>> _balances;
+  late Future<List<Map<String, Object?>>> _movements;
+  final Map<String, Future<List<Map<String, Object?>>>> _expiryByWarehouse = {};
 
   @override
   void initState() {
@@ -29,6 +32,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   void _reload() {
     _warehouses = widget.repository.listWarehouses(widget.branchId);
+    _balances = widget.repository.getBalances();
+    _movements = widget.repository.getMovementHistory(limit: 100);
+    _expiryByWarehouse.clear();
+  }
+
+  Future<List<Map<String, Object?>>> _expiringBatches(String warehouseId) {
+    return _expiryByWarehouse.putIfAbsent(
+      warehouseId,
+      () => widget.repository.getExpiringBatches(
+        warehouseId: warehouseId,
+        throughDate: DateTime.now().toUtc().add(const Duration(days: 30)),
+      ),
+    );
   }
 
   Future<void> _createWarehouse() async {
@@ -168,7 +184,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   Widget _balanceTab() {
     return FutureBuilder<List<StockBalance>>(
-      future: widget.repository.getBalances(),
+      future: _balances,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -212,12 +228,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           children: [
             for (final warehouse in warehouses)
               FutureBuilder<List<Map<String, Object?>>>(
-                future: widget.repository.getExpiringBatches(
-                  warehouseId: warehouse.id,
-                  throughDate: DateTime.now().toUtc().add(
-                    const Duration(days: 30),
-                  ),
-                ),
+                future: _expiringBatches(warehouse.id),
                 builder: (context, batches) {
                   if (batches.connectionState == ConnectionState.waiting) {
                     return const LinearProgressIndicator();
@@ -255,7 +266,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   Widget _movementTab() {
     return FutureBuilder<List<Map<String, Object?>>>(
-      future: widget.repository.getMovementHistory(limit: 100),
+      future: _movements,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
