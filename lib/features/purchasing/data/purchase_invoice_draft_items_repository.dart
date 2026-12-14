@@ -372,7 +372,11 @@ class PurchaseInvoiceDraftItemsRepository {
     if (expiryDate != null &&
         expiryDate.trim().isNotEmpty &&
         DateTime.tryParse(expiryDate) == null) {
-      throw ArgumentError.value(expiryDate, 'expiryDate', 'تاريخ انتهاء غير صالح');
+      throw ArgumentError.value(
+        expiryDate,
+        'expiryDate',
+        'تاريخ انتهاء غير صالح',
+      );
     }
   }
 
