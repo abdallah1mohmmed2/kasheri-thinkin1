@@ -388,17 +388,20 @@ class _FakeCatalogReader implements CatalogReader {
     int limit = 50,
     int offset = 0,
   }) async {
-    return products.where((product) {
-      final matchesQuery =
-          query.isEmpty ||
-          product.name.contains(query) ||
-          product.code.contains(query);
-      final matchesCategory =
-          categoryId == null || product.categoryId == categoryId;
-      return matchesQuery &&
-          matchesCategory &&
-          (!activeOnly || product.isActive);
-    }).skip(offset).take(limit).toList(growable: false);
+    return products
+        .where((product) {
+          final matchesQuery = query.isEmpty ||
+              product.name.contains(query) ||
+              product.code.contains(query);
+          final matchesCategory =
+              categoryId == null || product.categoryId == categoryId;
+          return matchesQuery &&
+              matchesCategory &&
+              (!activeOnly || product.isActive);
+        })
+        .skip(offset)
+        .take(limit)
+        .toList(growable: false);
   }
 
   @override
