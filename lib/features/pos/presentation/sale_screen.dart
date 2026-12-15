@@ -393,4 +393,3 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 }
-}
