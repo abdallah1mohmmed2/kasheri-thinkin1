@@ -1,0 +1,25 @@
+name: Temporary POS formatter probe
+
+on:
+  push:
+    branches: [agent/03-format-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Apply the exact CI Dart formatter
+        run: dart format lib/features/pos/presentation/sale_screen.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pos-formatted-source
+          path: lib/features/pos/presentation/sale_screen.dart
+          if-no-files-found: error
