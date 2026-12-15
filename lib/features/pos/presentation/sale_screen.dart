@@ -16,7 +16,8 @@ final class PosProductOption {
   final SaleCartLine line;
 }
 
-typedef PosProductSearch = Future<List<PosProductOption>> Function(String query);
+typedef PosProductSearch = Future<List<PosProductOption>> Function(
+    String query);
 
 /// Editable POS front end backed by the immutable sale-session domain.
 ///
