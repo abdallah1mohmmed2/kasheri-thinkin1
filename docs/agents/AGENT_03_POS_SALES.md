@@ -380,3 +380,12 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Repair commit: `f5b0bbcdc4bc6ab66f74ed80c39785b9750dc37f`.
 - A new GitHub Actions run for this exact head must complete before formatting, analyzer, tests, or Android/Windows build can be reported as passing. No local Flutter/Dart execution is claimed.
 - PR #1 remains open and unmerged; its target remains `integration/supermarket-erp`.
+
+
+## Exact Dart formatter correction — 2026-12-15
+
+- Inspected Android job from run [49542707146](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49542707146) on head `45fb62aa2b682e58d3007ef47d2f667049fb749e`. The only formatter difference was the `PosProductSearch` typedef wrapping in `sale_screen.dart`; Android analysis, tests, and APK build were skipped.
+- Confirmed the exact output by running the same stable Flutter/Dart toolchain (Dart 3.50.3) in an isolated GitHub Actions formatter probe and downloading its formatted-source artifact. Applied that formatter-produced line break to the POS-owned source file only.
+- Formatting repair commit: `aedb7e065c39796b04353b8a0ff1508f9bd59f6f`.
+- In the original run, Windows passed `flutter analyze --no-fatal-infos`, `flutter test`, and `flutter build windows`. A fresh CI run on the new branch head is required to verify Android formatting, analysis, tests, and APK build.
+- The formatter probe ran on temporary branch `agent/03-format-probe`; it is isolated from the POS PR and must be removed after artifact extraction. PR #1 remains open and unmerged.
