@@ -17,6 +17,7 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - run: dart format --output=show lib/features/reports/domain/report_models.dart test/features/reports/data/sqlite_report_queries_test.dart
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
