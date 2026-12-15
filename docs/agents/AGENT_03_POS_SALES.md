@@ -370,3 +370,13 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Replaced the expression-bodied summary widget methods with block-bodied methods to make the formatter's indentation unambiguous. No sale, money, inventory, or persistence behavior was changed.
 - Repair commit: `10b4fccb16ee58f3dc3926d69a9bfc53d63f703e`.
 - Awaiting fresh Android and Windows CI for this exact commit. No Android success is claimed until that run completes.
+
+
+## Sale screen syntax repair — 2026-12-15
+
+- Inspected the exact current branch file after PR #1 advanced to head `360967b6e8e5dff6457ef25876f3dccd9c789364`.
+- Found a genuine Dart syntax error at the end of `lib/features/pos/presentation/sale_screen.dart`: an extra closing brace remained after the `_SaleScreenState` class had already been closed.
+- Removed only the unmatched final brace; no POS behavior or other agent-owned files were changed.
+- Repair commit: `f5b0bbcdc4bc6ab66f74ed80c39785b9750dc37f`.
+- A new GitHub Actions run for this exact head must complete before formatting, analyzer, tests, or Android/Windows build can be reported as passing. No local Flutter/Dart execution is claimed.
+- PR #1 remains open and unmerged; its target remains `integration/supermarket-erp`.
