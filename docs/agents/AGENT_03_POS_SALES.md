@@ -361,3 +361,12 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Push CI `49391071743`: Windows passed dependency resolution, analyzer, all tests, and Windows build. Android passed bootstrap and dependency resolution but failed the strict formatter before analyze/tests/APK build.
 - The formatter output identified only `lib/features/pos/presentation/sale_screen.dart`. The previous formatting-only edit had under-indented the named parameters of `_summaryRow`; this follow-up restores the Dart formatter's parameter indentation.
 - Windows is verified green for this run; Android remains unverified until a fresh CI run completes. No overall CI success is claimed.
+
+
+## Stable POS summary formatting repair — 2026-12-15
+
+- Latest Android CI run `49394624959` failed at the strict `dart format --output=none --set-exit-if-changed .` step. Its log reported only `lib/features/pos/presentation/sale_screen.dart` as changed; Android analyze, tests, and APK build were skipped.
+- Windows passed dependency resolution, `flutter analyze --no-fatal-infos`, all `flutter test` tests, and `flutter build windows` on the same head.
+- Replaced the expression-bodied summary widget methods with block-bodied methods to make the formatter's indentation unambiguous. No sale, money, inventory, or persistence behavior was changed.
+- Repair commit: `10b4fccb16ee58f3dc3926d69a9bfc53d63f703e`.
+- Awaiting fresh Android and Windows CI for this exact commit. No Android success is claimed until that run completes.
