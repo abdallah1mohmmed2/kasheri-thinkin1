@@ -344,48 +344,53 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  Widget _buildSummary() => Card(
-    margin: const EdgeInsets.all(12),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _summaryRow('الإجمالي قبل الخصم', _money(_grossTotal)),
-          _summaryRow('خصومات البنود', _money(_lineDiscounts)),
-          _summaryRow('خصم الفاتورة', _money(_draft.documentDiscount)),
-          const Divider(),
-          _summaryRow('إجمالي المسودة', _money(_draftTotal), strong: true),
-          const SizedBox(height: 8),
-          const Text(
-            'لم تُحفظ الفاتورة ولم تُسجّل دفعات أو حركة مخزون. الاعتماد النهائي ينتظر ربط المعاملة المشتركة.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
-          ),
-        ],
+  Widget _buildSummary() {
+    return Card(
+      margin: const EdgeInsets.all(12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _summaryRow('الإجمالي قبل الخصم', _money(_grossTotal)),
+            _summaryRow('خصومات البنود', _money(_lineDiscounts)),
+            _summaryRow('خصم الفاتورة', _money(_draft.documentDiscount)),
+            const Divider(),
+            _summaryRow('إجمالي المسودة', _money(_draftTotal), strong: true),
+            const SizedBox(height: 8),
+            const Text(
+              'لم تُحفظ الفاتورة ولم تُسجّل دفعات أو حركة مخزون. الاعتماد النهائي ينتظر ربط المعاملة المشتركة.',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _summaryRow(
     String label,
     String value, {
     bool strong = false,
-  }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontWeight: strong ? FontWeight.bold : null),
+            ),
+          ),
+          Text(
+            value,
             style: TextStyle(fontWeight: strong ? FontWeight.bold : null),
           ),
-        ),
-        Text(
-          value,
-          style: TextStyle(fontWeight: strong ? FontWeight.bold : null),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
+}
 }
