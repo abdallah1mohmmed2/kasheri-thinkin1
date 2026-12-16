@@ -1,0 +1,46 @@
+# Agent 07 — Report Data Contracts and Adapter Boundaries
+
+Status: implementation contract proposal based on the accepted shared foundation and the feature contracts currently published on integration/supermarket-erp. It deliberately does not invent unmerged repository APIs.
+
+## Non-negotiable report-layer behavior
+
+- Query and adapter layers are read-only. They may select, filter, join, and structurally project authoritative values; they must not post transactions or recreate accounting/inventory calculations.
+- Do not sum invoice lines to replace an authoritative invoice total, derive party balances from journal rows, recalculate COGS, convert currencies, or round stock quantities in Agent 07.
+- Preserve source types and explicit nulls. Include currency code beside every money-bearing value. Never combine different currencies without an approved conversion/rate result from Agent 06.
+- Use the shared SqliteDatabase lifecycle. Money reads must use ScaledMoneyStore or a reviewed Agent 06 read contract; do not treat legacy REAL mirrors as the calculation source.
+- Every query must carry an explicit active-branch predicate where the source schema permits it. Tables without a branch key must be scoped through a documented owning relation; do not infer a branch where the schema cannot prove one.
+- ReportRowMapper is structural only: it selects the columns declared by ReportDefinition, preserves values unchanged, and rejects a missing declared key. It does not format or calculate values.
+- No feature-local ReportTemplate, report screen, PDF, or thermal output until the shared template implementation and printing contracts are published on the integration base.
+
+## Required contracts by owner
+
+| Owner | Required persisted/read contract for reports | Semantics Agent 07 must not guess |
+|---|---|---|
+| Agent 01 — Foundation | Managed database provider/lifecycle, schema version and migration availability, transaction executor, ScaledMoneyStore read access and supported primary-key shapes. | Connection creation, migration state, money sidecar schema, or branch-session validity. |
+| Agent 02 — Catalog | Stable product identity, branch/shared-product rules, unit identity, base-unit conversion and price/cost source fields. | Product merge rules, unit conversion, or price selection. |
+| Agent 03 — POS/Sales | Persisted invoice/line/payment/return read model; authoritative posted totals; status lifecycle; original invoice/line linkage; sale currency and inherited child currency. | Whether held/void/returned documents count as sales, refund allocation, payment totals, or sale/return netting. |
+| Agent 04 — Inventory | Persisted batch and movement read model; quantity representation/scale; warehouse scope; expiry and FEFO semantics; valuation source and costing snapshot. | Quantity rounding, stock availability, FEFO inclusion, valuation, or COGS. |
+| Agent 05 — Purchasing | Purchase draft/posted lifecycle, supplier linkage, invoice/line totals, purchase returns, receipt completion, warehouse association, currency inheritance. | Whether a draft is a liability, whether it affects stock, or when a purchase is reportable as received/posted. |
+| Agent 06 — Finance/Treasury | Read-only posted journal/voucher/party-balance API; signed balance direction (positive = له, negative = عليه, zero = مسدَّد); scaled amount and currency; reversal/void semantics; currency precision and exchange-rate context. | Rebuilding balances from journal lines, choosing signs, summing currencies, or recalculating finance totals. |
+| Agent 07 — Reports/QA | Report definitions, query projections, structural row mapping, filters, branch-safety tests, and reconciliation tests against owning feature results. | Any domain calculation owned by Agents 01–06. |
+
+## Minimum evidence required before adapter integration
+
+Each owner should publish in its PR or owned contract document:
+
+1. Exact persisted tables/columns and stable identifiers used by the feature.
+2. Read-only repository/service entry point and executor/transaction ownership.
+3. Branch scoping rule, including shared/null-branch entity behavior.
+4. Status lifecycle and which states are included in operational reports.
+5. Authoritative money source, scale, currency inheritance, and rounding policy.
+6. Quantity precision/costing semantics where applicable.
+7. Return, reversal, soft-delete, and historical-row behavior.
+8. Tests for branch isolation, empty results, date boundaries, null references, and reconciliation to the owning feature's authoritative result.
+
+## Current known integration gates
+
+- The shared foundation contract states runtime schema v10 (v8 baseline plus v9 scaled-money sidecar and v10 registries). Feature adoption of the money sidecar remains a per-owner acceptance gate.
+- The existing report SQL reads document identity/status/date and line counts only; it does not read monetary totals. This is intentional until the owner contracts and sidecar adoption are verified.
+- lah_alayh_ledger has no direct branch key in the v8 table definition. Current party-ledger query scopes through branch-owned parties only. Do not include shared parties in that query unless the owner supplies a branch-safe ledger relation.
+- The shared templates document specifies ReportTemplate, but the integration tree currently has the contract document only; no shared implementation is available to consume.
+- Printing remains blocked until the shared template implementation, approved PDF/thermal API, fonts/assets, and Android/Windows package ownership are available.
