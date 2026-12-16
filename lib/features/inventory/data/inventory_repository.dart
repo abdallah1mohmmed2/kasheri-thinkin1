@@ -102,14 +102,12 @@ class InventoryRepository {
   final Uuid _uuid;
 
   Future<List<WarehouseRecord>> listWarehouses(String branchId) async {
-    print('[AGENT04-TRACE] listWarehouses query start');
     final rows = await database.query(
       'warehouses',
       where: 'branch_id = ? AND deleted_at IS NULL',
       whereArgs: [branchId],
       orderBy: 'name COLLATE NOCASE',
     );
-    print('[AGENT04-TRACE] listWarehouses query complete rows=${rows.length}');
     return rows.map(WarehouseRecord.fromMap).toList(growable: false);
   }
 
@@ -196,7 +194,6 @@ class InventoryRepository {
       args.add(productId);
     }
     final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
-    print('[AGENT04-TRACE] getBalances query start');
     final rows = await database.rawQuery('''
       SELECT product_id, warehouse_id, SUM(qty_base) AS quantity_base
       FROM stock_batches
@@ -204,7 +201,6 @@ class InventoryRepository {
       GROUP BY product_id, warehouse_id
       ORDER BY product_id, warehouse_id
     ''', args);
-    print('[AGENT04-TRACE] getBalances query complete rows=${rows.length}');
     return rows
         .map((row) => StockBalance(
               productId: row['product_id']! as String,
@@ -759,7 +755,6 @@ class InventoryRepository {
       args.add(warehouseId);
     }
     final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
-    print('[AGENT04-TRACE] getMovementHistory query start');
     final rows = await database.rawQuery('''
       SELECT sm.*, p.name AS product_name, w.name AS warehouse_name,
              sb.batch_no, sb.expiry_date
@@ -771,8 +766,6 @@ class InventoryRepository {
       ORDER BY sm.created_at DESC, sm.id DESC
       LIMIT ?
     ''', [...args, limit]);
-    print(
-        '[AGENT04-TRACE] getMovementHistory query complete rows=${rows.length}');
     return rows;
   }
 
