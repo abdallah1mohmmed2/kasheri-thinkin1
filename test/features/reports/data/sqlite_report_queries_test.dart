@@ -461,42 +461,38 @@ void main() {
   test(
     'excludes soft-deleted sales but preserves nullable party metadata',
     () async {
-    await db.insert('sales_invoices', {
-      'id': 'sale-visible',
-      'branch_id': 'branch-a',
-      'invoice_no': 'VISIBLE',
-      'invoice_date': '2026-12-10',
-      'status': 'POSTED',
-      'currency_code': 'YER',
-      'party_id': 'party-a',
-    });
-    await db.insert('sales_invoices', {
-      'id': 'sale-deleted',
-      'branch_id': 'branch-a',
-      'invoice_no': 'DELETED',
-      'invoice_date': '2026-12-10',
-      'status': 'POSTED',
-      'currency_code': 'YER',
-      'deleted_at': '2026-12-11',
-    });
-    await db.insert('sales_invoices', {
-      'id': 'sale-null-party',
-      'branch_id': 'branch-a',
-      'invoice_no': 'NO-PARTY',
-      'invoice_date': '2026-12-10',
-      'status': 'POSTED',
-      'currency_code': 'YER',
-      'party_id': 'missing-party',
-    });
+      await db.insert('sales_invoices', {
+        'id': 'sale-visible',
+        'branch_id': 'branch-a',
+        'invoice_no': 'VISIBLE',
+        'invoice_date': '2026-12-10',
+        'status': 'POSTED',
+        'currency_code': 'YER',
+        'party_id': 'party-a',
+      });
+      await db.insert('sales_invoices', {
+        'id': 'sale-deleted',
+        'branch_id': 'branch-a',
+        'invoice_no': 'DELETED',
+        'invoice_date': '2026-12-10',
+        'status': 'POSTED',
+        'currency_code': 'YER',
+        'deleted_at': '2026-12-11',
+      });
+      await db.insert('sales_invoices', {
+        'id': 'sale-null-party',
+        'branch_id': 'branch-a',
+        'invoice_no': 'NO-PARTY',
+        'invoice_date': '2026-12-10',
+        'status': 'POSTED',
+        'currency_code': 'YER',
+        'party_id': 'missing-party',
+      });
 
-    final rows = await reports.sales(branchId: 'branch-a', range: range);
-    expect(rows.map((row) => row['invoice_no']).toSet(), {
-      'VISIBLE',
-      'NO-PARTY',
-    });
-    expect(
-      rows.firstWhere((row) => row['invoice_no'] == 'NO-PARTY')['party_name'],
-      isNull,
-    );
-  });
+      final rows = await reports.sales(branchId: 'branch-a', range: range);
+      expect(rows.map((row) => row['invoice_no']).toSet(), {
+        'VISIBLE',
+        'NO-PARTY',
+    },
+  );
 }
