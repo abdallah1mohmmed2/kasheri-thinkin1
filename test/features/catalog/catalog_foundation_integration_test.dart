@@ -10,12 +10,15 @@ import 'package:supermarket_erp/core/database/sql_script_runner.dart';
 import 'package:supermarket_erp/core/database/v10_module_registry_migration.dart';
 import 'package:supermarket_erp/core/database/v9_scaled_money_migration.dart';
 import 'package:supermarket_erp/features/catalog/application/catalog_service.dart';
+import 'package:supermarket_erp/features/catalog/catalog_module.dart';
+import 'package:supermarket_erp/features/catalog/presentation/catalog_screen.dart';
 import 'package:supermarket_erp/features/catalog/data/catalog_repository.dart';
 import 'package:supermarket_erp/features/catalog/domain/catalog_models.dart';
 
 void main() {
   late Database database;
   late CatalogService service;
+  late BranchSessionContext session;
 
   setUpAll(sqfliteFfiInit);
 
@@ -63,7 +66,7 @@ void main() {
       'full_name': 'Catalog Integration Test',
     });
 
-    final session = await BranchSessionService(database).activate(
+    session = await BranchSessionService(database).activate(
       userId: userId,
       branchId: branch.single['id']! as String,
     );
@@ -78,6 +81,14 @@ void main() {
 
   tearDown(() async {
     await database.close();
+  });
+
+  test('module factory binds catalog screen to the validated session', () {
+    final screen = CatalogModule.buildScreen(
+      database: database,
+      session: session,
+    );
+    expect(screen, isA<CatalogScreen>());
   });
 
   test('uses canonical v8 schema with v9/v10 migrations and session audit', () async {
