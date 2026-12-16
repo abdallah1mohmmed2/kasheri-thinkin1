@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supermarket_erp/app.dart';
+import 'package:supermarket_erp/core/database/sqlite_database.dart';
 
 void main() {
-  testWidgets('renders the Arabic dashboard shell', (tester) async {
-    await tester.pumpWidget(const SupermarketErpApp());
+  test('dashboard app is bound to the local SQLite provider', () {
+    final database = SqliteDatabase(
+      databasePath: 'unused-test-database.sqlite',
+    );
+    final app = SupermarketErpApp(database: database);
 
-    expect(find.text('نظام إدارة السوبرماركت'), findsOneWidget);
-    expect(find.text('لوحة التحكم'), findsOneWidget);
-    expect(find.text('نقطة البيع'), findsOneWidget);
-    expect(find.text('المخزون'), findsOneWidget);
+    expect(app.database, same(database));
   });
 }

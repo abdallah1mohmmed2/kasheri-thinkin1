@@ -7,7 +7,7 @@ on:
     branches: [integration/supermarket-erp]
 
 concurrency:
-  group: flutter-ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,7 +25,9 @@ jobs:
         run: git restore --source=HEAD -- analysis_options.yaml
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --reporter expanded
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build apk --debug
 
   windows:
@@ -45,5 +47,7 @@ jobs:
       - name: Restore repository analyzer configuration
         run: git restore --source=HEAD -- analysis_options.yaml
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --reporter expanded
+      - name: Run Flutter tests with per-test output
+        run: flutter test --reporter expanded
+        timeout-minutes: 10
       - run: flutter build windows
