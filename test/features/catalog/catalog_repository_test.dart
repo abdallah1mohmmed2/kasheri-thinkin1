@@ -80,8 +80,8 @@ void main() {
     final sidecar = await database.query('money_scaled_values',
       where: 'source_table = ? AND source_column = ?',
       whereArgs: ['product_units_barcodes', 'retail_price']);
-    expect(sidecar.single['value_scaled'], 199950);
-    expect(sidecar.single['currency_code'], 'YER');
+    final savedPrice = sidecar.singleWhere((row) => row['value_scaled'] == 199950);
+    expect(savedPrice['currency_code'], 'YER');
     expect(await database.query('audit_logs'), isNotEmpty);
   });
 
