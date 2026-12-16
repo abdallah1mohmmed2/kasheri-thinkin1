@@ -170,7 +170,6 @@ class DashboardShell extends StatelessWidget {
               ),
             );
           },
-          ),
         ),
       ),
     );
