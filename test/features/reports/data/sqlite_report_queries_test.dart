@@ -458,8 +458,9 @@ void main() {
     );
   });
 
-  test('excludes soft-deleted sales but preserves nullable party metadata',
-      () async {
+  test(
+    'excludes soft-deleted sales but preserves nullable party metadata',
+    () async {
     await db.insert('sales_invoices', {
       'id': 'sale-visible',
       'branch_id': 'branch-a',
@@ -498,5 +499,4 @@ void main() {
       isNull,
     );
   });
-
 }
