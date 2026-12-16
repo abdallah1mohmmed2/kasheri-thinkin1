@@ -34,7 +34,10 @@ void main() {
       'internal_id': 'not-for-display',
     });
 
-    final rows = mapper.mapRecords(definition: definition, records: [source]);
+    final rows = mapper.mapRecords(
+      definition: definition,
+      records: [source],
+    );
 
     expect(rows, hasLength(1));
     expect(rows.single.definitionId, 'sales');
