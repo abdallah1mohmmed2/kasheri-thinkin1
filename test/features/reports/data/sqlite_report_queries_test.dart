@@ -493,6 +493,7 @@ void main() {
       expect(rows.map((row) => row['invoice_no']).toSet(), {
         'VISIBLE',
         'NO-PARTY',
+      });
     },
   );
 }
