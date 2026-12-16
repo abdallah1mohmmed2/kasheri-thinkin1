@@ -16,7 +16,23 @@ void main() {
         id TEXT PRIMARY KEY,
         branch_id TEXT NOT NULL,
         status TEXT NOT NULL,
+        subtotal REAL NOT NULL DEFAULT 0,
+        discount_amount REAL NOT NULL DEFAULT 0,
+        net_total REAL NOT NULL DEFAULT 0,
+        paid_total REAL NOT NULL DEFAULT 0,
+        cash_account_id TEXT,
+        journal_entry_id TEXT,
         deleted_at TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE purchase_invoice_items (
+        id TEXT PRIMARY KEY,
+        invoice_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        quantity REAL NOT NULL DEFAULT 0,
+        unit_cost REAL NOT NULL DEFAULT 0,
+        line_total REAL NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -132,6 +148,13 @@ void main() {
         .single;
     expect(header.keys, contains('status'));
     expect(header['status'], 'DRAFT');
+    expect(header['subtotal'], 0);
+    expect(header['discount_amount'], 0);
+    expect(header['net_total'], 0);
+    expect(header['paid_total'], 0);
+    expect(header['cash_account_id'], isNull);
+    expect(header['journal_entry_id'], isNull);
+    expect(await db.query('purchase_invoice_items'), isEmpty);
   });
 
   test('accepts a shared catalog product with a matching unit', () async {
