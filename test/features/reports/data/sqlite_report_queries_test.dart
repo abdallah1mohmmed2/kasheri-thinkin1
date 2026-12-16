@@ -395,4 +395,108 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('applies inclusive date and status filters to purchases and returns',
+      () async {
+    for (final entry in [
+      ('before', '2026-11-30', 'POSTED'),
+      ('from', '2026-12-01T00:00:00Z', 'DRAFT'),
+      ('through', '2026-12-31T23:59:59Z', 'POSTED'),
+      ('after', '2027-01-01', 'POSTED'),
+    ]) {
+      await db.insert('purchase_invoices', {
+        'id': 'purchase-edge-${entry.$1}',
+        'branch_id': 'branch-a',
+        'invoice_no': 'PE-${entry.$1}',
+        'invoice_date': entry.$2,
+        'status': entry.$3,
+        'currency_code': 'YER',
+        'party_id': 'party-a',
+      });
+    }
+
+    final postedPurchases = await reports.purchases(
+      branchId: 'branch-a',
+      range: range,
+      status: 'POSTED',
+    );
+    expect(
+      postedPurchases.map((row) => row['invoice_no']),
+      ['PE-through'],
+    );
+    final allPurchases = await reports.purchases(
+      branchId: 'branch-a',
+      range: range,
+    );
+    expect(
+      allPurchases.map((row) => row['invoice_no']).toSet(),
+      {'PE-from', 'PE-through'},
+    );
+
+    for (final entry in [
+      ('before', '2026-11-30'),
+      ('from', '2026-12-01T00:00:00Z'),
+      ('through', '2026-12-31T23:59:59Z'),
+      ('after', '2027-01-01'),
+    ]) {
+      await db.insert('sales_returns', {
+        'id': 'return-edge-${entry.$1}',
+        'branch_id': 'branch-a',
+        'return_no': 'RE-${entry.$1}',
+        'return_date': entry.$2,
+        'party_id': 'party-a',
+        'total_amount': 1,
+      });
+    }
+    final returns = await reports.salesReturns(
+      branchId: 'branch-a',
+      range: range,
+    );
+    expect(
+      returns.map((row) => row['return_no']).toSet(),
+      {'RE-from', 'RE-through'},
+    );
+  });
+
+  test('excludes soft-deleted sales but preserves nullable party metadata',
+      () async {
+    await db.insert('sales_invoices', {
+      'id': 'sale-visible',
+      'branch_id': 'branch-a',
+      'invoice_no': 'VISIBLE',
+      'invoice_date': '2026-12-10',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'party-a',
+    });
+    await db.insert('sales_invoices', {
+      'id': 'sale-deleted',
+      'branch_id': 'branch-a',
+      'invoice_no': 'DELETED',
+      'invoice_date': '2026-12-10',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'deleted_at': '2026-12-11',
+    });
+    await db.insert('sales_invoices', {
+      'id': 'sale-null-party',
+      'branch_id': 'branch-a',
+      'invoice_no': 'NO-PARTY',
+      'invoice_date': '2026-12-10',
+      'status': 'POSTED',
+      'currency_code': 'YER',
+      'party_id': 'missing-party',
+    });
+
+    final rows = await reports.sales(branchId: 'branch-a', range: range);
+    expect(rows.map((row) => row['invoice_no']).toSet(), {
+      'VISIBLE',
+      'NO-PARTY',
+    });
+    expect(
+      rows.firstWhere((row) => row['invoice_no'] == 'NO-PARTY')['party_name'],
+      isNull,
+    );
+  });
+
 }
