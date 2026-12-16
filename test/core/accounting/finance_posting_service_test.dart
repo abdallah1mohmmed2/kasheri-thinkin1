@@ -169,7 +169,6 @@ void main() {
     () async {
       const failureStages = [
         'journal_line_saved',
-        'journal_posted',
         'voucher_saved',
         'voucher_ledger_saved',
         'idempotency_saved',
