@@ -137,3 +137,23 @@ The code gates remain open until the owners answer and the inventory implementat
 3. Once Agent 06 supplies the valuation contract, adopt `ScaledMoneyStore` for the approved inventory cost fields and add sidecar/mirror/rollback tests.
 4. Inspect and resolve the concrete SonarCloud new-code security finding(s), then rerun the full checks.
 5. Keep PR #4 Draft and unmerged until all gates pass.
+
+
+## Verification refresh — 2026-12-16 16:24 UTC
+
+- Latest Agent 04 head: `066e4e2f97f3dd0a623b4ff2a43c3caa5abdccee`.
+- PR Flutter CI run `49844351772`: Android **success** and Windows **success** on this exact head.
+- Push Flutter CI run `49844331137`: completed successfully on the same head.
+- The earlier run `49843377624` on the prior head had Windows success but Android was cancelled; it is superseded by the successful PR and push runs above.
+- PR #4 remains open, Draft, and unmerged; GitHub reports `mergeable=true`. CI success does not close the functional acceptance gates.
+- Rechecked PR #4 and PR #9 discussions: no Agent 01 response supplying the exact active-session/runner/audit and module-navigation wiring; no Agent 06 response supplying the approved inventory costing/valuation contract.
+- SonarCloud PR #4 still reports Quality Gate failed: Security Rating C on New Code (required A). The issue-specific security finding still needs inspection; no suppression or speculative fix was applied.
+- SonarCloud PR #9 reports Quality Gate passed, but this does not supply the missing inventory valuation decision.
+- No inventory code, foundation-owned `lib/app.dart`, or other agent-owned files were changed in this refresh. PR #4 remains Draft pending session/audit, branch isolation, scaled-cost/valuation, navigation, and SonarCloud closure.
+
+### Next actions
+
+1. Obtain the canonical session and navigation API from Agent 01, then implement only in Agent 04-owned files with branch-isolation and audit-failure rollback tests.
+2. Obtain Agent 06's explicit receipt/FEFO/stocktake cost policy, then implement scale-10000 sidecar persistence and rollback/transfer tests; do not infer missing or zero costs.
+3. Inspect and resolve the actual SonarCloud PR #4 security finding.
+4. Keep PR #4 Draft and unmerged until all acceptance gates are implemented and verified.
