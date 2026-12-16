@@ -166,7 +166,10 @@ void main() {
       final repository = SaleDraftRepository(
         transactionRunner: DatabaseTransactionRunner(fixture.database),
       );
-      final draft = fixture.draft().setCustomer('held-draft-customer').addPayment(
+      final draft = fixture
+          .draft()
+          .setCustomer('held-draft-customer')
+          .addPayment(
             SalePayment(
               method: SalePaymentMethod.cash,
               cashAccountId: 'test-cash-account',
