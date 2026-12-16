@@ -505,6 +505,16 @@ CatalogProduct _product({required String code, required String name}) {
 /// Minimal in-memory test fixture mirroring only the v8 catalog columns used
 /// by the repository. Production installs use Agent 01's canonical v8 schema.
 Future<void> _createCatalogFixture(DatabaseExecutor db) async {
+  await db.execute('''
+    CREATE TABLE currencies (
+      code TEXT PRIMARY KEY,
+      name_ar TEXT NOT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1
+    )
+  ''');
+  await db.insert('currencies', {'code': 'YER', 'name_ar': 'ريال يمني'});
+  await db.insert('currencies', {'code': 'SAR', 'name_ar': 'ريال سعودي'});
+  await db.insert('currencies', {'code': 'USD', 'name_ar': 'دولار أمريكي'});
   await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER NOT NULL, deleted_at TEXT)');
   await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER NOT NULL, deleted_at TEXT)');
   await db.execute('CREATE TABLE user_branch_memberships (user_id TEXT NOT NULL, branch_id TEXT NOT NULL, is_active INTEGER NOT NULL)');
