@@ -192,6 +192,7 @@ void main() {
 
 class _SaleDraftFixture {
   _SaleDraftFixture({
+    required this.directory,
     required this.provider,
     required this.database,
     required this.session,
@@ -199,6 +200,7 @@ class _SaleDraftFixture {
     required this.productId,
   });
 
+  final Directory directory;
   final SqliteDatabase provider;
   final Database database;
   final BranchSessionContext session;
@@ -250,6 +252,7 @@ class _SaleDraftFixture {
       'is_active': 1,
     });
     return _SaleDraftFixture(
+      directory: directory,
       provider: provider,
       database: database,
       session: session,
@@ -276,6 +279,7 @@ class _SaleDraftFixture {
 
   Future<void> dispose() async {
     await provider.close();
+    await directory.delete(recursive: true);
   }
 }
 
