@@ -200,3 +200,13 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Added `catalog_foundation_integration_test.dart` to execute the canonical schema v8 SQL, apply v9/v10 migrations, activate a real branch session, create a catalog product and unit, verify exact scaled prices, and validate the audit hash chain.
 - Latest code commit at this checkpoint: `8201e92`. CI run **49824935509** (push) and PR run **49824955635** were queued/pending at the time of this update. Do not claim these new integration tests pass until both Android and Windows jobs finish.
 - Remaining integration gate: Foundation owns app navigation/session bootstrap. The current dashboard still has placeholder tiles and does not yet supply an authenticated active branch session to the catalog screen. Do not create a fake production session or bypass the shared session provider. Catalog price entry UI also requires a focused UI follow-up; repository/model persistence now supports scaled values.
+
+
+## 18. Catalog price entry and module composition — 2026-12-16
+
+- Added active currency lookup from the existing `currencies` table. New product forms default to the active YER currency when available and retain an existing product currency.
+- Enabled retail, wholesale, and purchase price inputs in the unit/barcode dialog. Text values are parsed by `ScaledMoneyCodec.toScaled`; no Dart `double` is used for money. Negative scaled values and malformed currency codes are rejected by catalog validation.
+- Added `CatalogModule.buildScreen(database:, session:)` as the feature composition entry point. It requires a session supplied by Foundation and constructs the repository with the shared transaction runner. It does not invent or activate a production session.
+- Added canonical integration coverage for the module factory.
+- Current branch head at this checkpoint: `1063a67`. The new CI run **49825692613** is queued; its PR counterpart is **49825646161**. Earlier runs were cancelled by newer commits while the integration work was being committed. Await the final head's Android and Windows results before claiming completion.
+- App/dashboard navigation remains Foundation-owned; the catalog module is now ready to be registered by the shared shell once the authenticated active-branch session is available.
