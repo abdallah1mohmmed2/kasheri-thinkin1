@@ -401,3 +401,14 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - The published foundation now provides `DatabaseTransactionRunner.run`, `BranchSessionContext`, and `ScaledMoneyStore`. These are available on the POS branch.
 - Inventory's caller-transaction API `InventoryRepository.deductSaleStockInTransaction` exists on `agent/04-inventory`, but that feature branch/PR #4 is not yet merged into integration. Finance's current `FinancePostingService` on `agent/06-finance-treasury` exposes `postJournal`, `postVoucher`, and `transferCash`, but no sale-specific public posting method accepting an existing `Transaction`. PR #9 is still open.
 - Therefore production orchestration must not yet claim stock + financial posting is wired end-to-end. POS must not call inventory's database-opening wrapper from inside the outer transaction, and must not call Finance methods that start their own runner transaction. The remaining required dependency is a finance sale-posting API that accepts the caller's transaction (including journal, cash/party ledger, COGS and audit-compatible writes), plus the approved return-line migration contract from Agent 01.
+
+
+## Atomic sale transaction contract published — 2026-12-16
+
+- Published `docs/contracts/POS_SALE_TRANSACTION_CONTRACT.md` in commit `c9c9d91a99380e7abb97bd141765a1f0666df461`.
+- The document defines one Foundation-owned `DatabaseTransactionRunner.run` as the only outer transaction; invoice, lines, tenders, Agent 04 stock, Agent 06 finance, idempotency and audit must all use its same `sqflite.Transaction`.
+- Verified Agent 04's current `deductSaleStockInTransaction` method on `agent/04-inventory`: it uses the caller transaction and FEFO, but its `BatchAllocation` contains no exact scaled cost and the API does not accept the active session branch. Those are explicit acceptance requirements, not assumed capabilities.
+- Verified Agent 06's current `postJournal` / `postVoucher` wrappers call `_idempotent` -> `runner.run`; they cannot be called inside the POS transaction. The contract requests a public `postSaleInTransaction(txn, ...)` core that handles journal, COGS, cash and party ledger without opening another transaction.
+- Requested Agent 01's confirmation of the v9 scaled-money storage mapping and audit behavior, and Agent 02's session-scoped CatalogReader contract.
+- This is a published coordination proposal only. No POS persistence or end-to-end sale implementation is claimed; no schema, other-agent source, integration branch, or main branch was changed.
+- CI run `49823468859` completed successfully on the prior POS code head for Android and Windows. The documentation commit itself still requires a fresh CI run.
