@@ -26,6 +26,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
   late final TextEditingController _barcode;
   late final TextEditingController _plu;
   String? _categoryId;
+  List<String> _currencyCodes = [];
+  String? _pricingCurrencyCode;
   bool _scale = false;
   bool _expiry = false;
   bool _saving = false;
@@ -40,6 +42,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
     _barcode = TextEditingController();
     _plu = TextEditingController(text: p?.scalePluCode ?? '');
     _categoryId = p?.categoryId;
+    _pricingCurrencyCode = p?.pricingCurrencyCode;
+    _loadCurrencies();
     _scale = p?.isScaleItem ?? false;
     _expiry = p?.trackExpiry ?? false;
   }
@@ -52,6 +56,27 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
     _barcode.dispose();
     _plu.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCurrencies() async {
+    try {
+      final codes = await widget.service.listActiveCurrencyCodes();
+      if (!mounted) return;
+      setState(() {
+        _currencyCodes = [...codes];
+        final current = _pricingCurrencyCode;
+        if (current != null && !_currencyCodes.contains(current)) {
+          _currencyCodes.add(current);
+        }
+        if (_pricingCurrencyCode == null || !_currencyCodes.contains(_pricingCurrencyCode)) {
+          _pricingCurrencyCode = _currencyCodes.contains('YER')
+              ? 'YER'
+              : (_currencyCodes.isEmpty ? null : _currencyCodes.first);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _currencyCodes = []);
+    }
   }
 
   Future<void> _save() async {
@@ -69,7 +94,7 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
         scalePluCode: _scale ? _plu.text.trim() : null,
         baseUnitName: _unit.text,
         trackExpiry: _expiry,
-        pricingCurrencyCode: old?.pricingCurrencyCode,
+        pricingCurrencyCode: _pricingCurrencyCode,
         isActive: old?.isActive ?? true,
       );
       if (old == null) {
@@ -128,6 +153,21 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
                   ],
                   onChanged: (value) => setState(() => _categoryId = value),
                 ),
+                if (_currencyCodes.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    value: _pricingCurrencyCode,
+                    decoration: const InputDecoration(
+                      labelText: 'عملة التسعير',
+                      helperText: 'تُورّث هذه العملة إلى أسعار وحدات الصنف',
+                    ),
+                    items: _currencyCodes
+                        .map((code) => DropdownMenuItem(
+                              value: code,
+                              child: Text(code),
+                            ))
+                        .toList(growable: false),
+                    onChanged: (value) => setState(() => _pricingCurrencyCode = value),
+                  ),
                 TextFormField(
                   controller: _unit,
                   readOnly: widget.product != null,
@@ -173,7 +213,7 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
                 const Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    'حقول الأسعار ستُفعّل بعد اعتماد أعمدة الأموال المقيسة في ترحيل قاعدة البيانات.',
+                    'تُدخل أسعار البيع والشراء لكل وحدة من شاشة الوحدات والباركود، وتُحفظ بدقة أربع منازل عشرية.',
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ),
