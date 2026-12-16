@@ -116,3 +116,25 @@ The schema-backed query tests explicitly disable foreign-key enforcement because
   3. FEFO query includes positive-stock batches without an expiry date after dated batches. The expected ordering now includes the no-expiry batch.
 - Removed the unnecessary sqflite import reported by Windows analysis.
 - A fresh Android/Windows CI run is required for this correction; no green status is claimed yet.
+
+
+## Final formatter repair and green cross-platform CI — 2026-12-16
+
+- Current branch head: `68e646a7ac5d1c50873805078740d61b0a63e3c4`.
+- Applied the exact formatter output to `test/features/reports/data/sqlite_report_queries_test.dart` in commit `c99cb1a8c4c23371e5878712849b37b757d8b947`. The report model required no further source edit in this final diagnostic.
+- Removed the temporary formatter-diagnostic workflow step in commit `68e646a7ac5d1c50873805078740d61b0a63e3c4`; the committed CI workflow is back to its normal checks.
+- Latest PR CI run `49813630008` completed successfully:
+  - Android: formatter, analyze, Flutter tests, and debug APK build all passed.
+  - Windows: analyze, Flutter tests, and Windows build all passed.
+- Matching push CI run `49813616857` also completed successfully on the same head.
+- PR #6 remains open and unmerged. No integration/main branch or other agent branch was changed.
+
+## Remaining work after CI acceptance
+
+1. Review and consume Agent 01's official SQLite lifecycle/database executor contract once it is available on the agreed integration base; keep the report query layer caller-owned and read-only.
+2. Replace the eleven-table DDL-subset test setup with integration tests that create the full canonical database and exercise the official lifecycle, once that foundation is integrated.
+3. Reconcile report adapters with the final persisted contracts from Agents 03–06. Do not infer posted/void/return semantics, money scale, currency aggregation, or inventory quantity precision.
+4. Implement report screen/navigation only after the shared `ReportTemplate` implementation is actually present on the integration base. Do not create a feature-local competing template.
+5. Implement PDF/thermal output only after the shared template, approved fonts/assets, printing API, and Android/Windows package ownership are settled.
+
+CI green validates the current code and platform builds; it does not mean the above product/integration deliverables are complete.
