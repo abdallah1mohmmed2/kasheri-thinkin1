@@ -61,7 +61,8 @@ class SaleDraftRepository {
       session: session,
       action: 'SALE_DRAFT_SAVED',
       entityType: 'sales_invoices',
-      entityId: invoiceId,
+      // The entity ID is unknown until idempotency lookup completes. Keep the
+      // immutable audit payload explicit instead of recording a phantom ID.
       requestId: normalizedRequestId,
       newData: {
         'invoice_no': normalizedInvoiceNo,
@@ -156,6 +157,21 @@ class SaleDraftRepository {
           valueScaled: totals.netTotal,
           currencyCode: draft.currencyCode,
         );
+        for (final field in const [
+          'paid_total',
+          'remaining_alayh',
+          'change_given',
+          'loyalty_discount',
+        ]) {
+          await ScaledMoneyStore.write(
+            txn,
+            table: 'sales_invoices',
+            primaryKey: {'id': invoiceId},
+            column: field,
+            valueScaled: 0,
+            currencyCode: draft.currencyCode,
+          );
+        }
 
         for (final line in draft.cart.lines) {
           final lineId = _uuid.v4();
@@ -208,6 +224,14 @@ class SaleDraftRepository {
             valueScaled: line.net.scaled,
             currencyCode: draft.currencyCode,
           );
+          await ScaledMoneyStore.write(
+            txn,
+            table: 'sales_invoice_items',
+            primaryKey: {'id': lineId},
+            column: 'promo_discount',
+            valueScaled: 0,
+            currencyCode: draft.currencyCode,
+          );
         }
 
         final response = jsonEncode({
@@ -234,21 +258,21 @@ class SaleDraftRepository {
   }
 
   static _DraftTotals _calculateDraftTotals(SaleDraft draft) {
-    var subtotal = 0;
-    var lineDiscounts = 0;
+    var subtotal = SaleMoney.zero;
+    var lineDiscounts = SaleMoney.zero;
     for (final line in draft.cart.lines) {
-      subtotal += line.gross.scaled;
-      lineDiscounts += line.discount.scaled;
+      subtotal += line.gross;
+      lineDiscounts += line.discount;
     }
-    final discount = lineDiscounts + draft.documentDiscount.scaled;
+    final discount = lineDiscounts + draft.documentDiscount;
     final net = subtotal - discount;
-    if (net < 0) {
+    if (net.isNegative) {
       throw StateError('Draft total cannot be negative.');
     }
     return _DraftTotals(
-      subtotal: subtotal,
-      discount: discount,
-      netTotal: net,
+      subtotal: subtotal.scaled,
+      discount: discount.scaled,
+      netTotal: net.scaled,
     );
   }
 
