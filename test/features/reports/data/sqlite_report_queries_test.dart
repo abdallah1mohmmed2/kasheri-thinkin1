@@ -490,10 +490,13 @@ void main() {
       });
 
       final rows = await reports.sales(branchId: 'branch-a', range: range);
-      expect(rows.map((row) => row['invoice_no']).toSet(), {
-        'VISIBLE',
-        'NO-PARTY',
-      });
+      expect(
+        rows.map((row) => row['invoice_no']).toSet(),
+        {
+          'VISIBLE',
+          'NO-PARTY',
+        },
+      );
     },
   );
 }
