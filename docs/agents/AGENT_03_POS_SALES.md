@@ -425,3 +425,13 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Product/party/shift branch integrity and fiscal-period checks remain enforced by schema-v8 constraints/triggers; the Foundation runner validates the active session.
 - **Not yet implemented:** final POSTED sale orchestration, tender persistence, Agent 04 stock deduction, Agent 06 journal/COGS/cash/party posting, return posting, and end-to-end rollback tests across all participants. Those must use the same caller-owned transaction.
 - CI must pass Android and Windows on the resulting branch head before this slice is considered verified. No local Flutter/Dart SDK is available in this execution environment.
+
+
+## CI failure diagnosis and corrective patch — 2026-12-16
+
+- Inspected failed run [49851399466](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49851399466) and both job logs.
+- Android stopped before analysis/tests/build because `dart format --set-exit-if-changed .` reformatted `test/features/pos/sale_draft_repository_test.dart`. The log identified that exact file as the only formatter change.
+- Windows completed formatting, then `flutter analyze --no-fatal-infos` exited 1 because `sale_draft_repository.dart` had an unused `sqflite` import (warning). Other analyzer entries were informational notices, not build errors.
+- Corrective patch removes the unused imports from the repository and its test, and rewrites scaled decimal formatting without string concatenation. The test file must still be rechecked by the next formatter run; no local Dart SDK is installed in this environment.
+- The screen remains an in-memory editor: `main.dart` only opens SQLite and `app.dart` only displays the dashboard. There is no active `BranchSessionContext` provider or POS route/DI composition in the current app shell, so wiring the save action now would require inventing session/user/branch and invoice-number sources. That UI wiring is intentionally blocked until those real providers are exposed.
+- No changes were made to another agent's branch, `integration/supermarket-erp`, or `main`.
