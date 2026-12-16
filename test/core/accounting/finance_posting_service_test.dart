@@ -236,8 +236,10 @@ void main() {
         expect(await database.query('vouchers'), isEmpty, reason: stage);
         expect(await database.query('journal_entries'), isEmpty, reason: stage);
         expect(await database.query('journal_lines'), isEmpty, reason: stage);
-        expect(await database.query('lah_alayh_ledger'), isEmpty, reason: stage);
-        expect(await database.query('idempotency_keys'), isEmpty, reason: stage);
+        expect(await database.query('lah_alayh_ledger'), isEmpty,
+            reason: stage);
+        expect(await database.query('idempotency_keys'), isEmpty,
+            reason: stage);
         expect(await database.query('audit_logs'), isEmpty, reason: stage);
         final cash = await database.query('cash_accounts');
         expect(cash.single['current_balance'], 100, reason: stage);
