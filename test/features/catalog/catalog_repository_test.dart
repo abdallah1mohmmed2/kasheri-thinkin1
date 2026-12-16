@@ -286,6 +286,21 @@ void main() {
     },
   );
 
+  test('loads active currencies and rejects negative scaled prices', () async {
+    expect(await service.listActiveCurrencyCodes(), ['SAR', 'USD', 'YER']);
+    final product = _product(code: 'NEGATIVE-MONEY', name: 'صنف');
+    await service.createProduct(product);
+    await expectLater(
+      service.saveUnit(CatalogUnit(
+        productId: product.id,
+        unitName: 'كرتون',
+        conversionFactor: 6,
+        retailPriceScaled: -1,
+      )),
+      throwsA(isA<CatalogValidationException>()),
+    );
+  });
+
   test('validates barcode length and scale PLU', () async {
     await expectLater(
       service.createProduct(
