@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:supermarket_erp/core/database/branch_session_service.dart';
+import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
 import 'package:supermarket_erp/features/catalog/application/catalog_service.dart';
 import 'package:supermarket_erp/features/catalog/data/catalog_repository.dart';
 import 'package:supermarket_erp/features/catalog/domain/catalog_models.dart';
@@ -15,6 +17,7 @@ import 'package:supermarket_erp/features/catalog/presentation/catalog_screen.dar
 void main() {
   late Database database;
   late CatalogService service;
+  late BranchSessionContext session;
 
   setUpAll(sqfliteFfiInit);
 
@@ -28,13 +31,83 @@ void main() {
         version: 1,
       ),
     );
+    await database.insert('branches', {'id': 'branch-1', 'is_active': 1});
+    await database.insert('users', {'id': 'user-1', 'is_active': 1});
+    await database.insert('user_branch_memberships', {
+      'user_id': 'user-1', 'branch_id': 'branch-1', 'is_active': 1,
+    });
+    await database.insert('active_branch_sessions', {
+      'id': 'session-1', 'user_id': 'user-1', 'branch_id': 'branch-1',
+      'is_active': 1, 'ended_at': null, 'device_id': null,
+      'last_seen_at': '2026-12-16T00:00:00Z',
+    });
+    session = const BranchSessionContext(
+      sessionId: 'session-1', userId: 'user-1', branchId: 'branch-1',
+    );
     service = CatalogService(
-      repository: CatalogRepository(database: database, branchId: 'branch-1'),
+      repository: CatalogRepository(
+        database: database,
+        transactionRunner: DatabaseTransactionRunner(database),
+        session: session,
+      ),
     );
   });
 
   tearDown(() async {
     await database.close();
+  });
+
+  test('catalog writes persist exact scaled prices and audit atomically', () async {
+    final product = CatalogProduct(
+      branchId: 'branch-1', code: 'MONEY-1', name: 'صنف مالي',
+      pricingCurrencyCode: 'YER', avgCostScaled: 123456,
+    );
+    await service.createProduct(product, baseBarcode: '6291234567894');
+    await service.saveUnit(CatalogUnit(
+      productId: product.id, unitName: 'علبة', conversionFactor: 6,
+      barcode: '6291234567895', retailPriceScaled: 199950,
+      wholesalePriceScaled: 180000, purchasePriceScaled: 150000,
+    ));
+    final details = (await service.getProduct(product.id))!;
+    expect(details.product.avgCostScaled, 123456);
+    final unit = details.units.singleWhere((value) => value.unitName == 'علبة');
+    expect(unit.retailPriceScaled, 199950);
+    expect(unit.wholesalePriceScaled, 180000);
+    expect(unit.purchasePriceScaled, 150000);
+    final legacy = await database.query('product_units_barcodes',
+      columns: ['retail_price'], where: 'id = ?', whereArgs: [unit.id]);
+    expect((legacy.single['retail_price'] as num).toString(), '19.995');
+    final sidecar = await database.query('money_scaled_values',
+      where: 'source_table = ? AND source_column = ?',
+      whereArgs: ['product_units_barcodes', 'retail_price']);
+    expect(sidecar.single['value_scaled'], 199950);
+    expect(sidecar.single['currency_code'], 'YER');
+    expect(await database.query('audit_logs'), isNotEmpty);
+  });
+
+  test('catalog business write rolls back when audit append fails', () async {
+    await database.execute('''
+      CREATE TRIGGER reject_catalog_audit
+      BEFORE INSERT ON audit_logs
+      WHEN NEW.action = 'CATALOG_PRODUCT_CREATED'
+      BEGIN
+        SELECT RAISE(ABORT, 'simulated audit failure');
+      END
+    ''');
+    final product = _product(code: 'ROLLBACK-1', name: 'يجب ألا يحفظ');
+    await expectLater(service.createProduct(product), throwsA(anything));
+    expect(await database.query('products', where: 'id = ?', whereArgs: [product.id]), isEmpty);
+    expect(await database.query('money_scaled_values',
+      where: 'source_table = ? AND source_column = ?',
+      whereArgs: ['products', 'avg_cost']), isEmpty);
+  });
+
+  test('revoked branch session rejects catalog writes', () async {
+    await database.update('active_branch_sessions', {'is_active': 0, 'ended_at': 'now'},
+      where: 'id = ?', whereArgs: ['session-1']);
+    final product = _product(code: 'REVOKED-1', name: 'مرفوض');
+    await expectLater(service.createProduct(product), throwsA(isA<StateError>()));
+    expect(await database.query('products', where: 'id = ?', whereArgs: [product.id]), isEmpty);
   });
 
   test('creates and retrieves a product with its base unit', () async {
@@ -432,6 +505,35 @@ CatalogProduct _product({required String code, required String name}) {
 /// Minimal in-memory test fixture mirroring only the v8 catalog columns used
 /// by the repository. Production installs use Agent 01's canonical v8 schema.
 Future<void> _createCatalogFixture(DatabaseExecutor db) async {
+  await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER NOT NULL, deleted_at TEXT)');
+  await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER NOT NULL, deleted_at TEXT)');
+  await db.execute('CREATE TABLE user_branch_memberships (user_id TEXT NOT NULL, branch_id TEXT NOT NULL, is_active INTEGER NOT NULL)');
+  await db.execute('''
+    CREATE TABLE active_branch_sessions (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, branch_id TEXT NOT NULL,
+      device_id TEXT, is_active INTEGER NOT NULL, ended_at TEXT, last_seen_at TEXT
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE audit_logs (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+      user_id TEXT, branch_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL,
+      entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT,
+      event_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, prev_hash TEXT NOT NULL,
+      row_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE money_scaled_values (
+      source_table TEXT NOT NULL, source_record_key TEXT NOT NULL,
+      source_column TEXT NOT NULL, currency_code TEXT, value_scaled INTEGER NOT NULL,
+      source_value_text TEXT NOT NULL, scale INTEGER NOT NULL DEFAULT 10000,
+      migration_version INTEGER NOT NULL DEFAULT 9, migrated_at TEXT NOT NULL,
+      PRIMARY KEY (source_table, source_record_key, source_column)
+    )
+  ''');
+
   await db.execute('''
     CREATE TABLE product_categories (
       id TEXT PRIMARY KEY,
