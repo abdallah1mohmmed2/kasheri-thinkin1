@@ -13,7 +13,7 @@ class ReportRowMapper {
     required ReportDefinition definition,
     required Iterable<ReportRecord> records,
   }) {
-    return records.map((record) {
+    return List<ReportRow>.unmodifiable(records.map((record) {
       final values = <String, Object?>{};
       for (final column in definition.columns) {
         if (!record.values.containsKey(column.key)) {
@@ -24,6 +24,6 @@ class ReportRowMapper {
         values[column.key] = record[column.key];
       }
       return ReportRow(definitionId: definition.id, values: values);
-    }).toList(growable: false);
+    }));
   }
 }
