@@ -339,7 +339,8 @@ void main() {
     );
   });
 
-  test('inventory filters preserve quantity and follow FEFO ordering', () async {
+  test('inventory filters preserve quantity and follow FEFO ordering',
+      () async {
     for (final batch in [
       ('later', '2027-03-01', 2),
       ('earlier', '2027-01-01', 3),
