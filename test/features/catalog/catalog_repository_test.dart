@@ -83,6 +83,18 @@ void main() {
     final savedPrice = sidecar.singleWhere((row) => row['value_scaled'] == 199950);
     expect(savedPrice['currency_code'], 'YER');
     expect(await database.query('audit_logs'), isNotEmpty);
+    await expectLater(
+      service.updateProduct(CatalogProduct(
+        id: product.id,
+        branchId: product.branchId,
+        code: product.code,
+        name: product.name,
+        baseUnitName: product.baseUnitName,
+        pricingCurrencyCode: 'USD',
+        avgCostScaled: product.avgCostScaled,
+      )),
+      throwsA(isA<CatalogConflictException>()),
+    );
   });
 
   test('catalog business write rolls back when audit append fails', () async {
