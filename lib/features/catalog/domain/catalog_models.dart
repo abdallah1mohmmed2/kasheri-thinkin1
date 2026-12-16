@@ -44,6 +44,7 @@ class CatalogProduct {
     this.baseUnitName = 'حبة',
     this.trackExpiry = false,
     this.pricingCurrencyCode,
+    this.avgCostScaled,
     this.isActive = true,
   }) : id = id ?? _uuid.v4();
 
@@ -57,6 +58,8 @@ class CatalogProduct {
   final String baseUnitName;
   final bool trackExpiry;
   final String? pricingCurrencyCode;
+  /// Exact v9 scaled integer (scale 10,000); null means preserve existing value.
+  final int? avgCostScaled;
   final bool isActive;
 
   factory CatalogProduct.fromMap(Map<String, Object?> map) {
@@ -71,6 +74,7 @@ class CatalogProduct {
       baseUnitName: map['base_unit_name'] as String? ?? 'حبة',
       trackExpiry: (map['track_expiry'] as int? ?? 0) == 1,
       pricingCurrencyCode: map['pricing_currency_code'] as String?,
+      avgCostScaled: map['avg_cost_scaled'] as int?,
       isActive: (map['is_active'] as int? ?? 1) == 1,
     );
   }
@@ -99,6 +103,9 @@ class CatalogUnit {
     this.barcode,
     this.isBaseUnit = false,
     this.isDefaultSale = false,
+    this.retailPriceScaled,
+    this.wholesalePriceScaled,
+    this.purchasePriceScaled,
   }) : id = id ?? _uuid.v4();
 
   final String id;
@@ -108,6 +115,10 @@ class CatalogUnit {
   final String? barcode;
   final bool isBaseUnit;
   final bool isDefaultSale;
+  /// Exact v9 scaled integers (scale 10,000); null means preserve on update.
+  final int? retailPriceScaled;
+  final int? wholesalePriceScaled;
+  final int? purchasePriceScaled;
 
   factory CatalogUnit.fromMap(Map<String, Object?> map) {
     return CatalogUnit(
@@ -118,6 +129,9 @@ class CatalogUnit {
       barcode: map['barcode'] as String?,
       isBaseUnit: (map['is_base_unit'] as int? ?? 0) == 1,
       isDefaultSale: (map['is_default_sale'] as int? ?? 0) == 1,
+      retailPriceScaled: map['retail_price_scaled'] as int?,
+      wholesalePriceScaled: map['wholesale_price_scaled'] as int?,
+      purchasePriceScaled: map['purchase_price_scaled'] as int?,
     );
   }
 
