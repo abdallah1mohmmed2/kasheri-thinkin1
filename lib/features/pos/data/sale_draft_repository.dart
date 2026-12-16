@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/branch_session_service.dart';
@@ -311,9 +310,13 @@ class SaleDraftRepository {
         ],
       };
 
-  static String _scaledDecimal(int value) =>
-      (value < 0 ? '-' : '') +
-      '${(value.abs() ~/ 10000)}.${(value.abs() % 10000).toString().padLeft(4, '0')}';
+  static String _scaledDecimal(int value) {
+    final sign = value < 0 ? '-' : '';
+    final absoluteValue = value.abs();
+    final whole = absoluteValue ~/ 10000;
+    final fraction = (absoluteValue % 10000).toString().padLeft(4, '0');
+    return '$sign$whole.$fraction';
+  }
 }
 
 class SavedSaleDraft {
