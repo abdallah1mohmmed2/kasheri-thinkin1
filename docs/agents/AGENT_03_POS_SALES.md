@@ -412,3 +412,16 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Requested Agent 01's confirmation of the v9 scaled-money storage mapping and audit behavior, and Agent 02's session-scoped CatalogReader contract.
 - This is a published coordination proposal only. No POS persistence or end-to-end sale implementation is claimed; no schema, other-agent source, integration branch, or main branch was changed.
 - CI run `49823468859` completed successfully on the prior POS code head for Android and Windows. The documentation commit itself still requires a fresh CI run.
+
+
+## POS-owned persistence slice — 2026-12-16
+
+- Added `lib/features/pos/data/sale_draft_repository.dart` on `agent/03-pos-sales`.
+- `SaleDraftRepository.saveHeldDraft` uses exactly one `DatabaseTransactionRunner.run` and the active `BranchSessionContext`; header, line rows, scaled-money sidecar values, idempotency response and Foundation audit append share the runner's SQLite transaction.
+- Persisting a draft creates a `sales_invoices.status = HELD` record and invoice lines only. It deliberately does not create `sales_payments`, cash movements, stock movements, journal entries, customer receivables, or posted status.
+- Every monetary field written for the invoice and its lines is mirrored through `ScaledMoneyStore.write` (scale 10,000); no scaled integer is written directly to a schema-v8 REAL column.
+- Idempotency is scoped by branch + user + request ID and binds the canonical payload hash. Reusing the same key/payload returns the original invoice identity; reusing it with a different payload is rejected.
+- Drafts with no lines, missing invoice/request identifiers, or payment rows are rejected. The payment rejection is intentional: the current screen's payment model is not yet connected to the finance-owned validation/posting API, and saving a held tender as a real payment would be misleading.
+- Product/party/shift branch integrity and fiscal-period checks remain enforced by schema-v8 constraints/triggers; the Foundation runner validates the active session.
+- **Not yet implemented:** final POSTED sale orchestration, tender persistence, Agent 04 stock deduction, Agent 06 journal/COGS/cash/party posting, return posting, and end-to-end rollback tests across all participants. Those must use the same caller-owned transaction.
+- CI must pass Android and Windows on the resulting branch head before this slice is considered verified. No local Flutter/Dart SDK is available in this execution environment.
