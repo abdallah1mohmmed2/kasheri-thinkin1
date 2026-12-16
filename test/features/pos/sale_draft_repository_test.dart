@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/core/database/branch_session_service.dart';
 import 'package:supermarket_erp/core/database/database_transaction_runner.dart';
@@ -10,6 +11,7 @@ import 'package:supermarket_erp/features/pos/data/sale_draft_repository.dart';
 import 'package:supermarket_erp/features/pos/domain/sale_amounts.dart';
 import 'package:supermarket_erp/features/pos/domain/sale_cart.dart';
 import 'package:supermarket_erp/features/pos/domain/sale_draft.dart';
+import 'package:supermarket_erp/features/pos/domain/sale_payment.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -164,8 +166,14 @@ void main() {
       final repository = SaleDraftRepository(
         transactionRunner: DatabaseTransactionRunner(fixture.database),
       );
-      final draft = fixture.draft().addPayment(
-            SalePaymentForTest.cash(),
+      final draft = fixture.draft().setCustomer('held-draft-customer').addPayment(
+            SalePayment(
+              method: SalePaymentMethod.cash,
+              cashAccountId: 'test-cash-account',
+              amount: SaleMoney.parse('1.0000'),
+              currencyCode: 'YER',
+              exchangeRate: SaleMoney.parse('1.0000'),
+            ),
           );
       await expectLater(
         repository.saveHeldDraft(
@@ -271,20 +279,3 @@ class _SaleDraftFixture {
   }
 }
 
-class SalePaymentForTest {
-  static dynamic cash() {
-    // Kept local to the test: a valid payment object is intentionally supplied
-    // only to assert that HELD draft persistence refuses to store tenders.
-    return _cashPayment();
-  }
-
-  static dynamic _cashPayment() {
-    return SalePayment(
-      method: SalePaymentMethod.cash,
-      cashAccountId: 'test-cash-account',
-      amount: SaleMoney.parse('1.0000'),
-      currencyCode: 'YER',
-      exchangeRate: SaleMoney.parse('1.0000'),
-    );
-  }
-}
