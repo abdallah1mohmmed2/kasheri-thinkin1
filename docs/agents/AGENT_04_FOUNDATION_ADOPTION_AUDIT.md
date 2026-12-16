@@ -87,3 +87,16 @@ Required closure:
 - [ ] Temporary trace prints are removed.
 - [x] Android and Windows CI pass on synchronized branch.
 - [x] Branch is synchronized with integration and GitHub reports mergeable.
+
+
+## Follow-up actions — 2026-12-16
+
+- Removed temporary query trace prints from `inventory_repository.dart` (commit `de669db8fe32afbec975b57dd70f70aff9a8af6f`).
+- Requested the authoritative inventory valuation decision and API from Agent 06 in PR #9 (comment `7777168807`). No costing policy is assumed until Agent 06 confirms it.
+- Requested the session/transaction/audit integration contract from Foundation owner in PR #4 (comment `7777169908`).
+- Requested the app navigation registration contract from Foundation owner in PR #4 (comment `7777174146`). Agent 04 did not edit foundation-owned `lib/app.dart` to avoid overwriting another agent's work.
+- Latest push CI run `49823638564` and PR CI run `49823657191` both completed successfully on the current documented/hygiene head, including Android format/analyze/tests/APK and Windows analyze/tests/build.
+
+### Current acceptance status
+
+The code gates remain open until the owners answer and the inventory implementation consumes the approved contracts. CI is green, but this is not evidence that the session/audit, costing, branch isolation, or app navigation requirements are complete. PR #4 remains Draft and unmerged.
