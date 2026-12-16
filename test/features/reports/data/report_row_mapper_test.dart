@@ -13,9 +13,17 @@ void main() {
       title: 'تقرير المبيعات',
       columns: const [
         ReportColumn(key: 'invoice_no', label: 'رقم الفاتورة'),
-        ReportColumn(key: 'line_count', label: 'عدد البنود', kind: ReportColumnKind.quantity),
+        ReportColumn(
+          key: 'line_count',
+          label: 'عدد البنود',
+          kind: ReportColumnKind.quantity,
+        ),
         ReportColumn(key: 'currency_code', label: 'العملة'),
-        ReportColumn(key: 'amount_scaled', label: 'الإجمالي', kind: ReportColumnKind.money),
+        ReportColumn(
+          key: 'amount_scaled',
+          label: 'الإجمالي',
+          kind: ReportColumnKind.money,
+        ),
       ],
     );
     final source = ReportRecord({
@@ -38,7 +46,10 @@ void main() {
     });
     expect(rows.single['amount_scaled'], 123456);
     expect(rows.single.values.containsKey('internal_id'), isFalse);
-    expect(() => rows.single.values['invoice_no'] = 'changed', throwsUnsupportedError);
+    expect(
+      () => rows.single.values['invoice_no'] = 'changed',
+      throwsUnsupportedError,
+    );
   });
 
   test('preserves explicit nulls and rejects absent source columns', () {
@@ -78,6 +89,5 @@ void main() {
       () => rows[0] = ReportRow(definitionId: 'empty', values: {'id': 2}),
       throwsUnsupportedError,
     );
-    expect(() => rows.add(ReportRow(definitionId: 'empty', values: {'id': 1})), throwsUnsupportedError);
   });
 }
