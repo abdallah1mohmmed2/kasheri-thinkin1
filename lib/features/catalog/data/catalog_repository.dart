@@ -337,7 +337,8 @@ class CatalogRepository {
   Future<List<CatalogUnit>> listUnits(String productId) async {
     final rows = await _database.rawQuery(
       '''
-      SELECT u.* FROM product_units_barcodes u
+      SELECT u.*, p.pricing_currency_code AS pricing_currency_code
+      FROM product_units_barcodes u
       JOIN products p ON p.id = u.product_id
       WHERE p.id = ? AND p.branch_id = ? AND p.deleted_at IS NULL
         AND u.deleted_at IS NULL
@@ -345,7 +346,14 @@ class CatalogRepository {
       ''',
       [productId, branchId],
     );
-    return rows.map(CatalogUnit.fromMap).toList(growable: false);
+    return Future.wait(
+      rows.map(
+        (row) => _mapUnit(
+          row,
+          row['pricing_currency_code'] as String?,
+        ),
+      ),
+    );
   }
 
   Future<void> saveUnit(CatalogUnit unit) async {
