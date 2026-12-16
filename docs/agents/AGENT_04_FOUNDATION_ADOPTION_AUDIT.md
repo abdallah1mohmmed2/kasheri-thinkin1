@@ -157,3 +157,14 @@ The code gates remain open until the owners answer and the inventory implementat
 2. Obtain Agent 06's explicit receipt/FEFO/stocktake cost policy, then implement scale-10000 sidecar persistence and rollback/transfer tests; do not infer missing or zero costs.
 3. Inspect and resolve the actual SonarCloud PR #4 security finding.
 4. Keep PR #4 Draft and unmerged until all acceptance gates are implemented and verified.
+
+
+## Contract discovery and owner handoff — 2026-12-16 16:50 UTC
+
+- Inspected Agent 01's actual `branch_session_service.dart`: `BranchSessionService.activeForUser(userId)` returns a `BranchSessionContext?`; `validate` checks active session, membership, branch/user status, and device binding.
+- Inspected Agent 01's `database_transaction_runner.dart`: `DatabaseTransactionRunner(database).run(session:, action:, entityType:, entityId:, operation:)` validates the session and appends the audit-chain record inside the same transaction.
+- Inspected Agent 01's `module_registry_service.dart`: `DashboardActionRegistry.allowedActions` already includes `inventory`; `ModuleRegistryService` and `DashboardActionRegistry` are implemented.
+- Inspected Agent 01's actual `lib/main.dart` and `lib/app.dart`: bootstrap opens SQLite and the app currently renders a static dashboard. There is no authenticated user ID, login/session activation, active-session injection, or dashboard action dispatch in these files. Therefore the feature cannot safely call `activeForUser` yet; there is no authoritative user identity to pass. Foundation owner must supply the app-level authentication/session lifecycle and route DI contract.
+- Inspected Agent 06's current `docs/agents/AGENT_04_INVENTORY.md` and `docs/FINANCE_ACCOUNTING_IMPLEMENTATION.md`: they mention weighted-average costing and integer-safe arithmetic, but do not specify receipt cost basis, landed-cost allocation, FEFO allocation valuation, stocktake variance valuation, currency/rounding, or missing-versus-zero cost semantics. No operational formula can safely be inferred.
+- Posted concrete follow-up handoffs: PR #4 comment `7778529501` asks Foundation to own app-level authenticated-user/session activation and dashboard action/DI; PR #9 comment `7778530534` asks Finance to publish the exact weighted-average and inventory valuation formulas/DTO/tests.
+- No inventory code was changed in this discovery pass. This avoids introducing a fake session, changing foundation-owned app files, or inventing accounting policy. PR #4 remains Draft; functional gates remain open.
