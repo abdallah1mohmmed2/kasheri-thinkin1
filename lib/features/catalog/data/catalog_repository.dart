@@ -254,6 +254,45 @@ class CatalogRepository {
           throw const CatalogConflictException('غيّر الوحدة الأساسية من شاشة إدارة الوحدات حتى تبقى علاقة الوحدة متطابقة');
         }
         final oldCurrency = current.first['pricing_currency_code'] as String?;
+        if (oldCurrency != product.pricingCurrencyCode) {
+          final currentCost = await ScaledMoneyStore.read(
+            txn,
+            table: 'products',
+            primaryKey: {'id': product.id},
+            column: 'avg_cost',
+          );
+          if (currentCost != null && currentCost != 0) {
+            throw const CatalogConflictException(
+              'لا يمكن تغيير عملة الصنف بعد تسجيل تكلفة؛ أنشئ إجراء إعادة تسعير صريحاً.',
+            );
+          }
+          final units = await txn.query(
+            'product_units_barcodes',
+            columns: ['id'],
+            where: 'product_id = ? AND deleted_at IS NULL',
+            whereArgs: [product.id],
+          );
+          for (final unit in units) {
+            final unitId = unit['id']! as String;
+            for (final field in const [
+              'retail_price',
+              'wholesale_price',
+              'purchase_price',
+            ]) {
+              final value = await ScaledMoneyStore.read(
+                txn,
+                table: 'product_units_barcodes',
+                primaryKey: {'id': unitId},
+                column: field,
+              );
+              if (value != null && value != 0) {
+                throw const CatalogConflictException(
+                  'لا يمكن تغيير عملة الصنف بعد تسجيل أسعار للوحدات؛ أعد تسعيرها أولاً.',
+                );
+              }
+            }
+          }
+        }
         final values = product.toMap()..remove('id')..remove('branch_id');
         values['updated_at'] = DateTime.now().toUtc().toIso8601String();
         await txn.update('products', values, where: 'id = ? AND branch_id = ? AND deleted_at IS NULL', whereArgs: [product.id, branchId]);
