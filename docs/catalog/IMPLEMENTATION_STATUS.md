@@ -189,3 +189,14 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Removed the temporary diagnostic step and restored the normal enforcing repository-wide format gate. Workflow cleanup commit: `dc5ffc1` (`dc5ffc1b295aba7f3ba9916fca765e4da7a7d81f`).
 - Run **49309235368** completed with Windows analyze, tests, and Windows build passing. Android's diagnostic identified the formatting mismatch; its formatter gate failed, so Android analyze, tests, and APK build were skipped.
 - A new CI run on the updated branch head is required to verify the source correction and both platform pipelines. No Android pass or overall CI success is claimed until that run completes.
+
+
+## 17. Foundation adoption and catalog integration tests — 2026-12-16
+
+- Synchronized the latest accepted `integration/supermarket-erp` foundation into this feature branch with a two-parent merge commit `a1e932a`. The integration branch is now the merge base; the catalog branch is no longer behind it. No shared Foundation-owned file was overwritten, and `lib/app.dart` remains under Foundation/navigation ownership.
+- Catalog writes now require a validated `BranchSessionContext` and route through `DatabaseTransactionRunner`. Product/category/unit mutations and the SHA-256 audit append therefore share one transaction; explicit `branch_id` predicates remain in product/unit reads and writes.
+- Adopted `ScaledMoneyStore` for `products.avg_cost` and `product_units_barcodes.retail_price`, `wholesale_price`, and `purchase_price`. Models expose scaled integer values only; the legacy REAL fields are written only as compatibility mirrors by the shared store. Unit-price currency is inherited from the parent product's `pricing_currency_code`; product currency changes refresh sidecar currency metadata for the product and its units without converting amounts.
+- Added repository tests for scaled values, currency metadata, audit append, rollback when audit append fails, and rejection of writes after session revocation.
+- Added `catalog_foundation_integration_test.dart` to execute the canonical schema v8 SQL, apply v9/v10 migrations, activate a real branch session, create a catalog product and unit, verify exact scaled prices, and validate the audit hash chain.
+- Latest code commit at this checkpoint: `8201e92`. CI run **49824935509** (push) and PR run **49824955635** were queued/pending at the time of this update. Do not claim these new integration tests pass until both Android and Windows jobs finish.
+- Remaining integration gate: Foundation owns app navigation/session bootstrap. The current dashboard still has placeholder tiles and does not yet supply an authenticated active branch session to the catalog screen. Do not create a fake production session or bypass the shared session provider. Catalog price entry UI also requires a focused UI follow-up; repository/model persistence now supports scaled values.
