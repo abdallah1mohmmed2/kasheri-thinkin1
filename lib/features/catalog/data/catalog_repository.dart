@@ -124,8 +124,8 @@ class CatalogRepository {
         final children = await txn.query('product_categories', columns: ['id'],
           where: 'parent_id = ? AND deleted_at IS NULL', whereArgs: [categoryId], limit: 1);
         final products = await txn.query('products', columns: ['id'],
-          where: 'category_id = ? AND deleted_at IS NULL AND branch_id = ?',
-          whereArgs: [categoryId, branchId], limit: 1);
+          where: 'category_id = ? AND deleted_at IS NULL',
+          whereArgs: [categoryId], limit: 1);
         if (children.isNotEmpty || products.isNotEmpty) throw const CatalogConflictException('انقل الأصناف والتصنيفات الفرعية قبل إيقاف هذا التصنيف');
         final count = await txn.update('product_categories',
           {'deleted_at': DateTime.now().toUtc().toIso8601String()},
