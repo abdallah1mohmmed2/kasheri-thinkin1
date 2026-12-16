@@ -64,6 +64,16 @@ class CatalogRepository {
     return rows.map(CatalogCategory.fromMap).toList(growable: false);
   }
 
+  Future<List<String>> listActiveCurrencyCodes() async {
+    final rows = await _database.query(
+      'currencies',
+      columns: ['code'],
+      where: 'is_active = 1',
+      orderBy: 'code ASC',
+    );
+    return rows.map((row) => row['code']! as String).toList(growable: false);
+  }
+
   Future<void> saveCategory(CatalogCategory category) async {
     await _transactionRunner.run<void>(
       session: session, action: 'CATALOG_CATEGORY_SAVED',
