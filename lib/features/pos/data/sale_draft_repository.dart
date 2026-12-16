@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/branch_session_service.dart';
 import '../../../core/database/database_transaction_runner.dart';
 import '../../../core/database/scaled_money_store.dart';
+import '../domain/sale_amounts.dart';
 import '../domain/sale_draft.dart';
 
 /// Persists an editable POS draft as a HELD invoice.
