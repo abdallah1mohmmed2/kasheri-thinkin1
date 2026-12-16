@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/database/scaled_money_codec.dart';
 import '../application/catalog_service.dart';
 import '../domain/catalog_models.dart';
 
@@ -180,6 +181,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
   final _name = TextEditingController();
   final _factor = TextEditingController(text: '1');
   final _barcode = TextEditingController();
+  final _retailPrice = TextEditingController();
+  final _wholesalePrice = TextEditingController();
+  final _purchasePrice = TextEditingController();
   bool _defaultSale = false;
   bool _baseUnit = false;
   String? _editingUnitId;
@@ -195,6 +199,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
     _name.dispose();
     _factor.dispose();
     _barcode.dispose();
+    _retailPrice.dispose();
+    _wholesalePrice.dispose();
+    _purchasePrice.dispose();
     super.dispose();
   }
 
@@ -209,6 +216,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
       _name.text = unit.unitName;
       _factor.text = unit.conversionFactor.toString();
       _barcode.text = unit.barcode ?? '';
+      _retailPrice.text = ScaledMoneyCodec.format(unit.retailPriceScaled ?? 0);
+      _wholesalePrice.text = ScaledMoneyCodec.format(unit.wholesalePriceScaled ?? 0);
+      _purchasePrice.text = ScaledMoneyCodec.format(unit.purchasePriceScaled ?? 0);
       _baseUnit = unit.isBaseUnit;
       _defaultSale = unit.isDefaultSale;
     });
@@ -218,6 +228,10 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
     final factor = double.tryParse(_factor.text);
     if (factor == null) return;
     try {
+      int? scaled(TextEditingController controller) {
+        final value = controller.text.trim();
+        return value.isEmpty ? null : ScaledMoneyCodec.toScaled(value);
+      }
       await widget.service.saveUnit(
         CatalogUnit(
           id: _editingUnitId,
@@ -227,6 +241,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
           barcode: _barcode.text,
           isBaseUnit: _baseUnit,
           isDefaultSale: _defaultSale,
+          retailPriceScaled: scaled(_retailPrice),
+          wholesalePriceScaled: scaled(_wholesalePrice),
+          purchasePriceScaled: scaled(_purchasePrice),
         ),
       );
       setState(() {
@@ -234,6 +251,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
         _name.clear();
         _factor.text = '1';
         _barcode.clear();
+        _retailPrice.clear();
+        _wholesalePrice.clear();
+        _purchasePrice.clear();
         _baseUnit = false;
         _defaultSale = false;
       });
@@ -306,6 +326,28 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
                 labelText: 'الباركود (اختياري)',
               ),
             ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'الأسعار بعملة الصنف: ${widget.product.pricingCurrencyCode ?? 'غير محددة'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            TextField(
+              controller: _retailPrice,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'سعر البيع بالتجزئة'),
+            ),
+            TextField(
+              controller: _wholesalePrice,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'سعر البيع بالجملة'),
+            ),
+            TextField(
+              controller: _purchasePrice,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'سعر الشراء'),
+            ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('جعلها الوحدة الأساسية (معامل التحويل 1)'),
@@ -337,6 +379,9 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
               _name.clear();
               _factor.text = '1';
               _barcode.clear();
+              _retailPrice.clear();
+              _wholesalePrice.clear();
+              _purchasePrice.clear();
               _baseUnit = false;
               _defaultSale = false;
             }),
