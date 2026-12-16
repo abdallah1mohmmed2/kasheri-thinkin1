@@ -41,12 +41,15 @@ void main() {
 
     expect(rows, hasLength(1));
     expect(rows.single.definitionId, 'sales');
-    expect(rows.single.values, {
-      'invoice_no': 'S-1',
-      'line_count': 3,
-      'currency_code': 'YER',
-      'amount_scaled': 123456,
-    });
+    expect(
+      rows.single.values,
+      {
+        'invoice_no': 'S-1',
+        'line_count': 3,
+        'currency_code': 'YER',
+        'amount_scaled': 123456,
+      },
+    );
     expect(rows.single['amount_scaled'], 123456);
     expect(rows.single.values.containsKey('internal_id'), isFalse);
     expect(
