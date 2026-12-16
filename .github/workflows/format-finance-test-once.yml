@@ -1,6 +1,7 @@
 name: Format finance rollback test once
 on:
-  workflow_dispatch:
+  push:
+    branches: [agent/06-finance-treasury]
 permissions:
   contents: write
 jobs:
