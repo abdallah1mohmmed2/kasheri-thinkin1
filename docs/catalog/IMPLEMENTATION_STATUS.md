@@ -217,3 +217,11 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Catalog price entry now uses the active currency list and the shared decimal-string-to-scaled codec. Unit price edits are persisted as integer scale-10,000 values through the shared sidecar store.
 - Product currency changes are rejected when the product already has non-zero cost or any unit has non-zero retail/wholesale/purchase prices. This prevents silently reinterpreting an existing amount in a different currency; a future explicit re-pricing use case must handle conversion/approval separately.
 - Added a regression test for this currency guard. CI must verify the final branch head; no result is claimed before both platform jobs complete.
+
+
+## 20. Final repository consistency checks — 2026-12-16
+
+- Corrected unit-list hydration so the unit/barcode management UI reads all three price fields from `money_scaled_values` and receives the parent product currency; it no longer displays default zero values from the legacy REAL row mapper.
+- Category archive now checks for linked products across all branches because product categories are shared/global, while product and unit operations remain explicitly scoped to the active branch.
+- Repaired the currency/price validation source after a malformed intermediate edit and verified the committed file is complete. Added a regression assertion that `listUnits` returns exact scaled values.
+- Final verification is pending on the latest commit; do not rely on earlier cancelled runs.
