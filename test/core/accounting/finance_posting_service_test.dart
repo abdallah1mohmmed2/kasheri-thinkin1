@@ -165,6 +165,94 @@ void main() {
   );
 
   test(
+    'voucher rollback is atomic at every persistence boundary',
+    () async {
+      const failureStages = [
+        'journal_line_saved',
+        'journal_posted',
+        'voucher_saved',
+        'voucher_ledger_saved',
+        'idempotency_saved',
+      ];
+
+      for (final stage in failureStages) {
+        await database.delete('vouchers');
+        await database.delete('journal_entries');
+        await database.delete('journal_lines');
+        await database.delete('lah_alayh_ledger');
+        await database.delete('idempotency_keys');
+        await database.delete('audit_logs');
+        await database.delete(
+          'money_scaled_values',
+          where: 'source_table != ?',
+          whereArgs: ['cash_accounts'],
+        );
+
+        final service = FinancePostingService(
+          database: database,
+          runner: DatabaseTransactionRunner(database),
+          onStage: (current) {
+            if (current == stage) {
+              throw StateError('injected failure at $stage');
+            }
+          },
+        );
+        final amount = Money.parse('10.00');
+        final draft = VoucherDraft(
+          type: VoucherType.receipt,
+          partyId: 'party-1',
+          amount: amount,
+          currencyCode: 'YER',
+          cashAccount: const CashAccountSnapshot(
+            id: 'cash-1',
+            currencyCode: 'YER',
+            isActive: true,
+          ),
+        );
+        final lines = [
+          JournalLineDraft(
+            accountId: 'cash-chart',
+            side: JournalSide.debit,
+            amount: amount,
+          ),
+          JournalLineDraft(
+            accountId: 'party-chart',
+            side: JournalSide.credit,
+            amount: amount,
+            partyId: 'party-1',
+          ),
+        ];
+
+        await expectLater(
+          service.postVoucher(
+            session: session,
+            draft: draft,
+            journalLines: lines,
+            requestId: 'rollback-$stage',
+          ),
+          throwsA(isA<StateError>()),
+          reason: 'Failure at $stage must abort the whole posting.',
+        );
+
+        expect(await database.query('vouchers'), isEmpty, reason: stage);
+        expect(await database.query('journal_entries'), isEmpty, reason: stage);
+        expect(await database.query('journal_lines'), isEmpty, reason: stage);
+        expect(await database.query('lah_alayh_ledger'), isEmpty, reason: stage);
+        expect(await database.query('idempotency_keys'), isEmpty, reason: stage);
+        expect(await database.query('audit_logs'), isEmpty, reason: stage);
+        final cash = await database.query('cash_accounts');
+        expect(cash.single['current_balance'], 100, reason: stage);
+        final scaled = await database.query(
+          'money_scaled_values',
+          where: 'source_table=? AND source_column=?',
+          whereArgs: ['cash_accounts', 'current_balance'],
+        );
+        expect(scaled.single['value_scaled'], 1000000, reason: stage);
+      }
+    },
+  );
+
+  test(
     'cash transfer posts journal and updates both scaled balances once',
     () async {
       await database.insert('chart_of_accounts', {
