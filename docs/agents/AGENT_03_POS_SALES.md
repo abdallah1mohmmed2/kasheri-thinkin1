@@ -389,3 +389,15 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Formatting repair commit: `aedb7e065c39796b04353b8a0ff1508f9bd59f6f`.
 - In the original run, Windows passed `flutter analyze --no-fatal-infos`, `flutter test`, and `flutter build windows`. A fresh CI run on the new branch head is required to verify Android formatting, analysis, tests, and APK build.
 - The formatter probe ran on temporary branch `agent/03-format-probe`; it is isolated from the POS PR and must be removed after artifact extraction. PR #1 remains open and unmerged.
+
+
+## Synchronization checkpoint — 2026-12-16
+
+- Project owner explicitly authorized merging the latest `integration/supermarket-erp` into `agent/03-pos-sales`, while keeping the integration branch and `main` unchanged.
+- Reverse synchronization PR #13 (base: `agent/03-pos-sales`, head: `integration/supermarket-erp`) was merged successfully using a normal merge commit: `191d9e1ed8c5fbb9f67f52f7d10a80713442678b`.
+- The POS branch now contains the integration head `58517fba664da0fe4929a598a1eef4872b948c00`; comparison reports 0 commits behind and 88 commits ahead. No force-push was used.
+- PR #1 remains open and unmerged, targeting `integration/supermarket-erp`.
+- CI for merge commit `191d9e1ed8c5fbb9f67f52f7d10a80713442678b` started as run [49823201110](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/49823201110). At documentation time Android and Windows jobs were still in progress; no pass/fail claim is made.
+- The published foundation now provides `DatabaseTransactionRunner.run`, `BranchSessionContext`, and `ScaledMoneyStore`. These are available on the POS branch.
+- Inventory's caller-transaction API `InventoryRepository.deductSaleStockInTransaction` exists on `agent/04-inventory`, but that feature branch/PR #4 is not yet merged into integration. Finance's current `FinancePostingService` on `agent/06-finance-treasury` exposes `postJournal`, `postVoucher`, and `transferCash`, but no sale-specific public posting method accepting an existing `Transaction`. PR #9 is still open.
+- Therefore production orchestration must not yet claim stock + financial posting is wired end-to-end. POS must not call inventory's database-opening wrapper from inside the outer transaction, and must not call Finance methods that start their own runner transaction. The remaining required dependency is a finance sale-posting API that accepts the caller's transaction (including journal, cash/party ledger, COGS and audit-compatible writes), plus the approved return-line migration contract from Agent 01.
