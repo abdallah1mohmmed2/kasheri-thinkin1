@@ -100,3 +100,21 @@ Required closure:
 ### Current acceptance status
 
 The code gates remain open until the owners answer and the inventory implementation consumes the approved contracts. CI is green, but this is not evidence that the session/audit, costing, branch isolation, or app navigation requirements are complete. PR #4 remains Draft and unmerged.
+
+## Verification refresh — 2026-12-16 16:10 UTC
+
+- Latest Agent 04 head: 63a64f961ed8772073742d32815298be679e347e.
+- Full Flutter CI run #49841138594: Android and Windows jobs both completed successfully. Android passed format, analyze, tests, and debug APK build; Windows passed analyze, tests, and Windows build.
+- Inventory UI diagnostic #49841113576: succeeded.
+- Dart formatting #49841113598: succeeded.
+- PR #4 remains open, Draft, unmerged; GitHub reports mergeable but merge state is unstable.
+- SonarCloud PR Quality Gate remains failed on Security Rating C for New Code (required A), comment #7777256723.
+- Rechecked PR #4 and PR #9 comments at this refresh: no response from the Foundation owner on session/navigation wiring and no response from Agent 06 on inventory valuation/cost policy.
+
+### Current next actions / non-claims
+
+- Do not treat green Android/Windows CI as feature acceptance. Session-bound runner/audit, branch-derived authorization, scaled-money adoption, approved valuation semantics, and navigation remain open.
+- The shared contract document specifies the required BranchSessionContext + DatabaseTransactionRunner behavior, but the exact feature construction/wiring path is still not provided by the Foundation owner. Do not invent a session or edit foundation-owned lib/app.dart.
+- Do not write scaled inventory costs, stocktake values, or sale allocation cost snapshots until Agent 06 confirms the authoritative cost source, valuation basis, currency, and missing/zero-cost rules.
+- SonarCloud's failing new-code security finding must be inspected and resolved before requesting final review; do not waive or suppress it without understanding the issue.
+- Keep PR #4 Draft and unmerged until all items above are closed and verified.
