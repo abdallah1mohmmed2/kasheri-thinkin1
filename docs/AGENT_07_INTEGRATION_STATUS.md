@@ -138,3 +138,15 @@ The schema-backed query tests explicitly disable foreign-key enforcement because
 5. Implement PDF/thermal output only after the shared template, approved fonts/assets, printing API, and Android/Windows package ownership are settled.
 
 CI green validates the current code and platform builds; it does not mean the above product/integration deliverables are complete.
+
+
+## Report query review, row projection, and owner contracts — 2026-12-16
+
+- Reviewed the current SQL against the accepted shared foundation contract and canonical Schema v8 table definitions. The shared foundation is now present on integration (runtime schema v10: v8 baseline plus v9 scaled-money sidecar and v10 registries); this Agent 07 branch has not yet adopted the managed provider for a production query factory.
+- Kept report SQL read-only and non-financial: current document queries return identity/date/status/currency metadata and line counts, not calculated financial totals. Party ledger remains scoped through branch-owned parties because the ledger table has no direct branch key; shared-party ledger rows must not be exposed until a branch-safe relation is supplied.
+- Added immutable ReportRow and ReportRowMapper. The mapper projects only ReportDefinition columns, preserves raw values and explicit nulls, rejects missing declared source columns, and performs no calculation, conversion, formatting, or quantity rounding.
+- Added mapper tests for projection, ignored extra fields, null preservation, missing source columns, immutable values, and empty result lists.
+- Expanded SQLite query edge tests for purchase status and inclusive date boundaries, sales-return inclusive date boundaries, soft-deleted sales exclusion, and nullable party metadata.
+- Added docs/REPORT_DATA_CONTRACTS.md specifying the exact evidence required from Agents 01–06 before report adapters may consume their persisted data. It explicitly blocks financial recomputation, cross-currency aggregation, and invented quantity precision.
+- Shared templates contract is present on integration, but a shared ReportTemplate implementation is not. No competing template, report UI, PDF, or thermal output was created.
+- GitHub Actions runs were triggered for the new commits; their results must be checked on the final branch head before acceptance. No test/build pass is claimed by this documentation update.
