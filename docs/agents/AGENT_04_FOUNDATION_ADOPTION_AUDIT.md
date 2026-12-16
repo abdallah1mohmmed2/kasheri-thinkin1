@@ -118,3 +118,22 @@ The code gates remain open until the owners answer and the inventory implementat
 - Do not write scaled inventory costs, stocktake values, or sale allocation cost snapshots until Agent 06 confirms the authoritative cost source, valuation basis, currency, and missing/zero-cost rules.
 - SonarCloud's failing new-code security finding must be inspected and resolved before requesting final review; do not waive or suppress it without understanding the issue.
 - Keep PR #4 Draft and unmerged until all items above are closed and verified.
+
+
+## Verification refresh — 2026-12-16 19:20 UTC
+
+- Latest head at refresh: `bddc3c93fbb5f4aef2336ad245be76652136f502`.
+- Flutter CI run `49843377624` is running on this exact head. At the time of this refresh, both Android and Windows jobs are still `in_progress`; no pass/fail claim is made.
+- PR #4 remains open and Draft. GitHub reports `mergeable=true` but `mergeable_state=unstable`.
+- Rechecked PR #4 and PR #9 comments: no response from Agent 01 or Agent 06 with the required canonical wiring or costing contract.
+- Escalation comments posted: PR #4 comment `7777667477` requests the exact active-session, runner/audit and module-navigation APIs/paths; PR #9 comment `7777668509` requests the approved receipt/FEFO/stocktake valuation, currency/rounding and finance allocation contract.
+- No speculative inventory cost, fake session, or edit to foundation-owned `lib/app.dart` was made. The functional acceptance gates remain open pending owner decisions and implementation/tests.
+- SonarCloud's last visible PR #4 result remains Security Rating C on New Code (required A); no issue-specific finding was available in the GitHub PR comment itself, so no security suppression or speculative code change was made.
+
+### Immediate next actions
+
+1. Wait for both jobs in run `49843377624` and diagnose any failing job from its logs.
+2. Once Agent 01 supplies canonical session/navigation wiring, adopt it only in Agent 04-owned files and add branch-isolation plus audit-failure rollback tests.
+3. Once Agent 06 supplies the valuation contract, adopt `ScaledMoneyStore` for the approved inventory cost fields and add sidecar/mirror/rollback tests.
+4. Inspect and resolve the concrete SonarCloud new-code security finding(s), then rerun the full checks.
+5. Keep PR #4 Draft and unmerged until all gates pass.
