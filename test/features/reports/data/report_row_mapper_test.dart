@@ -70,6 +70,14 @@ void main() {
     );
     final rows = mapper.mapRecords(definition: definition, records: []);
     expect(rows, isEmpty);
+    expect(
+      () => rows.add(ReportRow(definitionId: 'empty', values: {'id': 1})),
+      throwsUnsupportedError,
+    );
+    expect(
+      () => rows[0] = ReportRow(definitionId: 'empty', values: {'id': 2}),
+      throwsUnsupportedError,
+    );
     expect(() => rows.add(ReportRow(definitionId: 'empty', values: {'id': 1})), throwsUnsupportedError);
   });
 }
