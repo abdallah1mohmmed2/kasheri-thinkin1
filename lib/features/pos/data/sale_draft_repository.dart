@@ -54,7 +54,8 @@ class SaleDraftRepository {
       invoiceNo: normalizedInvoiceNo,
       shiftId: shiftId,
     );
-    final payloadHash = sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+    final payloadHash =
+        sha256.convert(utf8.encode(jsonEncode(payload))).toString();
     final idempotencyKey =
         'pos-held:${session.branchId}:${session.userId}:$normalizedRequestId';
 
@@ -90,7 +91,9 @@ class SaleDraftRepository {
           }
           final response = row['response_body'] as String?;
           if (response == null || response.isEmpty) {
-            throw StateError('The previous draft request has no saved result.');
+            throw StateError(
+              'The previous draft request has no saved result.',
+            );
           }
           final decoded = jsonDecode(response) as Map<String, dynamic>;
           return SavedSaleDraft(
