@@ -74,6 +74,11 @@ void main() {
     expect(unit.retailPriceScaled, 199950);
     expect(unit.wholesalePriceScaled, 180000);
     expect(unit.purchasePriceScaled, 150000);
+    final listedUnit = (await service.listUnits(product.id))
+        .singleWhere((value) => value.id == unit.id);
+    expect(listedUnit.retailPriceScaled, 199950);
+    expect(listedUnit.wholesalePriceScaled, 180000);
+    expect(listedUnit.purchasePriceScaled, 150000);
     final legacy = await database.query('product_units_barcodes',
       columns: ['retail_price'], where: 'id = ?', whereArgs: [unit.id]);
     expect((legacy.single['retail_price'] as num).toString(), '19.995');
