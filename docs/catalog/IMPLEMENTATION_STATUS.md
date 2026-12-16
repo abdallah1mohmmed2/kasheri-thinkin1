@@ -210,3 +210,10 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Added canonical integration coverage for the module factory.
 - Current branch head at this checkpoint: `1063a67`. The new CI run **49825692613** is queued; its PR counterpart is **49825646161**. Earlier runs were cancelled by newer commits while the integration work was being committed. Await the final head's Android and Windows results before claiming completion.
 - App/dashboard navigation remains Foundation-owned; the catalog module is now ready to be registered by the shared shell once the authenticated active-branch session is available.
+
+
+## 19. Currency safety — 2026-12-16
+
+- Catalog price entry now uses the active currency list and the shared decimal-string-to-scaled codec. Unit price edits are persisted as integer scale-10,000 values through the shared sidecar store.
+- Product currency changes are rejected when the product already has non-zero cost or any unit has non-zero retail/wholesale/purchase prices. This prevents silently reinterpreting an existing amount in a different currency; a future explicit re-pricing use case must handle conversion/approval separately.
+- Added a regression test for this currency guard. CI must verify the final branch head; no result is claimed before both platform jobs complete.
