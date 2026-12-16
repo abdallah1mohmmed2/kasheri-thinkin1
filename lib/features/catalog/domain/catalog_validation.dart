@@ -55,6 +55,7 @@ class CatalogValidator {
       baseUnitName: baseUnit,
       trackExpiry: product.trackExpiry,
       pricingCurrencyCode: product.pricingCurrencyCode,
+      avgCostScaled: product.avgCostScaled,
       isActive: product.isActive,
     );
   }
@@ -103,6 +104,9 @@ class CatalogValidator {
       barcode: barcode,
       isBaseUnit: unit.isBaseUnit,
       isDefaultSale: unit.isDefaultSale,
+      retailPriceScaled: unit.retailPriceScaled,
+      wholesalePriceScaled: unit.wholesalePriceScaled,
+      purchasePriceScaled: unit.purchasePriceScaled,
     );
   }
 
