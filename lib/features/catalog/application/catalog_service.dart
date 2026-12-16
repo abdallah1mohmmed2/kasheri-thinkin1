@@ -49,6 +49,10 @@ class CatalogService implements CatalogReader {
     );
   }
 
+  Future<List<String>> listActiveCurrencyCodes() {
+    return _repository.listActiveCurrencyCodes();
+  }
+
   @override
   Future<List<CatalogCategory>> listCategories() {
     return _repository.listCategories();
