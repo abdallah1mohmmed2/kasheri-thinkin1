@@ -82,3 +82,56 @@ boundary. It does not yet establish a production screen/call site, nor does it
 provide authoritative invoice totals, sales-return netting, purchase totals,
 inventory valuation, or COGS. Those remain blocked on persisted read contracts
 from Agents 03–05 and finance/inventory costing integration.
+
+
+## Integration checkpoint — full database and owner adapters
+
+The report query layer now has a production constructor,
+`SqliteReportQueries.fromProvider(SqliteDatabase provider)`. It awaits the
+foundation-owned `provider.database` connection and binds scaled-money reads
+to `ScaledMoneyStore.read` on that same connection. It does not open or own a
+second SQLite connection. The injectable constructor remains available for
+isolated tests and reviewed owner adapters.
+
+A new full-schema integration test installs the complete canonical
+`database/migrations/0001_initial_schema.sql`, applies the actual v9 and v10
+migration implementations, and runs sales, sales-return, inventory-batch,
+purchase, and party-ledger projections against the resulting runtime schema.
+It verifies the full object inventory and branch isolation. Ledger money is
+written/read through the actual `ScaledMoneyStore`; a missing sidecar value
+must fail closed. This supplements rather than replaces the focused eleven
+table query tests.
+
+### Owner-adapter acceptance state
+
+- **Agent 03 — POS/Sales (PR #1 open):** the current PR title and delivered
+  scope establish exact-money and sale-total domain primitives, not yet a
+  merged persisted invoice/return/payment read contract. Reports therefore
+  expose invoice identity, status, date, currency and line count only. They
+  do not derive or publish invoice totals, payment totals, COGS, or return
+  netting. Add those projections only after Agent 03 publishes the persisted
+  read API, status inclusion rules, and original-line linkage.
+- **Agent 04 — Inventory (PR #4 open):** the feature PR is not yet merged.
+  Report inventory projection remains a read-only structural view of
+  Schema v8 batch/warehouse/product fields. It does not calculate available
+  stock, valuation, average cost, or COGS. Adopt the owner repository/service
+  once its public read contract and quantity/costing semantics are accepted.
+- **Agent 05 — Purchasing (PR #11 open):** current scope is supplier and
+  purchase-invoice drafts. The report query preserves invoice status and
+  currency and does not infer that a draft is a liability, posted purchase,
+  completed receipt, or stock movement. Purchase totals and return/receipt
+  reporting remain gated on the owner's persisted lifecycle and linkage
+  contract.
+- **Agent 06 — Finance/Treasury (PR #9 open):** the finance branch publishes
+  `FinancePostingService.partyBalance(partyId:, currencyCode:, branchId:)`
+  as the authoritative signed scaled balance read. The report adapter accepts
+  that result through `PartyBalanceReportReader`; the application binding
+  must delegate to this API and preserve one row per party/currency. Do not
+  replace it with a sum of ledger rows. Shared-party ledger rows remain
+  excluded until Finance provides a branch-safe ledger relation.
+
+The four feature PRs above remain separate and unmerged at this checkpoint.
+Agent 07 does not merge or edit their branches. No feature-local report
+template, report screen, navigation route, PDF, or thermal implementation is
+introduced. Those remain blocked by the missing shared template implementation
+and approved printing API/package ownership.
