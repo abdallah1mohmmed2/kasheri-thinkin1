@@ -298,7 +298,9 @@ void main() {
     },
   );
 
-  test('fails closed when a full-schema ledger row lacks sidecar money', () async {
+  test(
+    'fails closed when a full-schema ledger row lacks sidecar money',
+    () async {
     await db.insert('lah_alayh_ledger', {
       'id': 'ledger-unscaled-report',
       'party_id': 'party-report-a',
@@ -316,5 +318,6 @@ void main() {
       reports.partyLedger(branchId: branchA, range: range),
       throwsA(isA<StateError>()),
     );
-  });
+    },
+  );
 }
