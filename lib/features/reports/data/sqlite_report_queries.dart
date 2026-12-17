@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../../core/database/scaled_money_store.dart';
+import '../../../core/database/sqlite_database.dart';
 import '../domain/report_models.dart';
 
 /// Immutable row returned by a read-only report query.
@@ -47,6 +49,30 @@ class SqliteReportQueries {
 
   final DatabaseExecutor _database;
   final ScaledMoneyReportReader _readScaledMoney;
+
+  /// Creates the production report reader from the shared database provider.
+  ///
+  /// This awaits the provider-owned connection and binds monetary reads to
+  /// the foundation ScaledMoneyStore. It never opens a second SQLite handle.
+  static Future<SqliteReportQueries> fromProvider(
+    SqliteDatabase provider,
+  ) async {
+    final database = await provider.database;
+    return SqliteReportQueries(
+      database,
+      readScaledMoney: ({
+        required String table,
+        required Map<String, Object?> primaryKey,
+        required String column,
+      }) =>
+          ScaledMoneyStore.read(
+        database,
+        table: table,
+        primaryKey: primaryKey,
+        column: column,
+      ),
+    );
+  }
 
   Future<List<ReportRecord>> sales({
     required String branchId,
