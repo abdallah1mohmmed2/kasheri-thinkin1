@@ -1,6 +1,6 @@
 # Agent 05 — Purchasing Progress
 
-Updated: 2026-12-14
+Updated: 2026-12-17
 
 ## Branch and integration boundary
 - Working branch: `agent/05-purchasing`.
@@ -16,22 +16,24 @@ Updated: 2026-12-14
   - Validates supplier fields and soft-deactivates records; does not write balances.
 - `lib/features/purchasing/data/purchase_invoice_draft_repository.dart`
   - Creates, edits, retrieves, lists/searches and soft-deletes purchase invoice DRAFT headers.
-  - Validates supplier eligibility/type, branch ownership, currency, invoice date and optional warehouse.
+  - Validates supplier eligibility/type, branch ownership, active currency and optional same-branch warehouse. Invoice and expiry dates require canonical valid `YYYY-MM-DD` values.
 - `lib/features/purchasing/data/purchase_invoice_draft_items_repository.dart`
   - Lazily creates a separate additive `purchase_invoice_draft_items` table using `CREATE TABLE IF NOT EXISTS`; does not alter Schema v8.
   - Stores quantity, bonus quantity, conversion factor, unit cost, discount and line total as scaled SQLite INTEGER values (scale 10,000).
-  - Supports add, update, remove, list and draft-total calculation using integer/BigInt arithmetic.
+  - Supports add, update, remove, list and draft-total calculation using integer/BigInt arithmetic; line and aggregate totals reject signed-int64 overflow.
   - Validates draft status/branch, active branch or shared products, product units, conversion factor, positive quantity, bonus, costs, discounts and expiry date.
-- Tests cover supplier CRUD/isolation, draft header validation/isolation, draft-line scaled totals, product/unit validation, invalid values, update/removal and draft status/branch isolation.
+- Tests cover supplier CRUD/isolation, draft header validation/isolation, duplicate invoice number, canonical dates, draft-line scaled totals, product/unit validation, invalid values, update/removal, empty draft, aggregate overflow and draft status/branch isolation.
 
 ## Deliberate safety boundary
 - Draft lines are not written to Schema v8's REAL-valued `purchase_invoice_items` or legacy invoice header totals.
 - No purchase posting, payment allocation, supplier balance update, journal entry, cash mutation, inventory receipt, batch creation or stock movement is performed.
-- This branch slice is the purchasing data/repository layer. A completed purchasing UI and end-to-end posting workflow are not claimed.
+- The Arabic RTL purchasing workspace supports supplier creation/listing, draft header creation/listing, draft line entry and draft total preview. It does not expose posting or receipt actions.
+- Draft hand-off boundaries for Agents 01, 04, 06 and 07 are documented in `docs/contracts/PURCHASING_DRAFT_INTEGRATION_CONTRACT.md`.
 - Posting and stock receipt remain dependent on the shared additive scaled-money schema and transaction-aware contracts coordinated through Issue #10 and the relevant agents.
 
 ## Verification
-- CI #827 — run ID `49386348348`, head `4e506a0c296655acea31fb291dd02e042817d624`: **success**.
+- Latest verified pre-change CI #1088 — run ID `50129350936`, head `ff8e5b6167827bfe86f8d329ce8243d6b8c45a6f`: **success** on Android and Windows.
+- New date, overflow and integration-contract changes are pending a fresh CI run; do not treat the prior green run as verification of these commits.
 - Android: strict `dart format --output=none --set-exit-if-changed .`, `flutter analyze --no-fatal-infos`, all Flutter tests and debug APK build passed.
 - Windows: dependency setup, runner generation, `flutter analyze --no-fatal-infos`, all Flutter tests and Windows build passed.
 - Earlier CI #798 exposed formatting differences; #820 passed an earlier implementation; #826 exposed missing conversion-factor arguments, fixed before #827.
@@ -39,5 +41,6 @@ Updated: 2026-12-14
 
 ## Next work
 - Keep PR #11 Draft and unmerged pending integration review.
-- After shared scaled-money schema and caller-owned transaction contracts are available, connect the draft workflow to approved posting/receipt APIs without bypassing those contracts.
-- Add the purchasing UI only after reviewing the app's database lifecycle and dependency injection.
+- Run the full Android/Windows CI against the latest head and resolve any regression.
+- Review the proposed draft hand-off contract with Agents 04, 06 and 07.
+- Do not implement posting, payments, supplier balance updates, inventory receipt or costing until the owning agents approve their interfaces.
