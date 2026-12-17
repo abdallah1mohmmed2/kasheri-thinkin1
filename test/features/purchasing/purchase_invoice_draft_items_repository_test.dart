@@ -105,6 +105,23 @@ void main() {
 
   tearDown(() => db.close());
 
+  test('returns no items and a zero total for an empty draft', () async {
+    expect(
+      await repository.list(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      isEmpty,
+    );
+    expect(
+      await repository.totalScaled(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      0,
+    );
+  });
+
   test('stores draft items and computes integer-scaled totals', () async {
     final item = await repository.add(
       branchId: 'branch-a',
