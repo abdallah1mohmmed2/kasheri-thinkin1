@@ -150,3 +150,13 @@ CI green validates the current code and platform builds; it does not mean the ab
 - Added docs/REPORT_DATA_CONTRACTS.md specifying the exact evidence required from Agents 01–06 before report adapters may consume their persisted data. It explicitly blocks financial recomputation, cross-currency aggregation, and invented quantity precision.
 - Shared templates contract is present on integration, but a shared ReportTemplate implementation is not. No competing template, report UI, PDF, or thermal output was created.
 - GitHub Actions runs were triggered for the new commits; their results must be checked on the final branch head before acceptance. No test/build pass is claimed by this documentation update.
+
+
+## Finance-owned party-balance read integration — 2026-12-17
+
+- Inspected the accepted foundation contract and Agent 06 PR #9. The finance branch exposes `FinancePostingService.partyBalance`, which reads scaled `lah_amount`/`alayh_amount` values through `ScaledMoneyStore`, rejects missing sidecar values, and returns signed `lah - alayh` as a scale-10,000 value.
+- Added `SqliteReportQueries.partyBalances` with an injected `PartyBalanceReportReader`. It discovers active, branch-owned party/currency pairs and delegates each balance to the finance owner; it does not sum raw ledger values, recompute balances, or aggregate currencies.
+- Added FFI tests for separate currency rows, signed values supplied by the finance contract, branch isolation, and empty branch rejection. The finance reader is stubbed in these query tests; a full database integration test against the real finance service and its scaled sidecar remains required.
+- Documented the exact production binding to `FinancePostingService.partyBalance` in `docs/REPORT_DATA_CONTRACTS.md`.
+- This is an adapter capability, not a claim that a report UI or production call site exists. Sales/purchase authoritative totals, returns, stock valuation, and COGS remain blocked on the persisted contracts from Agents 03–05 and costing integration.
+- CI must be rechecked on the resulting branch head. No test or build result is claimed by this update.
