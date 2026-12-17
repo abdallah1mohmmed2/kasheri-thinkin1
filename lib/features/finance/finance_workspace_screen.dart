@@ -151,10 +151,12 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text('تعذر تحميل بيانات المالية: ${snapshot.error}'),
-            ));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('تعذر تحميل بيانات المالية: ${snapshot.error}'),
+              ),
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -166,97 +168,178 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
             );
           }
           _debitAccount ??= data.accounts.first['id'] as String;
-          _creditAccount ??= (data.accounts.firstWhere(
-            (row) => row['id'] != _debitAccount,
-            orElse: () => data.accounts.last,
-          )['id'] as String);
+          _creditAccount ??=
+              (data.accounts.firstWhere(
+                    (row) => row['id'] != _debitAccount,
+                    orElse: () => data.accounts.last,
+                  )['id']
+                  as String);
           _currency ??= data.currencies.first['code'] as String;
-          return LayoutBuilder(builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 900;
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Wrap(spacing: 12, runSpacing: 12, children: [
-                  _summary('الحسابات القابلة للترحيل', '${data.accounts.length}'),
-                  _summary('حسابات الخزينة', '${data.cashAccounts.length}'),
-                  _summary('القيود المرحلة حديثاً', '${data.journals.length}'),
-                ]),
-                const SizedBox(height: 20),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('إنشاء قيد يومية', style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _description,
-                          decoration: const InputDecoration(labelText: 'بيان القيد'),
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          value: _currency,
-                          decoration: const InputDecoration(labelText: 'العملة'),
-                          items: data.currencies.map((row) => DropdownMenuItem(
-                            value: row['code'] as String,
-                            child: Text('${row['code']} — ${row['name_ar']}'),
-                          )).toList(),
-                          onChanged: (value) => setState(() => _currency = value),
-                        ),
-                        const SizedBox(height: 8),
-                        if (wide)
-                          Row(children: [
-                            Expanded(child: _accountPicker('الحساب الأول', data.accounts, _debitAccount, (v) => setState(() => _debitAccount = v))),
-                            const SizedBox(width: 12),
-                            Expanded(child: _accountPicker('الحساب المقابل', data.accounts, _creditAccount, (v) => setState(() => _creditAccount = v))),
-                          ])
-                        else ...[
-                          _accountPicker('الحساب الأول', data.accounts, _debitAccount, (v) => setState(() => _debitAccount = v)),
-                          _accountPicker('الحساب المقابل', data.accounts, _creditAccount, (v) => setState(() => _creditAccount = v)),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 900;
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      _summary(
+                        'الحسابات القابلة للترحيل',
+                        '${data.accounts.length}',
+                      ),
+                      _summary('حسابات الخزينة', '${data.cashAccounts.length}'),
+                      _summary(
+                        'القيود المرحلة حديثاً',
+                        '${data.journals.length}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'إنشاء قيد يومية',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _description,
+                            decoration: const InputDecoration(
+                              labelText: 'بيان القيد',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            value: _currency,
+                            decoration: const InputDecoration(
+                              labelText: 'العملة',
+                            ),
+                            items: data.currencies
+                                .map(
+                                  (row) => DropdownMenuItem(
+                                    value: row['code'] as String,
+                                    child: Text(
+                                      '${row['code']} — ${row['name_ar']}',
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _currency = value),
+                          ),
+                          const SizedBox(height: 8),
+                          if (wide)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _accountPicker(
+                                    'الحساب الأول',
+                                    data.accounts,
+                                    _debitAccount,
+                                    (v) => setState(() => _debitAccount = v),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _accountPicker(
+                                    'الحساب المقابل',
+                                    data.accounts,
+                                    _creditAccount,
+                                    (v) => setState(() => _creditAccount = v),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else ...[
+                            _accountPicker(
+                              'الحساب الأول',
+                              data.accounts,
+                              _debitAccount,
+                              (v) => setState(() => _debitAccount = v),
+                            ),
+                            _accountPicker(
+                              'الحساب المقابل',
+                              data.accounts,
+                              _creditAccount,
+                              (v) => setState(() => _creditAccount = v),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _amount,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: false,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'المبلغ',
+                              hintText: '0.0000',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () => _postJournal(data),
+                            icon: _saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.check_circle_outline),
+                            label: Text(
+                              _saving ? 'جارٍ الحفظ...' : 'ترحيل القيد',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'يتم التحقق من توازن القيد والجلسة والفرع، ثم حفظه مع سجل التدقيق داخل معاملة SQLite واحدة.',
+                          ),
                         ],
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _amount,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
-                          decoration: const InputDecoration(labelText: 'المبلغ', hintText: '0.0000'),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: _saving ? null : () => _postJournal(data),
-                          icon: _saving
-                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.check_circle_outline),
-                          label: Text(_saving ? 'جارٍ الحفظ...' : 'ترحيل القيد'),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text('يتم التحقق من توازن القيد والجلسة والفرع، ثم حفظه مع سجل التدقيق داخل معاملة SQLite واحدة.'),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Text('آخر القيود المرحلة', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                if (data.journals.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('لا توجد قيود مرحلة لهذا الفرع بعد.'),
-                  ))
-                else
-                  ...data.journals.map((row) => Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.receipt_long_outlined),
-                      title: Text((row['description'] as String?)?.isNotEmpty == true
-                          ? row['description'] as String
-                          : 'قيد رقم ${row['entry_no']}'),
-                      subtitle: Text(row['entry_date'] as String? ?? ''),
-                      trailing: const Icon(Icons.verified_outlined),
+                  const SizedBox(height: 20),
+                  Text(
+                    'آخر القيود المرحلة',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  if (data.journals.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Text('لا توجد قيود مرحلة لهذا الفرع بعد.'),
+                      ),
+                    )
+                  else
+                    ...data.journals.map(
+                      (row) => Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.receipt_long_outlined),
+                          title: Text(
+                            (row['description'] as String?)?.isNotEmpty == true
+                                ? row['description'] as String
+                                : 'قيد رقم ${row['entry_no']}',
+                          ),
+                          subtitle: Text(row['entry_date'] as String? ?? ''),
+                          trailing: const Icon(Icons.verified_outlined),
+                        ),
+                      ),
                     ),
-                  )),
-              ],
-            );
-          });
+                ],
+              );
+            },
+          );
         },
       ),
     );
@@ -271,28 +354,45 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
     value: value,
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
-    items: accounts.map((row) => DropdownMenuItem(
-      value: row['id'] as String,
-      child: Text('${row['code']} — ${row['name_ar']}', overflow: TextOverflow.ellipsis),
-    )).toList(),
+    items: accounts
+        .map(
+          (row) => DropdownMenuItem(
+            value: row['id'] as String,
+            child: Text(
+              '${row['code']} — ${row['name_ar']}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        )
+        .toList(),
     onChanged: onChanged,
   );
 
   Widget _summary(String label, String value) => SizedBox(
     width: 210,
-    child: Card(child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 6),
-        Text(value, style: Theme.of(context).textTheme.headlineSmall),
-      ]),
-    )),
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 6),
+            Text(value, style: Theme.of(context).textTheme.headlineSmall),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
 class _FinanceData {
-  const _FinanceData(this.accounts, this.currencies, this.journals, this.cashAccounts);
+  const _FinanceData(
+    this.accounts,
+    this.currencies,
+    this.journals,
+    this.cashAccounts,
+  );
   final List<Map<String, Object?>> accounts;
   final List<Map<String, Object?>> currencies;
   final List<Map<String, Object?>> journals;
