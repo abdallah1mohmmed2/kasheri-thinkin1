@@ -301,23 +301,23 @@ void main() {
   test(
     'fails closed when a full-schema ledger row lacks sidecar money',
     () async {
-    await db.insert('lah_alayh_ledger', {
-      'id': 'ledger-unscaled-report',
-      'party_id': 'party-report-a',
-      'entry_date': '2026-12-15',
-      'description': 'سجل غير مرحّل إلى مخزن المبالغ',
-      'doc_type': 'SALE',
-      'doc_id': 'missing-sidecar',
-      'doc_no': 'UNSCALED',
-      'alayh_amount': 1,
-      'lah_amount': 0,
-      'currency_code': 'YER',
-    });
+      await db.insert('lah_alayh_ledger', {
+        'id': 'ledger-unscaled-report',
+        'party_id': 'party-report-a',
+        'entry_date': '2026-12-15',
+        'description': 'سجل غير مرحّل إلى مخزن المبالغ',
+        'doc_type': 'SALE',
+        'doc_id': 'missing-sidecar',
+        'doc_no': 'UNSCALED',
+        'alayh_amount': 1,
+        'lah_amount': 0,
+        'currency_code': 'YER',
+      });
 
-    await expectLater(
-      reports.partyLedger(branchId: branchA, range: range),
-      throwsA(isA<StateError>()),
-    );
+      await expectLater(
+        reports.partyLedger(branchId: branchA, range: range),
+        throwsA(isA<StateError>()),
+      );
     },
   );
 }
