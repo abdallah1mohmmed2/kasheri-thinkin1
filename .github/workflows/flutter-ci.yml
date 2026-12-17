@@ -47,6 +47,11 @@ jobs:
         continue-on-error: true
         run: dart format --output=none --set-exit-if-changed . > ci-logs/format.log 2>&1
 
+      - name: Capture formatter output for the failing report test
+        if: always()
+        continue-on-error: true
+        run: dart format --output=show test/features/reports/data/sqlite_report_queries_test.dart > ci-logs/sqlite_report_queries_test.formatted.dart
+
       - name: Analyze all Dart sources
         id: analyze
         continue-on-error: true
