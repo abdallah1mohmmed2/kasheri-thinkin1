@@ -53,6 +53,20 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await db.execute('PRAGMA foreign_keys = OFF');
     await _installSchemaV8ReportTables(db);
+    await db.execute('''
+      CREATE TABLE money_scaled_values (
+        source_table TEXT NOT NULL,
+        source_record_key TEXT NOT NULL,
+        source_column TEXT NOT NULL,
+        currency_code TEXT,
+        value_scaled INTEGER NOT NULL,
+        source_value_text TEXT NOT NULL,
+        scale INTEGER NOT NULL,
+        migration_version INTEGER NOT NULL,
+        migrated_at TEXT NOT NULL,
+        PRIMARY KEY (source_table, source_record_key, source_column)
+      )
+    ''');
     await db.insert('parties', {
       'id': 'party-a',
       'branch_id': 'branch-a',
@@ -289,6 +303,24 @@ void main() {
       'lah_amount': 0,
       'currency_code': 'YER',
     });
+    for (final value in [
+      ('ledger-a', 'alayh_amount', 100000),
+      ('ledger-a', 'lah_amount', 0),
+      ('ledger-b', 'alayh_amount', 200000),
+      ('ledger-b', 'lah_amount', 0),
+    ]) {
+      await db.insert('money_scaled_values', {
+        'source_table': 'lah_alayh_ledger',
+        'source_record_key': '{"id":"${value.$1}"}',
+        'source_column': value.$2,
+        'currency_code': 'YER',
+        'value_scaled': value.$3,
+        'source_value_text': (value.$3 / 10000).toStringAsFixed(4),
+        'scale': 10000,
+        'migration_version': 9,
+        'migrated_at': '2026-12-17T00:00:00Z',
+      });
+    }
     final ledger = await reports.partyLedger(
       branchId: 'branch-a',
       range: range,
@@ -296,6 +328,29 @@ void main() {
     );
     expect(ledger, hasLength(1));
     expect(ledger.single['doc_no'], 'S-1');
+    expect(ledger.single['currency_code'], 'YER');
+    expect(ledger.single['alayh_amount_scaled'], 100000);
+    expect(ledger.single['lah_amount_scaled'], 0);
+  });
+
+  test('rejects party-ledger rows without scaled sidecar amounts', () async {
+    await db.insert('lah_alayh_ledger', {
+      'id': 'ledger-unscaled',
+      'party_id': 'party-a',
+      'entry_date': '2026-12-07',
+      'description': 'قيد غير مرحّل',
+      'doc_type': 'SALE',
+      'doc_id': 'sale-unscaled',
+      'doc_no': 'S-UNSCALED',
+      'alayh_amount': 12.5,
+      'lah_amount': 0,
+      'currency_code': 'YER',
+    });
+
+    await expectLater(
+      reports.partyLedger(branchId: 'branch-a', range: range),
+      throwsA(isA<StateError>()),
+    );
   });
 
   test('returns an empty list for a branch with no report rows', () async {
