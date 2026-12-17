@@ -6,44 +6,241 @@ on:
   pull_request:
     branches: [integration/supermarket-erp]
 
+# Never cancel an in-progress quality run merely because a newer commit arrives.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   android:
+    name: Android - collect every check
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
+        id: flutter
+        continue-on-error: true
         with:
           channel: stable
+
+      - name: Prepare log directory
+        if: always()
+        run: mkdir -p ci-logs
+
       - name: Generate native Android and Windows runners
-        run: bash scripts/bootstrap_platforms.sh
-      - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed .
-      - run: flutter analyze --no-fatal-infos
-      - name: Run Flutter tests with per-test output
-        run: flutter test --reporter expanded
+        id: bootstrap
+        continue-on-error: true
+        run: bash scripts/bootstrap_platforms.sh > ci-logs/bootstrap.log 2>&1
+
+      - name: Resolve dependencies
+        id: dependencies
+        continue-on-error: true
+        run: flutter pub get > ci-logs/pub-get.log 2>&1
+
+      - name: Check Dart formatting
+        id: format
+        continue-on-error: true
+        run: dart format --output=none --set-exit-if-changed . > ci-logs/format.log 2>&1
+
+      - name: Analyze all Dart sources
+        id: analyze
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos > ci-logs/analyze.log 2>&1
+
+      - name: Run the complete Flutter test suite
+        id: tests
+        continue-on-error: true
         timeout-minutes: 10
-      - run: flutter build apk --debug
+        run: flutter test --reporter expanded > ci-logs/flutter-tests.log 2>&1
+
+      - name: Build Android debug APK
+        id: build
+        continue-on-error: true
+        run: flutter build apk --debug > ci-logs/android-build.log 2>&1
+
+      - name: Write Android quality report
+        if: always()
+        env:
+          FLUTTER: ${{ steps.flutter.outcome }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          DEPENDENCIES: ${{ steps.dependencies.outcome }}
+          FORMAT: ${{ steps.format.outcome }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          {
+            echo "Android quality report"
+            echo "flutter_setup=$FLUTTER"
+            echo "platform_bootstrap=$BOOTSTRAP"
+            echo "dependencies=$DEPENDENCIES"
+            echo "format=$FORMAT"
+            echo "analyze=$ANALYZE"
+            echo "tests=$TESTS"
+            echo "apk_build=$BUILD"
+          } | tee ci-logs/quality-report.txt
+
+      - name: Upload Android diagnostics
+        if: always()
+        id: artifacts
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-diagnostics
+          path: ci-logs/
+          if-no-files-found: warn
+
+      - name: Final Android gate
+        if: always()
+        env:
+          FLUTTER: ${{ steps.flutter.outcome }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          DEPENDENCIES: ${{ steps.dependencies.outcome }}
+          FORMAT: ${{ steps.format.outcome }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          failed=0
+          for check in FLUTTER BOOTSTRAP DEPENDENCIES FORMAT ANALYZE TESTS BUILD; do
+            value="${!check}"
+            if [ "$value" != "success" ]; then
+              echo "::error::$check finished with $value"
+              failed=1
+            fi
+          done
+          exit "$failed"
 
   windows:
+    name: Windows - collect every check
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
       - name: Install unzip required by flutter-action on Windows
+        id: unzip
+        continue-on-error: true
         shell: pwsh
         run: choco install unzip -y --no-progress
+
       - uses: subosito/flutter-action@v2
+        id: flutter
+        continue-on-error: true
         with:
           channel: stable
+
+      - name: Prepare log directory
+        if: always()
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path ci-logs | Out-Null
+
       - name: Generate native Android and Windows runners
+        id: bootstrap
+        continue-on-error: true
         shell: bash
-        run: bash scripts/bootstrap_platforms.sh
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos
-      - name: Run Flutter tests with per-test output
-        run: flutter test --reporter expanded
+        run: bash scripts/bootstrap_platforms.sh > ci-logs/bootstrap.log 2>&1
+
+      - name: Resolve dependencies
+        id: dependencies
+        continue-on-error: true
+        shell: pwsh
+        run: flutter pub get *> ci-logs/pub-get.log
+
+      - name: Check Dart formatting
+        id: format
+        continue-on-error: true
+        shell: pwsh
+        run: dart format --output=none --set-exit-if-changed . *> ci-logs/format.log
+
+      - name: Analyze all Dart sources
+        id: analyze
+        continue-on-error: true
+        shell: pwsh
+        run: flutter analyze --no-fatal-infos *> ci-logs/analyze.log
+
+      - name: Run the complete Flutter test suite
+        id: tests
+        continue-on-error: true
         timeout-minutes: 10
-      - run: flutter build windows
+        shell: pwsh
+        run: flutter test --reporter expanded *> ci-logs/flutter-tests.log
+
+      - name: Build Windows application
+        id: build
+        continue-on-error: true
+        shell: pwsh
+        run: flutter build windows *> ci-logs/windows-build.log
+
+      - name: Write Windows quality report
+        if: always()
+        shell: pwsh
+        env:
+          UNZIP: ${{ steps.unzip.outcome }}
+          FLUTTER: ${{ steps.flutter.outcome }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          DEPENDENCIES: ${{ steps.dependencies.outcome }}
+          FORMAT: ${{ steps.format.outcome }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          @"
+          Windows quality report
+          unzip_setup=$env:UNZIP
+          flutter_setup=$env:FLUTTER
+          platform_bootstrap=$env:BOOTSTRAP
+          dependencies=$env:DEPENDENCIES
+          format=$env:FORMAT
+          analyze=$env:ANALYZE
+          tests=$env:TESTS
+          windows_build=$env:BUILD
+          "@ | Tee-Object -FilePath ci-logs/quality-report.txt
+
+      - name: Upload Windows diagnostics
+        if: always()
+        id: artifacts
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-ci-diagnostics
+          path: ci-logs/
+          if-no-files-found: warn
+
+      - name: Final Windows gate
+        if: always()
+        shell: pwsh
+        env:
+          UNZIP: ${{ steps.unzip.outcome }}
+          FLUTTER: ${{ steps.flutter.outcome }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          DEPENDENCIES: ${{ steps.dependencies.outcome }}
+          FORMAT: ${{ steps.format.outcome }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          $checks = @{
+            unzip_setup = $env:UNZIP
+            flutter_setup = $env:FLUTTER
+            platform_bootstrap = $env:BOOTSTRAP
+            dependencies = $env:DEPENDENCIES
+            format = $env:FORMAT
+            analyze = $env:ANALYZE
+            tests = $env:TESTS
+            windows_build = $env:BUILD
+          }
+          $failed = $false
+          foreach ($check in $checks.GetEnumerator()) {
+            Write-Host "$($check.Key)=$($check.Value)"
+            if ($check.Value -ne "success") {
+              Write-Error "$($check.Key) finished with $($check.Value)"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
