@@ -1,0 +1,31 @@
+name: One-time Android formatter repair
+
+on:
+  push:
+    branches: [agent/05-purchasing]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/05-purchasing
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Reproduce CI platform bootstrap
+        run: bash scripts/bootstrap_platforms.sh
+      - name: Format files using the same SDK and bootstrap as CI
+        run: dart format lib/app.dart lib/features/purchasing/presentation/purchasing_workspace.dart
+      - name: Commit formatting and remove this temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/one-time-dart-format.yml
+          git add lib/app.dart lib/features/purchasing/presentation/purchasing_workspace.dart
+          git commit -m "fix(purchasing): apply CI Dart formatting"
+          git push origin HEAD:agent/05-purchasing
