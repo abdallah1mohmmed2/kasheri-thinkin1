@@ -449,7 +449,7 @@ void main() {
       );
       expect(includingZero, hasLength(4));
     },
-  );;
+  );
 
   test('rejects empty branch scope for every query', () async {
     expect(
@@ -536,7 +536,7 @@ void main() {
         {'RE-from', 'RE-through'},
       );
     },
-  );;
+  );
 
   test(
     'excludes soft-deleted sales but preserves nullable party metadata',
