@@ -1,6 +1,5 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../../core/database/scaled_money_store.dart';
 import '../domain/report_models.dart';
 
 /// Immutable row returned by a read-only report query.
@@ -27,14 +26,27 @@ typedef PartyBalanceReportReader = Future<int> Function({
   required String branchId,
 });
 
+/// Reads an exact scaled-money value through the foundation-owned reader.
+///
+/// The report feature does not import or duplicate the foundation storage layer.
+typedef ScaledMoneyReportReader = Future<int?> Function({
+  required String table,
+  required Map<String, Object?> primaryKey,
+  required String column,
+});
+
 /// Read-only, branch-scoped report queries over the existing Schema v8 tables.
 ///
 /// The caller supplies the already-open database executor owned by the
 /// application database service. No second connection is opened here.
 class SqliteReportQueries {
-  const SqliteReportQueries(this._database);
+  const SqliteReportQueries(
+    this._database, {
+    required ScaledMoneyReportReader readScaledMoney,
+  }) : _readScaledMoney = readScaledMoney;
 
   final DatabaseExecutor _database;
+  final ScaledMoneyReportReader _readScaledMoney;
 
   Future<List<ReportRecord>> sales({
     required String branchId,
@@ -196,14 +208,12 @@ class SqliteReportQueries {
     final records = <ReportRecord>[];
     for (final row in rows) {
       final id = row['id'] as String;
-      final scaledAlayh = await ScaledMoneyStore.read(
-        _database,
+      final scaledAlayh = await _readScaledMoney(
         table: 'lah_alayh_ledger',
         primaryKey: {'id': id},
         column: 'alayh_amount',
       );
-      final scaledLah = await ScaledMoneyStore.read(
-        _database,
+      final scaledLah = await _readScaledMoney(
         table: 'lah_alayh_ledger',
         primaryKey: {'id': id},
         column: 'lah_amount',
