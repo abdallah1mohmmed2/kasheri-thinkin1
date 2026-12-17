@@ -20,8 +20,9 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('held draft persists header, lines, scaled money and idempotency',
-      () async {
+  test(
+    'held draft persists header, lines, scaled money and idempotency',
+    () async {
     final fixture = await _SaleDraftFixture.create();
     try {
       final draft = fixture.draft();
@@ -112,8 +113,9 @@ void main() {
     }
   });
 
-  test('failed held-draft line insert rolls back invoice, money and audit',
-      () async {
+  test(
+    'failed held-draft line insert rolls back invoice, money and audit',
+    () async {
     final fixture = await _SaleDraftFixture.create();
     try {
       final repository = SaleDraftRepository(
@@ -158,8 +160,9 @@ void main() {
     }
   });
 
-  test('held draft rejects payments rather than persisting an unposted tender',
-      () async {
+  test(
+    'held draft rejects payments rather than persisting an unposted tender',
+    () async {
     final fixture = await _SaleDraftFixture.create();
     try {
       final repository = SaleDraftRepository(
