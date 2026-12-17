@@ -551,12 +551,14 @@ class _DraftDetailsPageState extends State<_DraftDetailsPage> {
         branchId: widget.session.branchId,
         invoiceId: widget.draft.id,
       );
-      final productRows = await widget.database.query(
-        'products',
-        columns: ['id', 'name'],
-        where: 'id IN (${List.filled(rows.length, '?').join(',')})',
-        whereArgs: rows.map((item) => item.productId).toList(),
-      );
+      final productRows = rows.isEmpty
+          ? <Map<String, Object?>>[]
+          : await widget.database.query(
+              'products',
+              columns: ['id', 'name'],
+              where: 'id IN (${List.filled(rows.length, '?').join(',')})',
+              whereArgs: rows.map((item) => item.productId).toList(),
+            );
       final products = {
         for (final p in productRows) p['id'] as String: p['name'] as String,
       };
