@@ -29,3 +29,4 @@ jobs:
           git add lib/features/finance/finance_workspace_screen.dart
           git commit -m "Format finance workspace screen"
           git push origin HEAD:agent/06-finance-treasury
+
