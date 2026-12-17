@@ -29,14 +29,14 @@ void main() {
         final repository = SaleDraftRepository(
           transactionRunner: DatabaseTransactionRunner(fixture.database),
         );
-  
+
         final saved = await repository.saveHeldDraft(
           session: fixture.session,
           draft: draft,
           invoiceNo: 'POS-HELD-001',
           requestId: 'request-held-001',
         );
-  
+
         final invoice = (await fixture.database.query(
           'sales_invoices',
           where: 'id = ?',
@@ -47,7 +47,7 @@ void main() {
         expect(invoice['branch_id'], fixture.branchId);
         expect(invoice['paid_total'], 0);
         expect(invoice['remaining_alayh'], 0);
-  
+
         final lines = await fixture.database.query(
           'sales_invoice_items',
           where: 'invoice_id = ?',
@@ -80,7 +80,7 @@ void main() {
           ),
           isEmpty,
         );
-  
+
         final replay = await repository.saveHeldDraft(
           session: fixture.session,
           draft: draft,
@@ -97,7 +97,7 @@ void main() {
           ),
           hasLength(1),
         );
-  
+
         final changedDraft = fixture.draft(unitPrice: '13.0000');
         await expectLater(
           repository.saveHeldDraft(
@@ -111,7 +111,8 @@ void main() {
       } finally {
         await fixture.dispose();
       }
-    });
+    },
+  );
 
   test(
     'failed held-draft line insert rolls back invoice, money and audit',
@@ -124,7 +125,7 @@ void main() {
         final beforeAudit = await fixture.database.rawQuery(
           "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'SALE_DRAFT_SAVED'",
         );
-  
+
         await expectLater(
           repository.saveHeldDraft(
             session: fixture.session,
@@ -134,7 +135,7 @@ void main() {
           ),
           throwsA(isA<DatabaseException>()),
         );
-  
+
         expect(
           await fixture.database.query(
             'sales_invoices',
@@ -158,7 +159,8 @@ void main() {
       } finally {
         await fixture.dispose();
       }
-    });
+    },
+  );
 
   test(
     'held draft rejects payments rather than persisting an unposted tender',
@@ -192,7 +194,8 @@ void main() {
       } finally {
         await fixture.dispose();
       }
-    });
+    },
+  );
 }
 
 class _SaleDraftFixture {
@@ -236,13 +239,15 @@ class _SaleDraftFixture {
       'role_id': role['id'],
       'full_name': 'POS Held Draft Test',
       'is_active': 1,
-    });
+    },
+  );
     await database.insert('user_branch_memberships', {
       'id': 'pos-held-draft-membership',
       'user_id': userId,
       'branch_id': branch['id'],
       'is_active': 1,
-    });
+    },
+  );
     final session = await BranchSessionService(database).activate(
       userId: userId,
       branchId: branch['id'] as String,
@@ -255,7 +260,8 @@ class _SaleDraftFixture {
       'name': 'Held draft product',
       'base_unit_name': 'piece',
       'is_active': 1,
-    });
+    },
+  );
     return _SaleDraftFixture(
       directory: directory,
       provider: provider,
