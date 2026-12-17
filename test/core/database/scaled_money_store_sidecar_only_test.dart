@@ -144,25 +144,29 @@ void main() {
   test('rejects unsupported fields and missing source rows', () async {
     final db = await databaseFactoryFfi.openDatabase(databasePath);
     await expectLater(
-      db.transaction((txn) => ScaledMoneyStore.writeScaledOnly(
-            txn,
-            table: 'purchase_invoice_draft_items',
-            primaryKey: const {'id': 'line-1'},
-            column: 'legacy_real_probe',
-            valueScaled: 72500,
-            currencyCode: 'YER',
-          )),
+      db.transaction(
+        (txn) => ScaledMoneyStore.writeScaledOnly(
+          txn,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: const {'id': 'line-1'},
+          column: 'legacy_real_probe',
+          valueScaled: 72500,
+          currencyCode: 'YER',
+        ),
+      ),
       throwsArgumentError,
     );
     await expectLater(
-      db.transaction((txn) => ScaledMoneyStore.writeScaledOnly(
-            txn,
-            table: 'purchase_invoice_draft_items',
-            primaryKey: const {'id': 'missing'},
-            column: 'unit_cost_scaled',
-            valueScaled: 100,
-            currencyCode: 'YER',
-          )),
+      db.transaction(
+        (txn) => ScaledMoneyStore.writeScaledOnly(
+          txn,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: const {'id': 'missing'},
+          column: 'unit_cost_scaled',
+          valueScaled: 100,
+          currencyCode: 'YER',
+        ),
+      ),
       throwsStateError,
     );
     expect(await db.query('money_scaled_values'), isEmpty);
