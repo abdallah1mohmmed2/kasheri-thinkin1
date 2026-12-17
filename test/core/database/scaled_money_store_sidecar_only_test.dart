@@ -50,52 +50,53 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
-  test('round-trips sidecar values after closing and reopening SQLite',
-      () async {
-    var db = await databaseFactoryFfi.openDatabase(databasePath);
-    await db.transaction((txn) async {
-      await ScaledMoneyStore.writeScaledOnly(
-        txn,
-        table: 'purchase_invoice_draft_items',
-        primaryKey: const {'id': 'line-1'},
-        column: 'unit_cost_scaled',
-        valueScaled: 987654,
-        currencyCode: 'yer',
-      );
-      await ScaledMoneyStore.writeScaledOnly(
-        txn,
-        table: 'purchase_invoice_draft_items',
-        primaryKey: const {'id': 'line-1'},
-        column: 'discount_amount_scaled',
-        valueScaled: 2500,
-        currencyCode: 'YER',
-      );
-    });
-    await db.close();
+  test(
+    'round-trips sidecar values after closing and reopening SQLite',
+    () async {
+      var db = await databaseFactoryFfi.openDatabase(databasePath);
+      await db.transaction((txn) async {
+        await ScaledMoneyStore.writeScaledOnly(
+          txn,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: const {'id': 'line-1'},
+          column: 'unit_cost_scaled',
+          valueScaled: 987654,
+          currencyCode: 'yer',
+        );
+        await ScaledMoneyStore.writeScaledOnly(
+          txn,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: const {'id': 'line-1'},
+          column: 'discount_amount_scaled',
+          valueScaled: 2500,
+          currencyCode: 'YER',
+        );
+      });
+      await db.close();
 
-    db = await databaseFactoryFfi.openDatabase(databasePath);
-    expect(
-      await ScaledMoneyStore.readScaledOnly(
-        db,
-        table: 'purchase_invoice_draft_items',
-        primaryKey: const {'id': 'line-1'},
-        column: 'unit_cost_scaled',
-      ),
-      987654,
-    );
-    final rows = await db.query('money_scaled_values');
-    expect(rows, hasLength(2));
-    expect(rows.map((row) => row['currency_code']).toSet(), {'YER'});
-    final source = (await db.query(
-      'purchase_invoice_draft_items',
-      where: 'id = ?',
-      whereArgs: ['line-1'],
-    )).single;
-    expect(source['unit_cost_scaled'], 12500);
-    expect(source['discount_amount_scaled'], 500);
-    expect(source['legacy_real_probe'], 7.25);
-    await db.close();
-  });
+      db = await databaseFactoryFfi.openDatabase(databasePath);
+      expect(
+        await ScaledMoneyStore.readScaledOnly(
+          db,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: const {'id': 'line-1'},
+          column: 'unit_cost_scaled',
+        ),
+        987654,
+      );
+      final rows = await db.query('money_scaled_values');
+      expect(rows, hasLength(2));
+      expect(rows.map((row) => row['currency_code']).toSet(), {'YER'});
+      final source = (await db.query(
+        'purchase_invoice_draft_items',
+        where: 'id = ?',
+        whereArgs: ['line-1'],
+      )).single;
+      expect(source['unit_cost_scaled'], 12500);
+      expect(source['discount_amount_scaled'], 500);
+      expect(source['legacy_real_probe'], 7.25);
+      await db.close();
+  );
 
   test('replaces updated value and deletes sidecar value atomically', () async {
     final db = await databaseFactoryFfi.openDatabase(databasePath);
