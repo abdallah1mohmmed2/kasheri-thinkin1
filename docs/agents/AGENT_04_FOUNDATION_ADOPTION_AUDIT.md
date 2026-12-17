@@ -168,3 +168,49 @@ The code gates remain open until the owners answer and the inventory implementat
 - Inspected Agent 06's current `docs/agents/AGENT_04_INVENTORY.md` and `docs/FINANCE_ACCOUNTING_IMPLEMENTATION.md`: they mention weighted-average costing and integer-safe arithmetic, but do not specify receipt cost basis, landed-cost allocation, FEFO allocation valuation, stocktake variance valuation, currency/rounding, or missing-versus-zero cost semantics. No operational formula can safely be inferred.
 - Posted concrete follow-up handoffs: PR #4 comment `7778529501` asks Foundation to own app-level authenticated-user/session activation and dashboard action/DI; PR #9 comment `7778530534` asks Finance to publish the exact weighted-average and inventory valuation formulas/DTO/tests.
 - No inventory code was changed in this discovery pass. This avoids introducing a fake session, changing foundation-owned app files, or inventing accounting policy. PR #4 remains Draft; functional gates remain open.
+
+
+## Purchase receipt and supplier-return contract gap — 2026-12-17
+
+A source-level inspection of `InventoryRepository.receivePurchaseStockInTransaction` confirms that the current method:
+- accepts a caller-owned SQLite `Transaction` and creates a batch plus a PURCHASE movement;
+- initializes the batch's legacy `unit_cost` to `0`;
+- returns only the generated batch ID;
+- does not persist a durable purchase-invoice-line ↔ stock-batch allocation;
+- does not expose accepted/returned quantities per source allocation or a purchase-return transaction port.
+
+This is not yet a complete purchasing integration contract. The caller-owned transaction hook proves only atomic quantity mutation when invoked by a caller; it does not prove traceability, cost correctness, or return eligibility.
+
+### Required Agent 04-owned inventory API
+
+Before Agent 05 activates receipt, Agent 04 must publish a typed caller-transaction receipt port that:
+- identifies the purchase invoice and exact purchase invoice line;
+- receives an authoritative scaled unit-cost and currency snapshot under the approved Agent 06 policy (or rejects unknown cost; never substitutes zero);
+- persists the source-line-to-batch allocation and accepted base quantity in the same transaction;
+- supports one invoice line split across multiple batches and partial receipt;
+- returns the exact created batch/allocation references to Agent 05.
+
+A separate caller-transaction purchase-return port must:
+- reference the original invoice line and its receipt allocations;
+- decrement only quantities still eligible for return from those exact batches;
+- persist return allocation and stock movement atomically;
+- support partial returns and reject cumulative over-return, cross-branch/product mismatch, and duplicate retries;
+- return exact batch/quantity/cost snapshots for Agent 06's supplier-credit workflow without creating journals or supplier balances itself.
+
+### Required acceptance tests
+
+- Receipt allocation mapping is exact and survives readback.
+- One source line can produce multiple batch allocations and partial receipts.
+- Receipt batch, movement, allocation mapping, and invoice-side state all roll back when the outer transaction fails.
+- Partial return decrements the correct source batch allocation; cumulative over-return and duplicate replay are rejected.
+- Return movement, batch quantity, return allocation and caller document state roll back together.
+- Unknown cost is rejected; scale-10000 cost and currency snapshots are preserved.
+- Invalid source invoice line, product, warehouse, or branch is rejected.
+
+### Owner handoffs posted
+
+- PR #4 / Agent 04 implementation request: comment `7819976468`.
+- PR #11 / Agent 05 orchestration and contract request: comment `7819977460`.
+- PR #9 / Agent 06 cost-basis and return-reversal policy request: comment `7819978627`.
+
+No receipt/return code was changed in this audit update. The implementation is blocked on Agent 06's explicit cost basis/rounding/unknown-cost policy and agreement with Agent 05 on allocation persistence ownership. Draft save/edit must remain stock-neutral; PRs #4 and #11 remain Draft until these contracts and rollback tests are implemented and CI is verified.
