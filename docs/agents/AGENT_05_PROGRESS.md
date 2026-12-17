@@ -27,7 +27,7 @@ Updated: 2026-12-17
 ## Deliberate safety boundary
 - Draft lines are not written to Schema v8's REAL-valued `purchase_invoice_items` or legacy invoice header totals.
 - No purchase posting, payment allocation, supplier balance update, journal entry, cash mutation, inventory receipt, batch creation or stock movement is performed.
-- The Arabic RTL purchasing workspace supports supplier creation/listing, draft header creation/listing, draft line entry and draft total preview. It does not expose posting or receipt actions.
+- The Arabic RTL purchasing workspace supports supplier creation/listing, draft header creation/listing, draft line add/edit/remove and draft total preview. It does not expose posting or receipt actions.
 - Draft hand-off boundaries for Agents 01, 04, 06 and 07 are documented in `docs/contracts/PURCHASING_DRAFT_INTEGRATION_CONTRACT.md`.
 - Posting and stock receipt remain dependent on the shared additive scaled-money schema and transaction-aware contracts coordinated through Issue #10 and the relevant agents.
 
@@ -41,6 +41,6 @@ Updated: 2026-12-17
 
 ## Next work
 - Keep PR #11 Draft and unmerged pending integration review.
-- Run the full Android/Windows CI against the latest head and resolve any regression.
+- Run the full Android/Windows CI against the latest head (`6688dfe8`) and resolve any regression.
 - Review the proposed draft hand-off contract with Agents 04, 06 and 07.
 - Do not implement posting, payments, supplier balance updates, inventory receipt or costing until the owning agents approve their interfaces.
