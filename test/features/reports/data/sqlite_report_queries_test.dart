@@ -179,10 +179,7 @@ void main() {
     );
     expect(sameBranchSale['line_count'], 1);
     expect(sameBranchSale['party_name'], 'عميل الفرع الأول');
-    expect(
-      sales.any((row) => row['invoice_no'] == 'S-CROSS'),
-      isTrue,
-    );
+    expect(sales.any((row) => row['invoice_no'] == 'S-CROSS'), isTrue);
     expect(
       sales.firstWhere((row) => row['invoice_no'] == 'S-CROSS')['party_name'],
       isNull,
@@ -439,10 +436,11 @@ void main() {
         warehouseId: 'warehouse-a',
         productId: 'product-a',
       );
-      expect(
-        batches.map((row) => row['batch_no']),
-        ['earlier', 'later', 'no-expiry'],
-      );
+      expect(batches.map((row) => row['batch_no']), [
+        'earlier',
+        'later',
+        'no-expiry',
+      ]);
       final includingZero = await reports.inventoryBatches(
         branchId: 'branch-a',
         positiveStockOnly: false,
@@ -623,14 +621,8 @@ void main() {
 
     expect(calls, ['party-a:USD:branch-a', 'party-a:YER:branch-a']);
     expect(rows, hasLength(2));
-    expect(
-      rows.map((row) => row['currency_code']).toSet(),
-      {'YER', 'USD'},
-    );
-    expect(
-      rows.map((row) => row['balance_scaled']).toSet(),
-      {-100000, 40000},
-    );
+    expect(rows.map((row) => row['currency_code']).toSet(), {'YER', 'USD'});
+    expect(rows.map((row) => row['balance_scaled']).toSet(), {-100000, 40000});
     expect(rows.every((row) => row['party_id'] == 'party-a'), isTrue);
     expect(
       rows.every((row) => row['party_name'] == 'عميل الفرع الأول'),
