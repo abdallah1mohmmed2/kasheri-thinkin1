@@ -74,8 +74,7 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
     final cash = await widget.database.query(
       'cash_accounts',
       columns: ['id', 'name_ar', 'currency_code'],
-      where:
-          'is_active = 1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id = ?)',
+      where: 'is_active = 1 AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id = ?)',
       whereArgs: [branch],
       orderBy: 'name_ar',
     );
