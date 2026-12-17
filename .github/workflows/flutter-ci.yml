@@ -50,7 +50,7 @@ jobs:
       - name: Capture formatter output for the failing report test
         if: always()
         continue-on-error: true
-        run: dart format --output=show test/features/reports/data/sqlite_report_queries_test.dart > ci-logs/sqlite_report_queries_test.formatted.dart
+        run: dart format --output=show test/features/reports/data/sqlite_report_queries_test.dart > ci-logs/sqlite_report_queries_test.formatted.txt
 
       - name: Analyze all Dart sources
         id: analyze
