@@ -178,12 +178,15 @@ class PurchaseInvoiceDraftRepository {
     required String branchId,
     required String id,
   }) async {
+    final branch = branchId.trim();
+    final invoice = id.trim();
+    if (branch.isEmpty || invoice.isEmpty) return false;
     final changed = await _db.update(
       'purchase_invoices',
       {'deleted_at': DateTime.now().toUtc().toIso8601String()},
       where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
           'AND deleted_at IS NULL',
-      whereArgs: [id, branchId],
+      whereArgs: [invoice, branch],
     );
     return changed == 1;
   }
@@ -205,11 +208,15 @@ class PurchaseInvoiceDraftRepository {
     required String branchId,
     String search = '',
   }) async {
+    final branch = branchId.trim();
+    if (branch.isEmpty) {
+      throw ArgumentError.value(branchId, 'branchId', 'الفرع مطلوب');
+    }
     final term = search.trim();
     final where = StringBuffer(
       'branch_id = ? AND status = ? AND deleted_at IS NULL',
     );
-    final args = <Object?>[branchId, 'DRAFT'];
+    final args = <Object?>[branch, 'DRAFT'];
     if (term.isNotEmpty) {
       where.write(' AND (invoice_no LIKE ? OR supplier_invoice_no LIKE ?)');
       args.addAll(['%$term%', '%$term%']);
@@ -284,7 +291,25 @@ class PurchaseInvoiceDraftRepository {
   }
 
   void _validateDate(String value) {
-    if (DateTime.tryParse(value) == null) {
+    final parsed = DateTime.tryParse(value);
+    final isDateOnly = RegExp(r'^\\d{4}-\\d{2}-\\d{2}
+      throw ArgumentError.value(
+        value,
+        'invoiceDate',
+        'تاريخ الفاتورة غير صالح',
+      );
+    }
+  }
+
+  String? _clean(String? value) {
+    final result = value?.trim();
+    return result == null || result.isEmpty ? null : result;
+  }
+}
+).hasMatch(value) &&
+        parsed != null &&
+        parsed.toIso8601String().substring(0, 10) == value;
+    if (!isDateOnly) {
       throw ArgumentError.value(
         value,
         'invoiceDate',
