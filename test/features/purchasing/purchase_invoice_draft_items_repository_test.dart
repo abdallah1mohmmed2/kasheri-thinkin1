@@ -342,4 +342,32 @@ void main() {
       0,
     );
   });
+
+  test('rejects draft totals that exceed signed SQLite INTEGER', () async {
+    await repository.add(
+      branchId: 'branch-a',
+      invoiceId: 'draft-a',
+      productId: 'product-a',
+      unitName: 'حبة',
+      quantityScaled: 0x7fffffffffffffff,
+      conversionFactorScaled: 10000,
+      unitCostScaled: 10000,
+    );
+    await repository.add(
+      branchId: 'branch-a',
+      invoiceId: 'draft-a',
+      productId: 'product-a',
+      unitName: 'حبة',
+      quantityScaled: 10000,
+      conversionFactorScaled: 10000,
+      unitCostScaled: 10000,
+    );
+    await expectLater(
+      repository.totalScaled(
+        branchId: 'branch-a',
+        invoiceId: 'draft-a',
+      ),
+      throwsArgumentError,
+    );
+  });
 }
