@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +104,24 @@ void main() {
       'code': 'P-B',
       'name': 'منتج الفرع الثاني',
     });
-    reports = SqliteReportQueries(db);
+    reports = SqliteReportQueries(
+      db,
+      readScaledMoney: ({
+        required String table,
+        required Map<String, Object?> primaryKey,
+        required String column,
+      }) async {
+        final rows = await db.query(
+          'money_scaled_values',
+          columns: ['value_scaled'],
+          where:
+              'source_table = ? AND source_record_key = ? AND source_column = ?',
+          whereArgs: [table, jsonEncode(primaryKey), column],
+          limit: 1,
+        );
+        return rows.isEmpty ? null : (rows.single['value_scaled'] as num).toInt();
+      },
+    );
   });
 
   tearDown(() async => db.close());
