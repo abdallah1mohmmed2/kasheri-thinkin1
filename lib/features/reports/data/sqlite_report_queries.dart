@@ -16,6 +16,17 @@ class ReportRecord {
   Object? operator [](String key) => values[key];
 }
 
+/// Reads an authoritative signed party balance in scale-10,000 units.
+///
+/// Production callers should delegate to
+/// `FinancePostingService.partyBalance` and return
+/// `balance.signedScaled.scaled`. The finance service owns all balance math.
+typedef PartyBalanceReportReader = Future<int> Function({
+  required String partyId,
+  required String currencyCode,
+  required String branchId,
+});
+
 /// Read-only, branch-scoped report queries over the existing Schema v8 tables.
 ///
 /// The caller supplies the already-open database executor owned by the
@@ -211,6 +222,46 @@ class SqliteReportQueries {
       );
     }
     return records;
+  }
+
+  /// Reads current party balances from the finance owner's read contract.
+  ///
+  /// This intentionally returns one row per party/currency pair. It does not
+  /// aggregate currencies or derive balances from ledger rows. Shared-party
+  /// ledger rows are excluded until a branch-safe ledger relation is defined.
+  Future<List<ReportRecord>> partyBalances({
+    required String branchId,
+    required PartyBalanceReportReader readSignedBalance,
+  }) async {
+    _requireBranch(branchId);
+    final parties = await _database.rawQuery('''
+      SELECT DISTINCT p.id AS party_id, p.name AS party_name,
+             l.currency_code
+      FROM parties p
+      JOIN lah_alayh_ledger l ON l.party_id = p.id
+      WHERE p.branch_id = ?
+        AND p.is_active = 1
+        AND p.deleted_at IS NULL
+      ORDER BY p.name, l.currency_code
+    ''', [branchId]);
+
+    final records = <ReportRecord>[];
+    for (final party in parties) {
+      final partyId = party['party_id'] as String;
+      final currencyCode = party['currency_code'] as String;
+      final balanceScaled = await readSignedBalance(
+        partyId: partyId,
+        currencyCode: currencyCode,
+        branchId: branchId,
+      );
+      records.add(ReportRecord({
+        'party_id': partyId,
+        'party_name': party['party_name'],
+        'currency_code': currencyCode,
+        'balance_scaled': balanceScaled,
+      }));
+    }
+    return List<ReportRecord>.unmodifiable(records);
   }
 
   static List<ReportRecord> _records(List<Map<String, Object?>> rows) =>
