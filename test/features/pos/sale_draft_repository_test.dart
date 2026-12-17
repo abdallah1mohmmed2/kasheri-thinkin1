@@ -23,176 +23,176 @@ void main() {
   test(
     'held draft persists header, lines, scaled money and idempotency',
     () async {
-    final fixture = await _SaleDraftFixture.create();
-    try {
-      final draft = fixture.draft();
-      final repository = SaleDraftRepository(
-        transactionRunner: DatabaseTransactionRunner(fixture.database),
-      );
-
-      final saved = await repository.saveHeldDraft(
-        session: fixture.session,
-        draft: draft,
-        invoiceNo: 'POS-HELD-001',
-        requestId: 'request-held-001',
-      );
-
-      final invoice = (await fixture.database.query(
-        'sales_invoices',
-        where: 'id = ?',
-        whereArgs: [saved.invoiceId],
-      ))
-          .single;
-      expect(invoice['status'], 'HELD');
-      expect(invoice['branch_id'], fixture.branchId);
-      expect(invoice['paid_total'], 0);
-      expect(invoice['remaining_alayh'], 0);
-
-      final lines = await fixture.database.query(
-        'sales_invoice_items',
-        where: 'invoice_id = ?',
-        whereArgs: [saved.invoiceId],
-      );
-      expect(lines, hasLength(1));
-      expect(
-        await ScaledMoneyStore.read(
-          fixture.database,
-          table: 'sales_invoices',
-          primaryKey: {'id': saved.invoiceId},
-          column: 'net_total',
-        ),
-        246912,
-      );
-      expect(
-        await ScaledMoneyStore.read(
-          fixture.database,
-          table: 'sales_invoice_items',
-          primaryKey: {'id': lines.single['id']},
-          column: 'unit_price',
-        ),
-        123456,
-      );
-      expect(
-        await fixture.database.query(
-          'sales_payments',
-          where: 'invoice_id = ?',
-          whereArgs: [saved.invoiceId],
-        ),
-        isEmpty,
-      );
-
-      final replay = await repository.saveHeldDraft(
-        session: fixture.session,
-        draft: draft,
-        invoiceNo: 'POS-HELD-001',
-        requestId: 'request-held-001',
-      );
-      expect(replay.invoiceId, saved.invoiceId);
-      expect(replay.wasAlreadySaved, isTrue);
-      expect(
-        await fixture.database.query(
-          'sales_invoices',
-          where: 'invoice_no = ?',
-          whereArgs: ['POS-HELD-001'],
-        ),
-        hasLength(1),
-      );
-
-      final changedDraft = fixture.draft(unitPrice: '13.0000');
-      await expectLater(
-        repository.saveHeldDraft(
+      final fixture = await _SaleDraftFixture.create();
+      try {
+        final draft = fixture.draft();
+        final repository = SaleDraftRepository(
+          transactionRunner: DatabaseTransactionRunner(fixture.database),
+        );
+  
+        final saved = await repository.saveHeldDraft(
           session: fixture.session,
-          draft: changedDraft,
+          draft: draft,
           invoiceNo: 'POS-HELD-001',
           requestId: 'request-held-001',
-        ),
-        throwsA(isA<StateError>()),
-      );
-    } finally {
-      await fixture.dispose();
-    }
-  });
+        );
+  
+        final invoice = (await fixture.database.query(
+          'sales_invoices',
+          where: 'id = ?',
+          whereArgs: [saved.invoiceId],
+        ))
+            .single;
+        expect(invoice['status'], 'HELD');
+        expect(invoice['branch_id'], fixture.branchId);
+        expect(invoice['paid_total'], 0);
+        expect(invoice['remaining_alayh'], 0);
+  
+        final lines = await fixture.database.query(
+          'sales_invoice_items',
+          where: 'invoice_id = ?',
+          whereArgs: [saved.invoiceId],
+        );
+        expect(lines, hasLength(1));
+        expect(
+          await ScaledMoneyStore.read(
+            fixture.database,
+            table: 'sales_invoices',
+            primaryKey: {'id': saved.invoiceId},
+            column: 'net_total',
+          ),
+          246912,
+        );
+        expect(
+          await ScaledMoneyStore.read(
+            fixture.database,
+            table: 'sales_invoice_items',
+            primaryKey: {'id': lines.single['id']},
+            column: 'unit_price',
+          ),
+          123456,
+        );
+        expect(
+          await fixture.database.query(
+            'sales_payments',
+            where: 'invoice_id = ?',
+            whereArgs: [saved.invoiceId],
+          ),
+          isEmpty,
+        );
+  
+        final replay = await repository.saveHeldDraft(
+          session: fixture.session,
+          draft: draft,
+          invoiceNo: 'POS-HELD-001',
+          requestId: 'request-held-001',
+        );
+        expect(replay.invoiceId, saved.invoiceId);
+        expect(replay.wasAlreadySaved, isTrue);
+        expect(
+          await fixture.database.query(
+            'sales_invoices',
+            where: 'invoice_no = ?',
+            whereArgs: ['POS-HELD-001'],
+          ),
+          hasLength(1),
+        );
+  
+        final changedDraft = fixture.draft(unitPrice: '13.0000');
+        await expectLater(
+          repository.saveHeldDraft(
+            session: fixture.session,
+            draft: changedDraft,
+            invoiceNo: 'POS-HELD-001',
+            requestId: 'request-held-001',
+          ),
+          throwsA(isA<StateError>()),
+        );
+      } finally {
+        await fixture.dispose();
+      }
+    });
 
   test(
     'failed held-draft line insert rolls back invoice, money and audit',
     () async {
-    final fixture = await _SaleDraftFixture.create();
-    try {
-      final repository = SaleDraftRepository(
-        transactionRunner: DatabaseTransactionRunner(fixture.database),
-      );
-      final beforeAudit = await fixture.database.rawQuery(
-        "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'SALE_DRAFT_SAVED'",
-      );
-
-      await expectLater(
-        repository.saveHeldDraft(
-          session: fixture.session,
-          draft: fixture.draft(productId: 'missing-product'),
-          invoiceNo: 'POS-HELD-ROLLBACK',
-          requestId: 'request-held-rollback',
-        ),
-        throwsA(isA<DatabaseException>()),
-      );
-
-      expect(
-        await fixture.database.query(
-          'sales_invoices',
-          where: 'invoice_no = ?',
-          whereArgs: ['POS-HELD-ROLLBACK'],
-        ),
-        isEmpty,
-      );
-      expect(
-        await fixture.database.query(
-          'idempotency_keys',
-          where: 'request_path = ?',
-          whereArgs: ['/pos/sales/held-drafts'],
-        ),
-        isEmpty,
-      );
-      final afterAudit = await fixture.database.rawQuery(
-        "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'SALE_DRAFT_SAVED'",
-      );
-      expect(afterAudit.single['n'], beforeAudit.single['n']);
-    } finally {
-      await fixture.dispose();
-    }
-  });
+      final fixture = await _SaleDraftFixture.create();
+      try {
+        final repository = SaleDraftRepository(
+          transactionRunner: DatabaseTransactionRunner(fixture.database),
+        );
+        final beforeAudit = await fixture.database.rawQuery(
+          "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'SALE_DRAFT_SAVED'",
+        );
+  
+        await expectLater(
+          repository.saveHeldDraft(
+            session: fixture.session,
+            draft: fixture.draft(productId: 'missing-product'),
+            invoiceNo: 'POS-HELD-ROLLBACK',
+            requestId: 'request-held-rollback',
+          ),
+          throwsA(isA<DatabaseException>()),
+        );
+  
+        expect(
+          await fixture.database.query(
+            'sales_invoices',
+            where: 'invoice_no = ?',
+            whereArgs: ['POS-HELD-ROLLBACK'],
+          ),
+          isEmpty,
+        );
+        expect(
+          await fixture.database.query(
+            'idempotency_keys',
+            where: 'request_path = ?',
+            whereArgs: ['/pos/sales/held-drafts'],
+          ),
+          isEmpty,
+        );
+        final afterAudit = await fixture.database.rawQuery(
+          "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'SALE_DRAFT_SAVED'",
+        );
+        expect(afterAudit.single['n'], beforeAudit.single['n']);
+      } finally {
+        await fixture.dispose();
+      }
+    });
 
   test(
     'held draft rejects payments rather than persisting an unposted tender',
     () async {
-    final fixture = await _SaleDraftFixture.create();
-    try {
-      final repository = SaleDraftRepository(
-        transactionRunner: DatabaseTransactionRunner(fixture.database),
-      );
-      final draft = fixture
-          .draft()
-          .setCustomer('held-draft-customer')
-          .addPayment(
-            SalePayment(
-              method: SalePaymentMethod.cash,
-              cashAccountId: 'test-cash-account',
-              amount: SaleMoney.parse('1.0000'),
-              currencyCode: 'YER',
-              exchangeRate: SaleMoney.parse('1.0000'),
-            ),
-          );
-      await expectLater(
-        repository.saveHeldDraft(
-          session: fixture.session,
-          draft: draft,
-          invoiceNo: 'POS-HELD-TENDER',
-          requestId: 'request-held-tender',
-        ),
-        throwsA(isA<StateError>()),
-      );
-    } finally {
-      await fixture.dispose();
-    }
-  });
+      final fixture = await _SaleDraftFixture.create();
+      try {
+        final repository = SaleDraftRepository(
+          transactionRunner: DatabaseTransactionRunner(fixture.database),
+        );
+        final draft = fixture
+            .draft()
+            .setCustomer('held-draft-customer')
+            .addPayment(
+              SalePayment(
+                method: SalePaymentMethod.cash,
+                cashAccountId: 'test-cash-account',
+                amount: SaleMoney.parse('1.0000'),
+                currencyCode: 'YER',
+                exchangeRate: SaleMoney.parse('1.0000'),
+              ),
+            );
+        await expectLater(
+          repository.saveHeldDraft(
+            session: fixture.session,
+            draft: draft,
+            invoiceNo: 'POS-HELD-TENDER',
+            requestId: 'request-held-tender',
+          ),
+          throwsA(isA<StateError>()),
+        );
+      } finally {
+        await fixture.dispose();
+      }
+    });
 }
 
 class _SaleDraftFixture {
