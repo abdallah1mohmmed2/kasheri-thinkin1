@@ -187,7 +187,7 @@ class SqliteReportQueries {
     final rows = await _database.rawQuery('''
       SELECT l.id, l.party_id, p.name AS party_name, l.entry_date,
              l.description, l.doc_type, l.doc_id, l.doc_no,
-             l.alayh_amount, l.lah_amount, l.currency_code
+             l.currency_code
       FROM lah_alayh_ledger l
       JOIN parties p ON p.id = l.party_id
       WHERE ${clauses.join(' AND ')}
