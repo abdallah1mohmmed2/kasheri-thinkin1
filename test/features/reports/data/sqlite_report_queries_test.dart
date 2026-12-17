@@ -638,7 +638,8 @@ void main() {
           required String partyId,
           required String currencyCode,
           required String branchId,
-        }) async => 0,
+        }) async =>
+            0,
       ),
       throwsArgumentError,
     );
