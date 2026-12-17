@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../../core/database/scaled_money_store.dart';
 import '../domain/report_models.dart';
 
 /// Immutable row returned by a read-only report query.
@@ -181,7 +182,35 @@ class SqliteReportQueries {
       WHERE ${clauses.join(' AND ')}
       ORDER BY l.entry_date ASC, l.id ASC
     ''', args);
-    return _records(rows);
+    final records = <ReportRecord>[];
+    for (final row in rows) {
+      final id = row['id'] as String;
+      final scaledAlayh = await ScaledMoneyStore.read(
+        _database,
+        table: 'lah_alayh_ledger',
+        primaryKey: {'id': id},
+        column: 'alayh_amount',
+      );
+      final scaledLah = await ScaledMoneyStore.read(
+        _database,
+        table: 'lah_alayh_ledger',
+        primaryKey: {'id': id},
+        column: 'lah_amount',
+      );
+      if (scaledAlayh == null || scaledLah == null) {
+        throw StateError(
+          'Party ledger has an unscaled monetary row; reconcile before reporting.',
+        );
+      }
+      records.add(
+        ReportRecord({
+          ...row,
+          'alayh_amount_scaled': scaledAlayh,
+          'lah_amount_scaled': scaledLah,
+        }),
+      );
+    }
+    return records;
   }
 
   static List<ReportRecord> _records(List<Map<String, Object?>> rows) =>
