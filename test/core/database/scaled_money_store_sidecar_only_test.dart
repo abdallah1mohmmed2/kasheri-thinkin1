@@ -92,11 +92,12 @@ void main() {
         rows.map((row) => row['currency_code']).toSet(),
         {'YER'},
       );
-      final source = (await db.query(
+      final sourceRows = await db.query(
         'purchase_invoice_draft_items',
         where: 'id = ?',
         whereArgs: ['line-1'],
-      )).single;
+      );
+      final source = sourceRows.single;
       expect(source['unit_cost_scaled'], 12500);
       expect(source['discount_amount_scaled'], 500);
       expect(source['legacy_real_probe'], 7.25);
@@ -140,7 +141,8 @@ void main() {
       );
     });
     expect(await db.query('money_scaled_values'), isEmpty);
-    final source = (await db.query('purchase_invoice_draft_items')).single;
+    final sourceRows = await db.query('purchase_invoice_draft_items');
+    final source = sourceRows.single;
     expect(source['line_total_scaled'], 12000);
     expect(source['legacy_real_probe'], 7.25);
     await db.close();
