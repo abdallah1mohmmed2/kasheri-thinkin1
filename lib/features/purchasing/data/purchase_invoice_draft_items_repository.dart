@@ -303,12 +303,20 @@ class PurchaseInvoiceDraftItemsRepository {
   }) async {
     await ensureSchema();
     await _validateDraft(_db, branchId, invoiceId);
-    final rows = await _db.rawQuery(
-      'SELECT COALESCE(SUM(line_total_scaled), 0) AS total '
-      'FROM purchase_invoice_draft_items WHERE invoice_id = ?',
-      [invoiceId],
+    final rows = await _db.query(
+      'purchase_invoice_draft_items',
+      columns: ['line_total_scaled'],
+      where: 'invoice_id = ?',
+      whereArgs: [invoiceId],
     );
-    return rows.single['total']! as int;
+    var total = BigInt.zero;
+    for (final row in rows) {
+      total += BigInt.from(row['line_total_scaled']! as int);
+      if (total > BigInt.from(0x7fffffffffffffff)) {
+        throw ArgumentError('إجمالي المسودة يتجاوز سعة SQLite INTEGER');
+      }
+    }
+    return total.toInt();
   }
 
   Future<void> _validateDraft(
