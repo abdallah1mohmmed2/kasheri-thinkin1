@@ -114,12 +114,13 @@ void main() {
         final rows = await db.query(
           'money_scaled_values',
           columns: ['value_scaled'],
-          where:
-              'source_table = ? AND source_record_key = ? AND source_column = ?',
+          where: 'source_table = ? AND source_record_key = ? '
+              'AND source_column = ?',
           whereArgs: [table, jsonEncode(primaryKey), column],
           limit: 1,
         );
-        return rows.isEmpty ? null : (rows.single['value_scaled'] as num).toInt();
+        if (rows.isEmpty) return null;
+        return (rows.single['value_scaled'] as num).toInt();
       },
     );
   });
