@@ -846,8 +846,11 @@ String? _blank(String value) {
 
 /// Parses decimal text directly to scale 10,000 without floating point.
 int _parseScaled(String value) {
-  final match = RegExp(r'^(\\d+)(?:\\.(\\d{1,4}))?$').firstMatch(value.trim());
-  if (match == null) throw const FormatException('Invalid scaled number');
+  final trimmed = value.trim();
+  final match = RegExp(r'^(\d+)(?:\.(\d{1,4}))?').firstMatch(trimmed);
+  if (match == null || match.end != trimmed.length) {
+    throw const FormatException('Invalid scaled number');
+  }
   final whole = BigInt.parse(match.group(1)!);
   final fraction = (match.group(2) ?? '').padRight(4, '0');
   final scaled = whole * BigInt.from(10000) +
