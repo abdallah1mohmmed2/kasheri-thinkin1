@@ -96,6 +96,7 @@ void main() {
       expect(source['discount_amount_scaled'], 500);
       expect(source['legacy_real_probe'], 7.25);
       await db.close();
+    },
   );
 
   test('replaces updated value and deletes sidecar value atomically', () async {
