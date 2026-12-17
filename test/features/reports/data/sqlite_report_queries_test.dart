@@ -119,7 +119,9 @@ void main() {
           whereArgs: [table, jsonEncode(primaryKey), column],
           limit: 1,
         );
-        if (rows.isEmpty) return null;
+        if (rows.isEmpty) {
+          return null;
+        }
         return (rows.single['value_scaled'] as num).toInt();
       },
     );
