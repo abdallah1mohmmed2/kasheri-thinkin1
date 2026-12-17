@@ -418,37 +418,38 @@ void main() {
   test(
     'inventory filters preserve quantity and follow FEFO ordering',
     () async {
-    for (final batch in [
-      ('later', '2027-03-01', 2),
-      ('earlier', '2027-01-01', 3),
-      ('no-expiry', null, 4),
-      ('zero', '2026-12-20', 0),
-    ]) {
-      await db.insert('stock_batches', {
-        'id': batch.$1,
-        'product_id': 'product-a',
-        'warehouse_id': 'warehouse-a',
-        'batch_no': batch.$1,
-        'expiry_date': batch.$2,
-        'qty_base': batch.$3,
-        'received_at': '2026-12-01',
-      });
-    }
-    final batches = await reports.inventoryBatches(
-      branchId: 'branch-a',
-      warehouseId: 'warehouse-a',
-      productId: 'product-a',
-    );
-    expect(
-      batches.map((row) => row['batch_no']),
-      ['earlier', 'later', 'no-expiry'],
-    );
-    final includingZero = await reports.inventoryBatches(
-      branchId: 'branch-a',
-      positiveStockOnly: false,
-    );
-    expect(includingZero, hasLength(4));
-  });
+      for (final batch in [
+        ('later', '2027-03-01', 2),
+        ('earlier', '2027-01-01', 3),
+        ('no-expiry', null, 4),
+        ('zero', '2026-12-20', 0),
+      ]) {
+        await db.insert('stock_batches', {
+          'id': batch.$1,
+          'product_id': 'product-a',
+          'warehouse_id': 'warehouse-a',
+          'batch_no': batch.$1,
+          'expiry_date': batch.$2,
+          'qty_base': batch.$3,
+          'received_at': '2026-12-01',
+        });
+      }
+      final batches = await reports.inventoryBatches(
+        branchId: 'branch-a',
+        warehouseId: 'warehouse-a',
+        productId: 'product-a',
+      );
+      expect(
+        batches.map((row) => row['batch_no']),
+        ['earlier', 'later', 'no-expiry'],
+      );
+      final includingZero = await reports.inventoryBatches(
+        branchId: 'branch-a',
+        positiveStockOnly: false,
+      );
+      expect(includingZero, hasLength(4));
+    },
+  );;
 
   test('rejects empty branch scope for every query', () async {
     expect(
@@ -476,65 +477,66 @@ void main() {
   test(
     'applies inclusive date and status filters to purchases and returns',
     () async {
-    for (final entry in [
-      ('before', '2026-11-30', 'POSTED'),
-      ('from', '2026-12-01T00:00:00Z', 'DRAFT'),
-      ('through', '2026-12-31T23:59:59Z', 'POSTED'),
-      ('after', '2027-01-01', 'POSTED'),
-    ]) {
-      await db.insert('purchase_invoices', {
-        'id': 'purchase-edge-${entry.$1}',
-        'branch_id': 'branch-a',
-        'invoice_no': 'PE-${entry.$1}',
-        'invoice_date': entry.$2,
-        'status': entry.$3,
-        'currency_code': 'YER',
-        'party_id': 'party-a',
-      });
-    }
+      for (final entry in [
+        ('before', '2026-11-30', 'POSTED'),
+        ('from', '2026-12-01T00:00:00Z', 'DRAFT'),
+        ('through', '2026-12-31T23:59:59Z', 'POSTED'),
+        ('after', '2027-01-01', 'POSTED'),
+      ]) {
+        await db.insert('purchase_invoices', {
+          'id': 'purchase-edge-${entry.$1}',
+          'branch_id': 'branch-a',
+          'invoice_no': 'PE-${entry.$1}',
+          'invoice_date': entry.$2,
+          'status': entry.$3,
+          'currency_code': 'YER',
+          'party_id': 'party-a',
+        });
+      }
 
-    final postedPurchases = await reports.purchases(
-      branchId: 'branch-a',
-      range: range,
-      status: 'POSTED',
-    );
-    expect(
-      postedPurchases.map((row) => row['invoice_no']),
-      ['PE-through'],
-    );
-    final allPurchases = await reports.purchases(
-      branchId: 'branch-a',
-      range: range,
-    );
-    expect(
-      allPurchases.map((row) => row['invoice_no']).toSet(),
-      {'PE-from', 'PE-through'},
-    );
+      final postedPurchases = await reports.purchases(
+        branchId: 'branch-a',
+        range: range,
+        status: 'POSTED',
+      );
+      expect(
+        postedPurchases.map((row) => row['invoice_no']),
+        ['PE-through'],
+      );
+      final allPurchases = await reports.purchases(
+        branchId: 'branch-a',
+        range: range,
+      );
+      expect(
+        allPurchases.map((row) => row['invoice_no']).toSet(),
+        {'PE-from', 'PE-through'},
+      );
 
-    for (final entry in [
-      ('before', '2026-11-30'),
-      ('from', '2026-12-01T00:00:00Z'),
-      ('through', '2026-12-31T23:59:59Z'),
-      ('after', '2027-01-01'),
-    ]) {
-      await db.insert('sales_returns', {
-        'id': 'return-edge-${entry.$1}',
-        'branch_id': 'branch-a',
-        'return_no': 'RE-${entry.$1}',
-        'return_date': entry.$2,
-        'party_id': 'party-a',
-        'total_amount': 1,
-      });
-    }
-    final returns = await reports.salesReturns(
-      branchId: 'branch-a',
-      range: range,
-    );
-    expect(
-      returns.map((row) => row['return_no']).toSet(),
-      {'RE-from', 'RE-through'},
-    );
-  });
+      for (final entry in [
+        ('before', '2026-11-30'),
+        ('from', '2026-12-01T00:00:00Z'),
+        ('through', '2026-12-31T23:59:59Z'),
+        ('after', '2027-01-01'),
+      ]) {
+        await db.insert('sales_returns', {
+          'id': 'return-edge-${entry.$1}',
+          'branch_id': 'branch-a',
+          'return_no': 'RE-${entry.$1}',
+          'return_date': entry.$2,
+          'party_id': 'party-a',
+          'total_amount': 1,
+        });
+      }
+      final returns = await reports.salesReturns(
+        branchId: 'branch-a',
+        range: range,
+      );
+      expect(
+        returns.map((row) => row['return_no']).toSet(),
+        {'RE-from', 'RE-through'},
+      );
+    },
+  );;
 
   test(
     'excludes soft-deleted sales but preserves nullable party metadata',
