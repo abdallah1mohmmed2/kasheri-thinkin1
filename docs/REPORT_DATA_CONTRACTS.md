@@ -40,7 +40,7 @@ Each owner should publish in its PR or owned contract document:
 ## Current known integration gates
 
 - The shared foundation contract states runtime schema v10 (v8 baseline plus v9 scaled-money sidecar and v10 registries). Feature adoption of the money sidecar remains a per-owner acceptance gate.
-- The existing report SQL reads document identity/status/date and line counts only; it does not read monetary totals. This is intentional until the owner contracts and sidecar adoption are verified.
-- lah_alayh_ledger has no direct branch key in the v8 table definition. Current party-ledger query scopes through branch-owned parties only. Do not include shared parties in that query unless the owner supplies a branch-safe ledger relation.
+- The document queries still read identity/status/date and line counts only; they do not calculate invoice totals. The party-ledger query now reads `alayh_amount` and `lah_amount` exclusively through `ScaledMoneyStore.read`, exposes their exact integer values as `alayh_amount_scaled` and `lah_amount_scaled`, and fails closed when either sidecar value is missing. Currency remains attached to each row; no cross-currency aggregation is performed.
+- `lah_alayh_ledger` has no direct branch key in Schema v8. Party-ledger reports therefore scope through branch-owned `parties` only; shared parties are excluded until Finance supplies a branch-safe ledger relation. Finance's `partyBalance` uses the same `ScaledMoneyStore.read` contract and rejects rows missing either scaled amount. Agent 07 follows that behavior rather than falling back to legacy REAL values.
 - The shared templates document specifies ReportTemplate, but the integration tree currently has the contract document only; no shared implementation is available to consume.
 - Printing remains blocked until the shared template implementation, approved PDF/thermal API, fonts/assets, and Android/Windows package ownership are available.
