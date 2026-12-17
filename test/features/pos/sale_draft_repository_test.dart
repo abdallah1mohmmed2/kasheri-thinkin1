@@ -217,8 +217,9 @@ class _SaleDraftFixture {
 
   static Future<_SaleDraftFixture> create() async {
     final directory = await Directory.systemTemp.createTemp('pos-held-draft-');
-    final provider =
-        SqliteDatabase(databasePath: '${directory.path}/pos.sqlite');
+    final provider = SqliteDatabase(
+      databasePath: '${directory.path}/pos.sqlite',
+    );
     final database = await provider.database;
     final branch = (await database.query(
       'branches',
