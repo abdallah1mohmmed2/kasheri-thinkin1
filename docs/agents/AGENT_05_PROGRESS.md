@@ -31,6 +31,12 @@ Updated: 2026-12-17
 - Draft hand-off boundaries for Agents 01, 04, 06 and 07 are documented in `docs/contracts/PURCHASING_DRAFT_INTEGRATION_CONTRACT.md`.
 - Posting and stock receipt remain dependent on the shared additive scaled-money schema and transaction-aware contracts coordinated through Issue #10 and the relevant agents.
 
+## Latest formatting repair (2026-12-17)
+- Applied the official Dart formatter to `lib/features/purchasing/data/purchase_invoice_draft_repository.dart` and `lib/features/purchasing/presentation/purchasing_workspace.dart`.
+- Formatter workflow run #1 (ID `50141204082`) completed successfully and removed its one-time workflow file.
+- Formatting commit: `290217701233d9205d16a2ea4f722dbda86f4277`.
+- Full Flutter CI on this exact head is still awaiting execution/approval for the pull-request event; do not treat formatting success as Android/Windows CI success.
+
 ## Verification
 - Latest verified pre-change CI #1088 — run ID `50129350936`, head `ff8e5b6167827bfe86f8d329ce8243d6b8c45a6f`: **success** on Android and Windows.
 - New date, overflow and integration-contract changes are pending a fresh CI run; do not treat the prior green run as verification of these commits.
