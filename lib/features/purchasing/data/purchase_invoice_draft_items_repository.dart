@@ -438,14 +438,19 @@ class PurchaseInvoiceDraftItemsRepository {
         discountAmountScaled < 0) {
       throw ArgumentError('بيانات كمية أو وحدة أو تكلفة المسودة غير صالحة');
     }
-    if (expiryDate != null &&
-        expiryDate.trim().isNotEmpty &&
-        DateTime.tryParse(expiryDate) == null) {
-      throw ArgumentError.value(
-        expiryDate,
-        'expiryDate',
-        'تاريخ انتهاء غير صالح',
-      );
+    if (expiryDate != null && expiryDate.trim().isNotEmpty) {
+      final parsedExpiry = DateTime.tryParse(expiryDate);
+      final validExpiry = expiryDate.length == 10 &&
+          RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(expiryDate) &&
+          parsedExpiry != null &&
+          parsedExpiry.toIso8601String().substring(0, 10) == expiryDate;
+      if (!validExpiry) {
+        throw ArgumentError.value(
+          expiryDate,
+          'expiryDate',
+          'تاريخ انتهاء غير صالح؛ استخدم YYYY-MM-DD',
+        );
+      }
     }
   }
 
