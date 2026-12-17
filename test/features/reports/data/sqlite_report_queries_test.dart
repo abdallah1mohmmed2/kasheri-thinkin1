@@ -554,4 +554,76 @@ void main() {
       );
     },
   );
+
+  test('reads party balances through finance contract per currency', () async {
+    for (final entry in [
+      ('ledger-y', 'YER', 10, 0),
+      ('ledger-u', 'USD', 0, 4),
+    ]) {
+      await db.insert('lah_alayh_ledger', {
+        'id': entry.$1,
+        'party_id': 'party-a',
+        'entry_date': '2026-12-05',
+        'description': 'قيد',
+        'doc_type': 'SALE',
+        'doc_id': 'sale-a',
+        'doc_no': entry.$1,
+        'alayh_amount': entry.$3,
+        'lah_amount': entry.$4,
+        'currency_code': entry.$2,
+      });
+    }
+    await db.insert('lah_alayh_ledger', {
+      'id': 'ledger-other-branch',
+      'party_id': 'party-b',
+      'entry_date': '2026-12-05',
+      'description': 'قيد فرع آخر',
+      'doc_type': 'SALE',
+      'doc_id': 'sale-b',
+      'doc_no': 'OTHER',
+      'alayh_amount': 999,
+      'lah_amount': 0,
+      'currency_code': 'YER',
+    });
+
+    final calls = <String>[];
+    final rows = await reports.partyBalances(
+      branchId: 'branch-a',
+      readSignedBalance: ({
+        required String partyId,
+        required String currencyCode,
+        required String branchId,
+      }) async {
+        calls.add('$partyId:$currencyCode:$branchId');
+        return currencyCode == 'YER' ? -100000 : 40000;
+      },
+    );
+
+    expect(calls, ['party-a:USD:branch-a', 'party-a:YER:branch-a']);
+    expect(rows, hasLength(2));
+    expect(
+      rows.map((row) => row['currency_code']).toSet(),
+      {'YER', 'USD'},
+    );
+    expect(
+      rows.map((row) => row['balance_scaled']).toSet(),
+      {-100000, 40000},
+    );
+    expect(rows.every((row) => row['party_id'] == 'party-a'), isTrue);
+    expect(rows.every((row) => row['party_name'] == 'عميل الفرع الأول'), isTrue);
+  });
+
+  test('rejects empty branch scope for party balances', () async {
+    expect(
+      () => reports.partyBalances(
+        branchId: '',
+        readSignedBalance: ({
+          required String partyId,
+          required String currencyCode,
+          required String branchId,
+        }) async => 0,
+      ),
+      throwsArgumentError,
+    );
+  });
 }
