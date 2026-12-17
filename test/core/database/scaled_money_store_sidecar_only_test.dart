@@ -47,7 +47,9 @@ void main() {
   });
 
   tearDown(() async {
-    if (await directory.exists()) await directory.delete(recursive: true);
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
   });
 
   test(
