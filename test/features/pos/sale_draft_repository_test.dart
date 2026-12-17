@@ -239,15 +239,13 @@ class _SaleDraftFixture {
       'role_id': role['id'],
       'full_name': 'POS Held Draft Test',
       'is_active': 1,
-    },
-  );
+    });
     await database.insert('user_branch_memberships', {
       'id': 'pos-held-draft-membership',
       'user_id': userId,
       'branch_id': branch['id'],
       'is_active': 1,
-    },
-  );
+    });
     final session = await BranchSessionService(database).activate(
       userId: userId,
       branchId: branch['id'] as String,
@@ -260,8 +258,7 @@ class _SaleDraftFixture {
       'name': 'Held draft product',
       'base_unit_name': 'piece',
       'is_active': 1,
-    },
-  );
+    });
     return _SaleDraftFixture(
       directory: directory,
       provider: provider,
