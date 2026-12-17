@@ -292,11 +292,15 @@ class PurchaseInvoiceDraftRepository {
 
   void _validateDate(String value) {
     final parsed = DateTime.tryParse(value);
-    final isDateOnly = RegExp(r'^\\d{4}-\\d{2}-\\d{2}
+    final isDateOnly = value.length == 10 &&
+        RegExp(r'^\\d{4}-\\d{2}-\\d{2}').hasMatch(value) &&
+        parsed != null &&
+        parsed.toIso8601String().substring(0, 10) == value;
+    if (!isDateOnly) {
       throw ArgumentError.value(
         value,
         'invoiceDate',
-        'تاريخ الفاتورة غير صالح',
+        'تاريخ الفاتورة غير صالح؛ استخدم YYYY-MM-DD',
       );
     }
   }
