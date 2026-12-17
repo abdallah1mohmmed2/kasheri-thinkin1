@@ -599,6 +599,55 @@ class _DraftDetailsPageState extends State<_DraftDetailsPage> {
     if (added == true) await _reload();
   }
 
+  Future<void> _editItem(PurchaseInvoiceDraftItem item) async {
+    final updated = await showDialog<bool>(
+      context: context,
+      builder: (_) => _AddDraftItemDialog(
+        database: widget.database,
+        branchId: widget.session.branchId,
+        invoiceId: widget.draft.id,
+        repository: widget.items,
+        session: widget.session,
+        existingItem: item,
+      ),
+    );
+    if (updated == true) await _reload();
+  }
+
+  Future<void> _removeItem(PurchaseInvoiceDraftItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف صنف المسودة'),
+        content: const Text('هل تريد حذف هذا الصنف من مسودة الشراء؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await BranchSessionService(widget.database).validate(widget.session);
+      await widget.items.remove(
+        branchId: widget.session.branchId,
+        invoiceId: widget.draft.id,
+        itemId: item.id,
+      );
+      await _reload();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -626,8 +675,22 @@ class _DraftDetailsPageState extends State<_DraftDetailsPage> {
                                     subtitle: Text(
                                       '${_scaled(item.quantityScaled)} ${item.unitName} × ${_scaled(item.unitCostScaled)}',
                                     ),
-                                    trailing:
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
                                         Text(_scaled(item.lineTotalScaled)),
+                                        IconButton(
+                                          tooltip: 'تعديل الصنف',
+                                          onPressed: () => _editItem(item),
+                                          icon: const Icon(Icons.edit_outlined),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'حذف الصنف',
+                                          onPressed: () => _removeItem(item),
+                                          icon: const Icon(Icons.delete_outline),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
@@ -671,12 +734,14 @@ class _AddDraftItemDialog extends StatefulWidget {
     required this.invoiceId,
     required this.repository,
     required this.session,
+    this.existingItem,
   });
   final Database database;
   final String branchId;
   final String invoiceId;
   final PurchaseInvoiceDraftItemsRepository repository;
   final BranchSessionContext session;
+  final PurchaseInvoiceDraftItem? existingItem;
 
   @override
   State<_AddDraftItemDialog> createState() => _AddDraftItemDialogState();
@@ -697,6 +762,14 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
   @override
   void initState() {
     super.initState();
+    final existing = widget.existingItem;
+    if (existing != null) {
+      _quantity.text = _scaled(existing.quantityScaled);
+      _cost.text = _scaled(existing.unitCostScaled);
+      _discount.text = _scaled(existing.discountAmountScaled);
+      _batch.text = existing.batchNo ?? '';
+      _expiry.text = existing.expiryDate ?? '';
+    }
     _loadProducts();
   }
 
@@ -722,7 +795,10 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
     if (!mounted) return;
     setState(() {
       _products = rows;
-      _productId = rows.isEmpty ? null : rows.first['id'] as String;
+      final existingProduct = widget.existingItem?.productId;
+      _productId = rows.any((row) => row['id'] == existingProduct)
+          ? existingProduct
+          : (rows.isEmpty ? null : rows.first['id'] as String);
       _loading = false;
     });
   }
@@ -733,18 +809,37 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
     try {
       await BranchSessionService(widget.database).validate(widget.session);
       final product = _products.firstWhere((p) => p['id'] == _productId);
-      await widget.repository.add(
-        branchId: widget.branchId,
-        invoiceId: widget.invoiceId,
-        productId: _productId!,
-        unitName: product['base_unit_name'] as String,
-        quantityScaled: _parseScaled(_quantity.text),
-        conversionFactorScaled: 10000,
-        unitCostScaled: _parseScaled(_cost.text),
-        discountAmountScaled: _parseScaled(_discount.text),
-        batchNo: _blank(_batch.text),
-        expiryDate: _blank(_expiry.text),
-      );
+      final existing = widget.existingItem;
+      if (existing == null) {
+        await widget.repository.add(
+          branchId: widget.branchId,
+          invoiceId: widget.invoiceId,
+          productId: _productId!,
+          unitName: product['base_unit_name'] as String,
+          quantityScaled: _parseScaled(_quantity.text),
+          conversionFactorScaled: 10000,
+          unitCostScaled: _parseScaled(_cost.text),
+          discountAmountScaled: _parseScaled(_discount.text),
+          batchNo: _blank(_batch.text),
+          expiryDate: _blank(_expiry.text),
+        );
+      } else {
+        await widget.repository.update(
+          branchId: widget.branchId,
+          invoiceId: widget.invoiceId,
+          itemId: existing.id,
+          productId: existing.productId,
+          unitName: existing.unitName,
+          quantityScaled: _parseScaled(_quantity.text),
+          bonusQuantityScaled: existing.bonusQuantityScaled,
+          conversionFactorScaled: existing.conversionFactorScaled,
+          unitCostScaled: _parseScaled(_cost.text),
+          discountAmountScaled: _parseScaled(_discount.text),
+          unitId: existing.unitId,
+          batchNo: _blank(_batch.text),
+          expiryDate: _blank(_expiry.text),
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
@@ -756,7 +851,7 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('إضافة صنف إلى المسودة'),
+        title: Text(widget.existingItem == null ? 'إضافة صنف إلى المسودة' : 'تعديل صنف المسودة'),
         content: _loading
             ? const SizedBox(
                 height: 100,
@@ -782,7 +877,9 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
                                   ),
                                 )
                                 .toList(),
-                            onChanged: (v) => setState(() => _productId = v),
+                            onChanged: widget.existingItem == null
+                                ? (v) => setState(() => _productId = v)
+                                : null,
                           ),
                           _numberField(_quantity, 'الكمية'),
                           _numberField(_cost, 'تكلفة الوحدة'),
@@ -815,7 +912,9 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
           ),
           FilledButton(
             onPressed: _saving || _loading || _products.isEmpty ? null : _save,
-            child: Text(_saving ? 'جارٍ الحفظ...' : 'إضافة'),
+            child: Text(
+              _saving ? 'جارٍ الحفظ...' : (widget.existingItem == null ? 'إضافة' : 'حفظ التعديل'),
+            ),
           ),
         ],
       );
