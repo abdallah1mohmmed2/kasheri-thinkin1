@@ -310,20 +310,3 @@ class PurchaseInvoiceDraftRepository {
     return result == null || result.isEmpty ? null : result;
   }
 }
-).hasMatch(value) &&
-        parsed != null &&
-        parsed.toIso8601String().substring(0, 10) == value;
-    if (!isDateOnly) {
-      throw ArgumentError.value(
-        value,
-        'invoiceDate',
-        'تاريخ الفاتورة غير صالح',
-      );
-    }
-  }
-
-  String? _clean(String? value) {
-    final result = value?.trim();
-    return result == null || result.isEmpty ? null : result;
-  }
-}
