@@ -123,8 +123,7 @@ void main() {
         required String table,
         required Map<String, Object?> primaryKey,
         required String column,
-      }) =>
-          ScaledMoneyStore.read(
+      }) => ScaledMoneyStore.read(
         db,
         table: table,
         primaryKey: primaryKey,
