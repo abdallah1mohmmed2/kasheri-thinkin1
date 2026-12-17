@@ -310,50 +310,50 @@ class _SupplierDialogState extends State<_SupplierDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('إضافة مورد'),
-    content: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _field(_name, 'اسم المورد', required: true),
-            _field(_code, 'رمز المورد'),
-            _field(_phone, 'رقم الهاتف'),
-            _field(_address, 'العنوان'),
-            _field(
-              _days,
-              'مدة السداد بالأيام',
-              keyboard: TextInputType.number,
-              required: true,
+        title: const Text('إضافة مورد'),
+        content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _field(_name, 'اسم المورد', required: true),
+                _field(_code, 'رمز المورد'),
+                _field(_phone, 'رقم الهاتف'),
+                _field(_address, 'العنوان'),
+                _field(
+                  _days,
+                  'مدة السداد بالأيام',
+                  keyboard: TextInputType.number,
+                  required: true,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('إلغاء'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (!_form.currentState!.validate()) return;
-          Navigator.pop(
-            context,
-            _SupplierInput(
-              _name.text.trim(),
-              _blank(_code.text),
-              _blank(_phone.text),
-              _blank(_address.text),
-              int.parse(_days.text),
-            ),
-          );
-        },
-        child: const Text('حفظ المورد'),
-      ),
-    ],
-  );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop(
+                context,
+                _SupplierInput(
+                  _name.text.trim(),
+                  _blank(_code.text),
+                  _blank(_phone.text),
+                  _blank(_address.text),
+                  int.parse(_days.text),
+                ),
+              );
+            },
+            child: const Text('حفظ المورد'),
+          ),
+        ],
+      );
 
   Widget _field(
     TextEditingController controller,
@@ -433,85 +433,87 @@ class _DraftDialogState extends State<_DraftDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('مسودة فاتورة شراء جديدة'),
-    content: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _number,
-              decoration: const InputDecoration(
-                labelText: 'رقم الفاتورة الداخلي',
-              ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'رقم الفاتورة مطلوب' : null,
+        title: const Text('مسودة فاتورة شراء جديدة'),
+        content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _number,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الفاتورة الداخلي',
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'رقم الفاتورة مطلوب'
+                      : null,
+                ),
+                DropdownButtonFormField<String>(
+                  value: _supplierId,
+                  decoration: const InputDecoration(labelText: 'المورد'),
+                  items: widget.suppliers
+                      .map(
+                        (s) =>
+                            DropdownMenuItem(value: s.id, child: Text(s.name)),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      setState(() => _supplierId = value ?? _supplierId),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('تاريخ الفاتورة'),
+                  subtitle: Text(_date.toIso8601String().substring(0, 10)),
+                  trailing: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final value = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                      initialDate: _date,
+                    );
+                    if (value != null) setState(() => _date = value);
+                  },
+                ),
+                TextFormField(
+                  controller: _supplierInvoice,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم فاتورة المورد (اختياري)',
+                  ),
+                ),
+                TextFormField(
+                  controller: _notes,
+                  decoration: const InputDecoration(labelText: 'ملاحظات'),
+                  maxLines: 2,
+                ),
+              ],
             ),
-            DropdownButtonFormField<String>(
-              value: _supplierId,
-              decoration: const InputDecoration(labelText: 'المورد'),
-              items: widget.suppliers
-                  .map(
-                    (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
-                  )
-                  .toList(),
-              onChanged: (value) =>
-                  setState(() => _supplierId = value ?? _supplierId),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('تاريخ الفاتورة'),
-              subtitle: Text(_date.toIso8601String().substring(0, 10)),
-              trailing: const Icon(Icons.calendar_month),
-              onTap: () async {
-                final value = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                  initialDate: _date,
-                );
-                if (value != null) setState(() => _date = value);
-              },
-            ),
-            TextFormField(
-              controller: _supplierInvoice,
-              decoration: const InputDecoration(
-                labelText: 'رقم فاتورة المورد (اختياري)',
-              ),
-            ),
-            TextFormField(
-              controller: _notes,
-              decoration: const InputDecoration(labelText: 'ملاحظات'),
-              maxLines: 2,
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('إلغاء'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (!_form.currentState!.validate()) return;
-          Navigator.pop(
-            context,
-            _DraftInput(
-              _number.text.trim(),
-              _supplierId,
-              _date.toIso8601String().substring(0, 10),
-              _blank(_supplierInvoice.text),
-              _blank(_notes.text),
-            ),
-          );
-        },
-        child: const Text('حفظ المسودة'),
-      ),
-    ],
-  );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop(
+                context,
+                _DraftInput(
+                  _number.text.trim(),
+                  _supplierId,
+                  _date.toIso8601String().substring(0, 10),
+                  _blank(_supplierInvoice.text),
+                  _blank(_notes.text),
+                ),
+              );
+            },
+            child: const Text('حفظ المسودة'),
+          ),
+        ],
+      );
 }
 
 class _DraftDetailsPage extends StatefulWidget {
@@ -604,58 +606,60 @@ class _DraftDetailsPageState extends State<_DraftDetailsPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text(_error!))
-          : Column(
-              children: [
-                Expanded(
-                  child: _rows.isEmpty
-                      ? const Center(child: Text('لم تتم إضافة أصناف بعد'))
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _rows.length,
-                          itemBuilder: (context, index) {
-                            final item = _rows[index];
-                            return Card(
-                              child: ListTile(
-                                title: Text(
-                                  _products[item.productId] ?? item.productId,
-                                ),
-                                subtitle: Text(
-                                  '${_scaled(item.quantityScaled)} ${item.unitName} × ${_scaled(item.unitCostScaled)}',
-                                ),
-                                trailing: Text(_scaled(item.lineTotalScaled)),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'إجمالي المسودة: ${_scaled(_total)}',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: _addItem,
-                          icon: const Icon(Icons.add),
-                          label: const Text('إضافة صنف'),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'هذه مسودة فقط؛ لا يوجد ترحيل مالي أو استلام مخزني.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+              ? Center(child: Text(_error!))
+              : Column(
+                  children: [
+                    Expanded(
+                      child: _rows.isEmpty
+                          ? const Center(child: Text('لم تتم إضافة أصناف بعد'))
+                          : ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: _rows.length,
+                              itemBuilder: (context, index) {
+                                final item = _rows[index];
+                                return Card(
+                                  child: ListTile(
+                                    title: Text(
+                                      _products[item.productId] ??
+                                          item.productId,
+                                    ),
+                                    subtitle: Text(
+                                      '${_scaled(item.quantityScaled)} ${item.unitName} × ${_scaled(item.unitCostScaled)}',
+                                    ),
+                                    trailing:
+                                        Text(_scaled(item.lineTotalScaled)),
+                                  ),
+                                );
+                              },
+                            ),
                     ),
-                  ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'إجمالي المسودة: ${_scaled(_total)}',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton.icon(
+                              onPressed: _addItem,
+                              icon: const Icon(Icons.add),
+                              label: const Text('إضافة صنف'),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'هذه مسودة فقط؛ لا يوجد ترحيل مالي أو استلام مخزني.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
     );
   }
 }
@@ -710,7 +714,8 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
     final rows = await widget.database.query(
       'products',
       columns: ['id', 'name', 'base_unit_name'],
-      where: '(branch_id = ? OR branch_id IS NULL) AND is_active = 1 AND deleted_at IS NULL',
+      where:
+          '(branch_id = ? OR branch_id IS NULL) AND is_active = 1 AND deleted_at IS NULL',
       whereArgs: [widget.branchId],
       orderBy: 'name COLLATE NOCASE',
     );
@@ -751,69 +756,69 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('إضافة صنف إلى المسودة'),
-    content: _loading
-        ? const SizedBox(
-            height: 100,
-            child: Center(child: CircularProgressIndicator()),
-          )
-        : _products.isEmpty
-        ? const Text('لا توجد أصناف نشطة في هذا الفرع.')
-        : Form(
-            key: _form,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: _productId,
-                    decoration: const InputDecoration(labelText: 'الصنف'),
-                    items: _products
-                        .map(
-                          (p) => DropdownMenuItem(
-                            value: p['id'] as String,
-                            child: Text(p['name'] as String),
+        title: const Text('إضافة صنف إلى المسودة'),
+        content: _loading
+            ? const SizedBox(
+                height: 100,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _products.isEmpty
+                ? const Text('لا توجد أصناف نشطة في هذا الفرع.')
+                : Form(
+                    key: _form,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DropdownButtonFormField<String>(
+                            value: _productId,
+                            decoration:
+                                const InputDecoration(labelText: 'الصنف'),
+                            items: _products
+                                .map(
+                                  (p) => DropdownMenuItem(
+                                    value: p['id'] as String,
+                                    child: Text(p['name'] as String),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) => setState(() => _productId = v),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => _productId = v),
-                  ),
-                  _numberField(_quantity, 'الكمية'),
-                  _numberField(_cost, 'تكلفة الوحدة'),
-                  _numberField(_discount, 'الخصم'),
-                  TextFormField(
-                    controller: _batch,
-                    decoration: const InputDecoration(
-                      labelText: 'رقم التشغيلة (اختياري)',
+                          _numberField(_quantity, 'الكمية'),
+                          _numberField(_cost, 'تكلفة الوحدة'),
+                          _numberField(_discount, 'الخصم'),
+                          TextFormField(
+                            controller: _batch,
+                            decoration: const InputDecoration(
+                              labelText: 'رقم التشغيلة (اختياري)',
+                            ),
+                          ),
+                          TextFormField(
+                            controller: _expiry,
+                            decoration: const InputDecoration(
+                              labelText: 'الانتهاء YYYY-MM-DD',
+                            ),
+                            validator: (v) => v != null &&
+                                    v.trim().isNotEmpty &&
+                                    DateTime.tryParse(v.trim()) == null
+                                ? 'صيغة التاريخ غير صحيحة'
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  TextFormField(
-                    controller: _expiry,
-                    decoration: const InputDecoration(
-                      labelText: 'الانتهاء YYYY-MM-DD',
-                    ),
-                    validator: (v) =>
-                        v != null &&
-                            v.trim().isNotEmpty &&
-                            DateTime.tryParse(v.trim()) == null
-                        ? 'صيغة التاريخ غير صحيحة'
-                        : null,
-                  ),
-                ],
-              ),
-            ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: const Text('إلغاء'),
           ),
-    actions: [
-      TextButton(
-        onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('إلغاء'),
-      ),
-      FilledButton(
-        onPressed: _saving || _loading || _products.isEmpty ? null : _save,
-        child: Text(_saving ? 'جارٍ الحفظ...' : 'إضافة'),
-      ),
-    ],
-  );
+          FilledButton(
+            onPressed: _saving || _loading || _products.isEmpty ? null : _save,
+            child: Text(_saving ? 'جارٍ الحفظ...' : 'إضافة'),
+          ),
+        ],
+      );
 
   Widget _numberField(TextEditingController controller, String label) =>
       TextFormField(

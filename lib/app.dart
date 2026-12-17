@@ -73,8 +73,8 @@ class DashboardShell extends StatelessWidget {
             final columns = constraints.maxWidth >= 1000
                 ? 4
                 : constraints.maxWidth >= 640
-                ? 3
-                : 2;
+                    ? 3
+                    : 2;
             return SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Center(
@@ -85,13 +85,17 @@ class DashboardShell extends StatelessWidget {
                     children: [
                       Text(
                         'لوحة التحكم',
-                        style: Theme.of(context).textTheme.headlineMedium
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'نسخة التأسيس — يعمل التطبيق محلياً على هذا الجهاز.',
-                        style: Theme.of(context).textTheme.bodyMedium
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
                             ?.copyWith(color: Colors.black54),
                       ),
                       const SizedBox(height: 20),
