@@ -44,3 +44,41 @@ Each owner should publish in its PR or owned contract document:
 - `lah_alayh_ledger` has no direct branch key in Schema v8. Party-ledger reports therefore scope through branch-owned `parties` only; shared parties are excluded until Finance supplies a branch-safe ledger relation. Finance's `partyBalance` uses the same `ScaledMoneyStore.read` contract and rejects rows missing either scaled amount. Agent 07 follows that behavior rather than falling back to legacy REAL values.
 - The shared templates document specifies ReportTemplate, but the integration tree currently has the contract document only; no shared implementation is available to consume.
 - Printing remains blocked until the shared template implementation, approved PDF/thermal API, fonts/assets, and Android/Windows package ownership are available.
+
+
+## Implemented finance-owned party-balance adapter
+
+Agent 06 now exposes the read-only method
+`FinancePostingService.partyBalance(partyId:, currencyCode:, branchId:)`.
+It validates that the party is available to the requested branch, reads both
+`lah_amount` and `alayh_amount` through `ScaledMoneyStore.read`, rejects
+unscaled rows, and returns the signed exact result (`lah - alayh`) as
+`PartyBalance.signedScaled.scaled`.
+
+Agent 07 exposes `SqliteReportQueries.partyBalances` with an injected
+`PartyBalanceReportReader`. The production binding is:
+
+```dart
+readSignedBalance: ({
+  required partyId,
+  required currencyCode,
+  required branchId,
+}) async =>
+    (await financePostingService.partyBalance(
+      partyId: partyId,
+      currencyCode: currencyCode,
+      branchId: branchId,
+    )).signedScaled.scaled,
+```
+
+The report adapter selects distinct branch-owned active parties and their
+ledger currencies, then delegates each party/currency pair to the finance
+owner. It preserves one row per currency and never sums currencies or derives
+balances from raw ledger amounts. Shared-party ledger rows remain excluded
+until a branch-safe ledger relation is published.
+
+This closes the report-side party-balance calculation gap at the adapter
+boundary. It does not yet establish a production screen/call site, nor does it
+provide authoritative invoice totals, sales-return netting, purchase totals,
+inventory valuation, or COGS. Those remain blocked on persisted read contracts
+from Agents 03–05 and finance/inventory costing integration.
