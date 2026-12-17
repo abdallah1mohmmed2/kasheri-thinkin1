@@ -66,14 +66,18 @@ void main() {
     );
     final row = mapper.mapRecords(
       definition: definition,
-      records: [ReportRecord({'party_name': null})],
+      records: [
+        ReportRecord({'party_name': null})
+      ],
     ).single;
     expect(row['party_name'], isNull);
 
     expect(
       () => mapper.mapRecords(
         definition: definition,
-        records: [ReportRecord({'party_id': 'party-1'})],
+        records: [
+          ReportRecord({'party_id': 'party-1'})
+        ],
       ),
       throwsStateError,
     );
