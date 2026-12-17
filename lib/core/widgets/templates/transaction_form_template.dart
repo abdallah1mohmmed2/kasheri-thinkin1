@@ -54,7 +54,8 @@ class TransactionFormTemplate extends StatelessWidget {
                               ? const SizedBox.square(
                                   dimension: 18,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2),
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Icon(Icons.save_outlined),
                           label: Text(saveLabel),
