@@ -846,11 +846,16 @@ String? _blank(String value) {
 
 /// Parses decimal text directly to scale 10,000 without floating point.
 int _parseScaled(String value) {
-  final match = RegExp(r'^(\d+)(?:\.(\d{1,4}))?$').firstMatch(value.trim());
+  final match = RegExp(r'^(\\d+)(?:\\.(\\d{1,4}))?$').firstMatch(value.trim());
   if (match == null) throw const FormatException('Invalid scaled number');
-  final whole = int.parse(match.group(1)!);
+  final whole = BigInt.parse(match.group(1)!);
   final fraction = (match.group(2) ?? '').padRight(4, '0');
-  return whole * 10000 + (fraction.isEmpty ? 0 : int.parse(fraction));
+  final scaled = whole * BigInt.from(10000) +
+      BigInt.parse(fraction.isEmpty ? '0' : fraction);
+  if (scaled > BigInt.from(0x7fffffffffffffff)) {
+    throw const FormatException('Scaled value exceeds SQLite INTEGER');
+  }
+  return scaled.toInt();
 }
 
 String _scaled(int value) {
