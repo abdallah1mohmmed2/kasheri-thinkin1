@@ -1,0 +1,22 @@
+name: Temporary finance formatter probe
+on:
+  push:
+    branches:
+      - agent/06-finance-treasury
+    paths:
+      - .github/workflows/finance-format-probe.yml
+jobs:
+  formatter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: false
+      - name: Print formatter output for finance screen
+        run: dart format --output=show lib/features/finance/finance_workspace_screen.dart
+      - name: Verify formatter idempotence without writing
+        run: |
+          dart format --output=none --set-exit-if-changed lib/features/finance/finance_workspace_screen.dart
