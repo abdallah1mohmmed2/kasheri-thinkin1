@@ -435,3 +435,9 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Corrective patch removes the unused imports from the repository and its test, and rewrites scaled decimal formatting without string concatenation. The test file must still be rechecked by the next formatter run; no local Dart SDK is installed in this environment.
 - The screen remains an in-memory editor: `main.dart` only opens SQLite and `app.dart` only displays the dashboard. There is no active `BranchSessionContext` provider or POS route/DI composition in the current app shell, so wiring the save action now would require inventing session/user/branch and invoice-number sources. That UI wiring is intentionally blocked until those real providers are exposed.
 - No changes were made to another agent's branch, `integration/supermarket-erp`, or `main`.
+
+
+### Formatter follow-up — 2026-12-17
+- Rechecked Android CI run 50109259707. The failure remained in `dart format --output=none --set-exit-if-changed .`, and the log still identified only `test/features/pos/sale_draft_repository_test.dart`.
+- Root cause of the repeated formatter drift: the previous bulk closure rewrite also changed three `database.insert(..., {...})` map-call endings from `});` to a split `}, );` form. Restored the canonical `});` endings for the users, user-branch-memberships, and products fixture inserts.
+- New commit: `e67eaf7c8cfc39519787431b539ea56cf622c3ed`. Windows had passed analysis, tests, and Windows build on the previous run; Android analysis/tests/APK were skipped because formatting stopped the job. Awaiting CI for this commit before declaring the formatter gate resolved.
