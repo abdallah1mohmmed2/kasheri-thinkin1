@@ -262,4 +262,23 @@ void main() {
     await expectLater(createDraft(), throwsA(isA<DatabaseException>()));
     expect(await db.query('purchase_invoices'), hasLength(1));
   });
+
+  test('accepts only canonical calendar dates for draft headers', () async {
+    for (final invalidDate in [
+      '2026-12-13T10:00:00Z',
+      '2026-02-30',
+      '13-12-2026',
+    ]) {
+      await expectLater(
+        repository.create(
+          branchId: 'branch-a',
+          invoiceNo: 'INVALID-DATE-$invalidDate',
+          supplierId: 'supplier-a',
+          invoiceDate: invalidDate,
+        ),
+        throwsArgumentError,
+      );
+    }
+    expect(await db.query('purchase_invoices'), isEmpty);
+  });
 }
