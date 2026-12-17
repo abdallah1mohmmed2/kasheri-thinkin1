@@ -415,8 +415,9 @@ void main() {
     );
   });
 
-  test('inventory filters preserve quantity and follow FEFO ordering',
-      () async {
+  test(
+    'inventory filters preserve quantity and follow FEFO ordering',
+    () async {
     for (final batch in [
       ('later', '2027-03-01', 2),
       ('earlier', '2027-01-01', 3),
@@ -472,8 +473,9 @@ void main() {
     );
   });
 
-  test('applies inclusive date and status filters to purchases and returns',
-      () async {
+  test(
+    'applies inclusive date and status filters to purchases and returns',
+    () async {
     for (final entry in [
       ('before', '2026-11-30', 'POSTED'),
       ('from', '2026-12-01T00:00:00Z', 'DRAFT'),
