@@ -687,7 +687,8 @@ class _DraftDetailsPageState extends State<_DraftDetailsPage> {
                                         IconButton(
                                           tooltip: 'حذف الصنف',
                                           onPressed: () => _removeItem(item),
-                                          icon: const Icon(Icons.delete_outline),
+                                          icon:
+                                              const Icon(Icons.delete_outline),
                                         ),
                                       ],
                                     ),
@@ -851,7 +852,9 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.existingItem == null ? 'إضافة صنف إلى المسودة' : 'تعديل صنف المسودة'),
+        title: Text(widget.existingItem == null
+            ? 'إضافة صنف إلى المسودة'
+            : 'تعديل صنف المسودة'),
         content: _loading
             ? const SizedBox(
                 height: 100,
@@ -913,7 +916,9 @@ class _AddDraftItemDialogState extends State<_AddDraftItemDialog> {
           FilledButton(
             onPressed: _saving || _loading || _products.isEmpty ? null : _save,
             child: Text(
-              _saving ? 'جارٍ الحفظ...' : (widget.existingItem == null ? 'إضافة' : 'حفظ التعديل'),
+              _saving
+                  ? 'جارٍ الحفظ...'
+                  : (widget.existingItem == null ? 'إضافة' : 'حفظ التعديل'),
             ),
           ),
         ],
