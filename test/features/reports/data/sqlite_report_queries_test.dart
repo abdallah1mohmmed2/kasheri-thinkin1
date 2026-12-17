@@ -610,7 +610,10 @@ void main() {
       {-100000, 40000},
     );
     expect(rows.every((row) => row['party_id'] == 'party-a'), isTrue);
-    expect(rows.every((row) => row['party_name'] == 'عميل الفرع الأول'), isTrue);
+    expect(
+      rows.every((row) => row['party_name'] == 'عميل الفرع الأول'),
+      isTrue,
+    );
   });
 
   test('rejects empty branch scope for party balances', () async {
