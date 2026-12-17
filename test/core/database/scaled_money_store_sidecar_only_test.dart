@@ -86,7 +86,10 @@ void main() {
       );
       final rows = await db.query('money_scaled_values');
       expect(rows, hasLength(2));
-      expect(rows.map((row) => row['currency_code']).toSet(), {'YER'});
+      expect(
+        rows.map((row) => row['currency_code']).toSet(),
+        {'YER'},
+      );
       final source = (await db.query(
         'purchase_invoice_draft_items',
         where: 'id = ?',
