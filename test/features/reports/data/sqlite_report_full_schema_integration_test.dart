@@ -23,25 +23,24 @@ Future<Database> _openFullRuntimeSchema() async {
 
   final version = await db.rawQuery('PRAGMA user_version');
   expect((version.single.values.single as num).toInt(), 10);
-  expect(
-    await db.rawQuery(
-      "SELECT COUNT(*) AS count FROM sqlite_master "
-      "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
-    ).then((rows) => (rows.single['count'] as num).toInt()),
-    greaterThan(90),
+  final tableCount = await db.rawQuery(
+    "SELECT COUNT(*) AS count FROM sqlite_master "
+    "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  expect((tableCount.single['count'] as num).toInt(), greaterThan(90));
+
+  final triggerCount = await db.rawQuery(
+    "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'trigger'",
   );
   expect(
-    await db.rawQuery(
-      "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'trigger'",
-    ).then((rows) => (rows.single['count'] as num).toInt()),
+    (triggerCount.single['count'] as num).toInt(),
     greaterThanOrEqualTo(107),
   );
-  expect(
-    await db.rawQuery(
-      "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'view'",
-    ).then((rows) => (rows.single['count'] as num).toInt()),
-    11,
+
+  final viewCount = await db.rawQuery(
+    "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'view'",
   );
+  expect((viewCount.single['count'] as num).toInt(), 11);
   return db;
 }
 
