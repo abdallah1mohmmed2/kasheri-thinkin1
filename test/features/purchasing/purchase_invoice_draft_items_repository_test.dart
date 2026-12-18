@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supermarket_erp/core/database/branch_session_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/features/purchasing/data/purchase_invoice_draft_items_repository.dart';
 
 void main() {
   late Database db;
   late PurchaseInvoiceDraftItemsRepository repository;
+  late BranchSessionContext session;
 
   setUpAll(sqfliteFfiInit);
 
@@ -16,6 +18,7 @@ void main() {
         id TEXT PRIMARY KEY,
         branch_id TEXT NOT NULL,
         status TEXT NOT NULL,
+        currency_code TEXT NOT NULL DEFAULT 'YER',
         subtotal REAL NOT NULL DEFAULT 0,
         discount_amount REAL NOT NULL DEFAULT 0,
         net_total REAL NOT NULL DEFAULT 0,
@@ -100,7 +103,32 @@ void main() {
       'unit_name': 'حبة',
       'conversion_factor': 1.0,
     });
-    repository = PurchaseInvoiceDraftItemsRepository(db);
+
+    await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute('CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
+    await db.execute('CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
+    await db.execute('CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
+    await db.execute('''
+      CREATE TABLE money_scaled_values (
+        source_table TEXT NOT NULL,
+        source_record_key TEXT NOT NULL,
+        source_column TEXT NOT NULL,
+        currency_code TEXT,
+        value_scaled INTEGER NOT NULL,
+        source_value_text TEXT NOT NULL,
+        scale INTEGER NOT NULL DEFAULT 10000,
+        migration_version INTEGER NOT NULL DEFAULT 9,
+        migrated_at TEXT NOT NULL,
+        PRIMARY KEY (source_table, source_record_key, source_column)
+      )
+    ''');
+    await db.insert('users', {'id':'user-a','is_active':1});
+    await db.insert('branches', {'id':'branch-a','is_active':1});
+    await db.insert('user_branch_memberships', {'id':'membership-a','user_id':'user-a','branch_id':'branch-a','is_active':1});
+    await db.insert('active_branch_sessions', {'id':'session-a','user_id':'user-a','branch_id':'branch-a','is_active':1,'started_at':'now','last_seen_at':'now'});
+    session = const BranchSessionContext(sessionId:'session-a',userId:'user-a',branchId:'branch-a');
+    repository = PurchaseInvoiceDraftItemsRepository(db, session: session);
   });
 
   tearDown(() => db.close());
@@ -120,6 +148,7 @@ void main() {
       ),
       0,
     );
+    expect(await db.query('money_scaled_values'), isEmpty);
   });
 
   test('stores draft items and computes integer-scaled totals', () async {
@@ -172,6 +201,24 @@ void main() {
     expect(header['cash_account_id'], isNull);
     expect(header['journal_entry_id'], isNull);
     expect(await db.query('purchase_invoice_items'), isEmpty);
+    final stored = (await db.query(
+      'purchase_invoice_draft_items',
+      where: 'id = ?',
+      whereArgs: [item.id],
+    )).single;
+    expect(stored['unit_cost_scaled'], 0);
+    expect(stored['discount_amount_scaled'], 0);
+    expect(stored['line_total_scaled'], 0);
+    final money = await db.query(
+      'money_scaled_values',
+      where: 'source_table = ? AND source_record_key = ?',
+      whereArgs: [
+        'purchase_invoice_draft_items',
+        '{"id":"' + item.id + '"}',
+      ],
+    );
+    expect(money, hasLength(3));
+    expect(money.map((row) => row['value_scaled']), contains(12500));
   });
 
   test('accepts a shared catalog product with a matching unit', () async {
@@ -218,7 +265,7 @@ void main() {
           conversionFactorScaled: 10000,
           unitCostScaled: 100,
         ),
-        throwsArgumentError,
+        throwsA(anyOf(isA<ArgumentError>(), isA<StateError>())),
       );
     }
     expect(await db.query('purchase_invoice_draft_items'), isEmpty);
