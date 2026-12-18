@@ -103,11 +103,13 @@ class PurchaseInvoiceDraftRepository {
       throw ArgumentError.value(supplierId, 'supplierId', 'المورد مطلوب');
     }
     _validateDate(invoiceDate);
+    final id = _uuid.v4();
 
     return _runner.run(
       session: _session,
       action: 'PURCHASE_DRAFT_CREATED',
       entityType: 'purchase_invoices',
+      entityId: id,
       newData: {'invoice_no': number, 'party_id': supplier},
       operation: (txn) async {
       await _validateSupplier(txn, branch, supplier);
@@ -115,7 +117,6 @@ class PurchaseInvoiceDraftRepository {
       if (warehouseId != null && warehouseId.trim().isNotEmpty) {
         await _validateWarehouse(txn, branch, warehouseId.trim());
       }
-      final id = _uuid.v4();
       final now = DateTime.now().toUtc().toIso8601String();
       await txn.insert('purchase_invoices', {
         'id': id,
