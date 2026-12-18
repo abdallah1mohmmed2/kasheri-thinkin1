@@ -36,16 +36,34 @@ void main() {
       )
     ''');
 
-    await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
-    await db.execute('CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
-    await db.execute('CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
-    await db.insert('users', {'id':'user-a','is_active':1});
-    await db.insert('branches', {'id':'branch-a','is_active':1});
-    await db.insert('user_branch_memberships', {'id':'membership-a','user_id':'user-a','branch_id':'branch-a','is_active':1});
-    await db.insert('active_branch_sessions', {'id':'session-a','user_id':'user-a','branch_id':'branch-a','is_active':1,'started_at':'now','last_seen_at':'now'});
-    session = const BranchSessionContext(sessionId:'session-a',userId:'user-a',branchId:'branch-a');
+    await db.execute(
+        'CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute(
+        'CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute(
+        'CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
+    await db.execute(
+        'CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
+    await db.execute(
+        'CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
+    await db.insert('users', {'id': 'user-a', 'is_active': 1});
+    await db.insert('branches', {'id': 'branch-a', 'is_active': 1});
+    await db.insert('user_branch_memberships', {
+      'id': 'membership-a',
+      'user_id': 'user-a',
+      'branch_id': 'branch-a',
+      'is_active': 1
+    });
+    await db.insert('active_branch_sessions', {
+      'id': 'session-a',
+      'user_id': 'user-a',
+      'branch_id': 'branch-a',
+      'is_active': 1,
+      'started_at': 'now',
+      'last_seen_at': 'now'
+    });
+    session = const BranchSessionContext(
+        sessionId: 'session-a', userId: 'user-a', branchId: 'branch-a');
     repository = SupplierRepository(db, session: session);
   });
 
