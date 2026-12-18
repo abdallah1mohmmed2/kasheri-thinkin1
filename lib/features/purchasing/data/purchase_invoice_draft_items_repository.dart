@@ -80,7 +80,8 @@ class PurchaseInvoiceDraftItemsRepository {
 
   String _branch(String requested) {
     if (requested != _session.branchId) {
-      throw StateError('The requested branch does not match the active session.');
+      throw StateError(
+          'The requested branch does not match the active session.');
     }
     return _session.branchId;
   }
@@ -90,7 +91,8 @@ class PurchaseInvoiceDraftItemsRepository {
     await BranchSessionService(_db).validate(_session);
   }
 
-  Future<String> _currencyCode(DatabaseExecutor executor, String invoiceId) async {
+  Future<String> _currencyCode(
+      DatabaseExecutor executor, String invoiceId) async {
     final rows = await executor.query(
       'purchase_invoices',
       columns: ['currency_code'],
@@ -220,72 +222,72 @@ class PurchaseInvoiceDraftItemsRepository {
     );
     final id = _uuid.v4();
     return _runner.run(
-      session: _session,
-      action: 'PURCHASE_DRAFT_ITEM_CREATED',
-      entityType: 'purchase_invoice_draft_items',
-      entityId: id,
-      newData: {'invoice_id': invoiceId, 'product_id': productId},
-      operation: (txn) async {
-      await _validateDraft(txn, branch, invoiceId);
-      await _validateProduct(txn, branch, productId);
-      if (unitId != null) {
-        await _validateUnit(
-          txn,
-          productId,
-          unitId,
-          unitName,
-          conversionFactorScaled,
-        );
-      } else {
-        await _validateBaseUnit(
-          txn,
-          productId,
-          unitName,
-          conversionFactorScaled,
-        );
-      }
-      final gross = _multiplyScaled(quantityScaled, unitCostScaled);
-      if (discountAmountScaled > gross) {
-        throw ArgumentError.value(
-          discountAmountScaled,
-          'discountAmountScaled',
-          'خصم السطر يتجاوز إجمالي السطر',
-        );
-      }
-      final now = DateTime.now().toUtc().toIso8601String();
-      await txn.insert('purchase_invoice_draft_items', {
-        'id': id,
-        'invoice_id': invoiceId,
-        'product_id': productId,
-        'unit_id': unitId,
-        'unit_name': unitName.trim(),
-        'quantity_scaled': quantityScaled,
-        'bonus_quantity_scaled': bonusQuantityScaled,
-        'conversion_factor_scaled': conversionFactorScaled,
-        'unit_cost_scaled': 0,
-        'discount_amount_scaled': 0,
-        'line_total_scaled': 0,
-        'batch_no': _clean(batchNo),
-        'expiry_date': _clean(expiryDate),
-        'created_at': now,
-        'updated_at': now,
-      });
-      await _writeMoney(
-        txn,
-        id: id,
-        invoiceId: invoiceId,
-        unitCostScaled: unitCostScaled,
-        discountAmountScaled: discountAmountScaled,
-        lineTotalScaled: gross - discountAmountScaled,
-      );
-      final row = await txn.query(
-        'purchase_invoice_draft_items',
-        where: 'id = ?',
-        whereArgs: [id],
-        limit: 1,
-      );
-      return _hydrate(txn, row.single);
-    });
+        session: _session,
+        action: 'PURCHASE_DRAFT_ITEM_CREATED',
+        entityType: 'purchase_invoice_draft_items',
+        entityId: id,
+        newData: {'invoice_id': invoiceId, 'product_id': productId},
+        operation: (txn) async {
+          await _validateDraft(txn, branch, invoiceId);
+          await _validateProduct(txn, branch, productId);
+          if (unitId != null) {
+            await _validateUnit(
+              txn,
+              productId,
+              unitId,
+              unitName,
+              conversionFactorScaled,
+            );
+          } else {
+            await _validateBaseUnit(
+              txn,
+              productId,
+              unitName,
+              conversionFactorScaled,
+            );
+          }
+          final gross = _multiplyScaled(quantityScaled, unitCostScaled);
+          if (discountAmountScaled > gross) {
+            throw ArgumentError.value(
+              discountAmountScaled,
+              'discountAmountScaled',
+              'خصم السطر يتجاوز إجمالي السطر',
+            );
+          }
+          final now = DateTime.now().toUtc().toIso8601String();
+          await txn.insert('purchase_invoice_draft_items', {
+            'id': id,
+            'invoice_id': invoiceId,
+            'product_id': productId,
+            'unit_id': unitId,
+            'unit_name': unitName.trim(),
+            'quantity_scaled': quantityScaled,
+            'bonus_quantity_scaled': bonusQuantityScaled,
+            'conversion_factor_scaled': conversionFactorScaled,
+            'unit_cost_scaled': 0,
+            'discount_amount_scaled': 0,
+            'line_total_scaled': 0,
+            'batch_no': _clean(batchNo),
+            'expiry_date': _clean(expiryDate),
+            'created_at': now,
+            'updated_at': now,
+          });
+          await _writeMoney(
+            txn,
+            id: id,
+            invoiceId: invoiceId,
+            unitCostScaled: unitCostScaled,
+            discountAmountScaled: discountAmountScaled,
+            lineTotalScaled: gross - discountAmountScaled,
+          );
+          final row = await txn.query(
+            'purchase_invoice_draft_items',
+            where: 'id = ?',
+            whereArgs: [id],
+            limit: 1,
+          );
+          return _hydrate(txn, row.single);
+        });
   }
 
   Future<PurchaseInvoiceDraftItem> update({
@@ -315,77 +317,77 @@ class PurchaseInvoiceDraftItemsRepository {
       expiryDate: expiryDate,
     );
     return _runner.run(
-      session: _session,
-      action: 'PURCHASE_DRAFT_ITEM_UPDATED',
-      entityType: 'purchase_invoice_draft_items',
-      entityId: itemId,
-      newData: {'invoice_id': invoiceId, 'product_id': productId},
-      operation: (txn) async {
-      await _validateDraft(txn, branch, invoiceId);
-      await _validateProduct(txn, branch, productId);
-      if (unitId != null) {
-        await _validateUnit(
-          txn,
-          productId,
-          unitId,
-          unitName,
-          conversionFactorScaled,
-        );
-      } else {
-        await _validateBaseUnit(
-          txn,
-          productId,
-          unitName,
-          conversionFactorScaled,
-        );
-      }
-      final gross = _multiplyScaled(quantityScaled, unitCostScaled);
-      if (discountAmountScaled > gross) {
-        throw ArgumentError.value(
-          discountAmountScaled,
-          'discountAmountScaled',
-          'خصم السطر يتجاوز إجمالي السطر',
-        );
-      }
-      final now = DateTime.now().toUtc().toIso8601String();
-      final changed = await txn.update(
-        'purchase_invoice_draft_items',
-        {
-          'product_id': productId,
-          'unit_id': unitId,
-          'unit_name': unitName.trim(),
-          'quantity_scaled': quantityScaled,
-          'bonus_quantity_scaled': bonusQuantityScaled,
-          'conversion_factor_scaled': conversionFactorScaled,
-          'unit_cost_scaled': 0,
-          'discount_amount_scaled': 0,
-          'line_total_scaled': 0,
-          'batch_no': _clean(batchNo),
-          'expiry_date': _clean(expiryDate),
-          'updated_at': now,
-        },
-        where: 'id = ? AND invoice_id = ?',
-        whereArgs: [itemId, invoiceId],
-      );
-      if (changed != 1) {
-        throw StateError('صنف المسودة غير موجود');
-      }
-      await _writeMoney(
-        txn,
-        id: itemId,
-        invoiceId: invoiceId,
-        unitCostScaled: unitCostScaled,
-        discountAmountScaled: discountAmountScaled,
-        lineTotalScaled: gross - discountAmountScaled,
-      );
-      final rows = await txn.query(
-        'purchase_invoice_draft_items',
-        where: 'id = ? AND invoice_id = ?',
-        whereArgs: [itemId, invoiceId],
-        limit: 1,
-      );
-      return _hydrate(txn, rows.single);
-    });
+        session: _session,
+        action: 'PURCHASE_DRAFT_ITEM_UPDATED',
+        entityType: 'purchase_invoice_draft_items',
+        entityId: itemId,
+        newData: {'invoice_id': invoiceId, 'product_id': productId},
+        operation: (txn) async {
+          await _validateDraft(txn, branch, invoiceId);
+          await _validateProduct(txn, branch, productId);
+          if (unitId != null) {
+            await _validateUnit(
+              txn,
+              productId,
+              unitId,
+              unitName,
+              conversionFactorScaled,
+            );
+          } else {
+            await _validateBaseUnit(
+              txn,
+              productId,
+              unitName,
+              conversionFactorScaled,
+            );
+          }
+          final gross = _multiplyScaled(quantityScaled, unitCostScaled);
+          if (discountAmountScaled > gross) {
+            throw ArgumentError.value(
+              discountAmountScaled,
+              'discountAmountScaled',
+              'خصم السطر يتجاوز إجمالي السطر',
+            );
+          }
+          final now = DateTime.now().toUtc().toIso8601String();
+          final changed = await txn.update(
+            'purchase_invoice_draft_items',
+            {
+              'product_id': productId,
+              'unit_id': unitId,
+              'unit_name': unitName.trim(),
+              'quantity_scaled': quantityScaled,
+              'bonus_quantity_scaled': bonusQuantityScaled,
+              'conversion_factor_scaled': conversionFactorScaled,
+              'unit_cost_scaled': 0,
+              'discount_amount_scaled': 0,
+              'line_total_scaled': 0,
+              'batch_no': _clean(batchNo),
+              'expiry_date': _clean(expiryDate),
+              'updated_at': now,
+            },
+            where: 'id = ? AND invoice_id = ?',
+            whereArgs: [itemId, invoiceId],
+          );
+          if (changed != 1) {
+            throw StateError('صنف المسودة غير موجود');
+          }
+          await _writeMoney(
+            txn,
+            id: itemId,
+            invoiceId: invoiceId,
+            unitCostScaled: unitCostScaled,
+            discountAmountScaled: discountAmountScaled,
+            lineTotalScaled: gross - discountAmountScaled,
+          );
+          final rows = await txn.query(
+            'purchase_invoice_draft_items',
+            where: 'id = ? AND invoice_id = ?',
+            whereArgs: [itemId, invoiceId],
+            limit: 1,
+          );
+          return _hydrate(txn, rows.single);
+        });
   }
 
   Future<bool> remove({
@@ -396,26 +398,26 @@ class PurchaseInvoiceDraftItemsRepository {
     final branch = _branch(branchId);
     await ensureSchema();
     return _runner.run(
-      session: _session,
-      action: 'PURCHASE_DRAFT_ITEM_DELETED',
-      entityType: 'purchase_invoice_draft_items',
-      entityId: itemId,
-      operation: (txn) async {
-      await _validateDraft(txn, branch, invoiceId);
-      final changed = await txn.delete(
-        'purchase_invoice_draft_items',
-        where: 'id = ? AND invoice_id = ?',
-        whereArgs: [itemId, invoiceId],
-      );
-      if (changed == 1) {
-        await ScaledMoneyStore.deleteRecord(
-          txn,
-          table: 'purchase_invoice_draft_items',
-          primaryKey: {'id': itemId},
-        );
-      }
-      return changed == 1;
-    });
+        session: _session,
+        action: 'PURCHASE_DRAFT_ITEM_DELETED',
+        entityType: 'purchase_invoice_draft_items',
+        entityId: itemId,
+        operation: (txn) async {
+          await _validateDraft(txn, branch, invoiceId);
+          final changed = await txn.delete(
+            'purchase_invoice_draft_items',
+            where: 'id = ? AND invoice_id = ?',
+            whereArgs: [itemId, invoiceId],
+          );
+          if (changed == 1) {
+            await ScaledMoneyStore.deleteRecord(
+              txn,
+              table: 'purchase_invoice_draft_items',
+              primaryKey: {'id': itemId},
+            );
+          }
+          return changed == 1;
+        });
   }
 
   Future<List<PurchaseInvoiceDraftItem>> list({
@@ -457,11 +459,12 @@ class PurchaseInvoiceDraftItemsRepository {
     for (final row in rows) {
       total += BigInt.from(
         await ScaledMoneyStore.readScaledOnly(
-          _db,
-          table: 'purchase_invoice_draft_items',
-          primaryKey: {'id': row['id']},
-          column: 'line_total_scaled',
-        ) ?? 0,
+              _db,
+              table: 'purchase_invoice_draft_items',
+              primaryKey: {'id': row['id']},
+              column: 'line_total_scaled',
+            ) ??
+            0,
       );
       if (total > BigInt.from(0x7fffffffffffffff)) {
         throw ArgumentError('إجمالي المسودة يتجاوز سعة SQLite INTEGER');
