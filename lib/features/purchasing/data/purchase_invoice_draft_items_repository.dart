@@ -302,6 +302,7 @@ class PurchaseInvoiceDraftItemsRepository {
     String? batchNo,
     String? expiryDate,
   }) async {
+    final branch = _branch(branchId);
     await ensureSchema();
     _validateValues(
       unitName: unitName,
