@@ -144,8 +144,8 @@ class PurchaseInvoiceDraftItemsRepository {
     final currency = await _currencyCode(txn, invoiceId);
     final key = {'id': id};
     for (final entry in <String, int>{
-      'unit_cost_scaled': 0,
-      'discount_amount_scaled': 0,
+      'unit_cost_scaled': unitCostScaled,
+      'discount_amount_scaled': discountAmountScaled,
       'line_total_scaled': lineTotalScaled,
     }.entries) {
       await ScaledMoneyStore.writeScaledOnly(
@@ -208,6 +208,7 @@ class PurchaseInvoiceDraftItemsRepository {
     String? expiryDate,
   }) async {
     final branch = _branch(branchId);
+    final branch = _branch(branchId);
     await ensureSchema();
     _validateValues(
       unitName: unitName,
@@ -261,8 +262,8 @@ class PurchaseInvoiceDraftItemsRepository {
         'quantity_scaled': quantityScaled,
         'bonus_quantity_scaled': bonusQuantityScaled,
         'conversion_factor_scaled': conversionFactorScaled,
-        'unit_cost_scaled': unitCostScaled,
-        'discount_amount_scaled': discountAmountScaled,
+        'unit_cost_scaled': 0,
+        'discount_amount_scaled': 0,
         'line_total_scaled': 0,
         'batch_no': _clean(batchNo),
         'expiry_date': _clean(expiryDate),
@@ -319,8 +320,8 @@ class PurchaseInvoiceDraftItemsRepository {
       entityId: itemId,
       newData: {'invoice_id': invoiceId, 'product_id': productId},
       operation: (txn) async {
-      await _validateDraft(txn, branchId, invoiceId);
-      await _validateProduct(txn, branchId, productId);
+      await _validateDraft(txn, branch, invoiceId);
+      await _validateProduct(txn, branch, productId);
       if (unitId != null) {
         await _validateUnit(
           txn,
@@ -355,9 +356,9 @@ class PurchaseInvoiceDraftItemsRepository {
           'quantity_scaled': quantityScaled,
           'bonus_quantity_scaled': bonusQuantityScaled,
           'conversion_factor_scaled': conversionFactorScaled,
-          'unit_cost_scaled': unitCostScaled,
-          'discount_amount_scaled': discountAmountScaled,
-          'line_total_scaled': gross - discountAmountScaled,
+          'unit_cost_scaled': 0,
+          'discount_amount_scaled': 0,
+          'line_total_scaled': 0,
           'batch_no': _clean(batchNo),
           'expiry_date': _clean(expiryDate),
           'updated_at': now,
@@ -391,6 +392,7 @@ class PurchaseInvoiceDraftItemsRepository {
     required String invoiceId,
     required String itemId,
   }) async {
+    final branch = _branch(branchId);
     await ensureSchema();
     return _runner.run(
       session: _session,
@@ -398,18 +400,20 @@ class PurchaseInvoiceDraftItemsRepository {
       entityType: 'purchase_invoice_draft_items',
       entityId: itemId,
       operation: (txn) async {
-      await _validateDraft(txn, branchId, invoiceId);
-      await ScaledMoneyStore.deleteRecord(
-        txn,
-        table: 'purchase_invoice_draft_items',
-        primaryKey: {'id': itemId},
+      await _validateDraft(txn, branch, invoiceId);
+      final changed = await txn.delete(
+        'purchase_invoice_draft_items',
+        where: 'id = ? AND invoice_id = ?',
+        whereArgs: [itemId, invoiceId],
       );
-      return await txn.delete(
-            'purchase_invoice_draft_items',
-            where: 'id = ? AND invoice_id = ?',
-            whereArgs: [itemId, invoiceId],
-          ) ==
-          1;
+      if (changed == 1) {
+        await ScaledMoneyStore.deleteRecord(
+          txn,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: {'id': itemId},
+        );
+      }
+      return changed == 1;
     });
   }
 
