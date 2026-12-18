@@ -63,7 +63,8 @@ class SupplierRepository {
 
   String _branch(String requested) {
     if (requested != _session.branchId) {
-      throw StateError('The requested branch does not match the active session.');
+      throw StateError(
+          'The requested branch does not match the active session.');
     }
     return _session.branchId;
   }
@@ -107,16 +108,16 @@ class SupplierRepository {
       newData: {'name': normalizedName, 'code': _clean(code)},
       operation: (txn) async {
         await txn.insert('parties', {
-      'id': id,
-      'branch_id': normalizedBranch,
-      'code': _clean(code),
-      'name': normalizedName,
-      'party_type': 'SUPPLIER',
-      'phone': _clean(phone),
-      'address': _clean(address),
-      'payment_due_days': paymentDueDays,
-      'notes': _clean(notes),
-      'is_active': 1,
+          'id': id,
+          'branch_id': normalizedBranch,
+          'code': _clean(code),
+          'name': normalizedName,
+          'party_type': 'SUPPLIER',
+          'phone': _clean(phone),
+          'address': _clean(address),
+          'payment_due_days': paymentDueDays,
+          'notes': _clean(notes),
+          'is_active': 1,
         });
       },
     );
@@ -185,23 +186,23 @@ class SupplierRepository {
       entityId: supplier.id,
       newData: {'name': supplier.name.trim(), 'is_active': supplier.isActive},
       operation: (txn) async {
-    final changed = await txn.update(
-      'parties',
-      {
-        'code': _clean(supplier.code),
-        'name': supplier.name.trim(),
-        'phone': _clean(supplier.phone),
-        'address': _clean(supplier.address),
-        'payment_due_days': supplier.paymentDueDays,
-        'notes': _clean(supplier.notes),
-        'is_active': supplier.isActive ? 1 : 0,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      where: "id = ? AND branch_id = ? "
-          "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
-      whereArgs: [supplier.id, branch],
-    );
-    return changed == 1;
+        final changed = await txn.update(
+          'parties',
+          {
+            'code': _clean(supplier.code),
+            'name': supplier.name.trim(),
+            'phone': _clean(supplier.phone),
+            'address': _clean(supplier.address),
+            'payment_due_days': supplier.paymentDueDays,
+            'notes': _clean(supplier.notes),
+            'is_active': supplier.isActive ? 1 : 0,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          },
+          where: "id = ? AND branch_id = ? "
+              "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
+          whereArgs: [supplier.id, branch],
+        );
+        return changed == 1;
       },
     );
   }
@@ -217,17 +218,17 @@ class SupplierRepository {
       entityType: 'parties',
       entityId: id,
       operation: (txn) async {
-    final changed = await txn.update(
-      'parties',
-      {
-        'is_active': 0,
-        'deleted_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      where: "id = ? AND branch_id = ? "
-          "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
-      whereArgs: [id, branch],
-    );
-    return changed == 1;
+        final changed = await txn.update(
+          'parties',
+          {
+            'is_active': 0,
+            'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          },
+          where: "id = ? AND branch_id = ? "
+              "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
+          whereArgs: [id, branch],
+        );
+        return changed == 1;
       },
     );
   }
