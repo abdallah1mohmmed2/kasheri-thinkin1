@@ -104,11 +104,16 @@ void main() {
       'conversion_factor': 1.0,
     });
 
-    await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
-    await db.execute('CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
-    await db.execute('CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
+    await db.execute(
+        'CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute(
+        'CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute(
+        'CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
+    await db.execute(
+        'CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
+    await db.execute(
+        'CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
     await db.execute('''
       CREATE TABLE money_scaled_values (
         source_table TEXT NOT NULL,
@@ -123,11 +128,24 @@ void main() {
         PRIMARY KEY (source_table, source_record_key, source_column)
       )
     ''');
-    await db.insert('users', {'id':'user-a','is_active':1});
-    await db.insert('branches', {'id':'branch-a','is_active':1});
-    await db.insert('user_branch_memberships', {'id':'membership-a','user_id':'user-a','branch_id':'branch-a','is_active':1});
-    await db.insert('active_branch_sessions', {'id':'session-a','user_id':'user-a','branch_id':'branch-a','is_active':1,'started_at':'now','last_seen_at':'now'});
-    session = const BranchSessionContext(sessionId:'session-a',userId:'user-a',branchId:'branch-a');
+    await db.insert('users', {'id': 'user-a', 'is_active': 1});
+    await db.insert('branches', {'id': 'branch-a', 'is_active': 1});
+    await db.insert('user_branch_memberships', {
+      'id': 'membership-a',
+      'user_id': 'user-a',
+      'branch_id': 'branch-a',
+      'is_active': 1
+    });
+    await db.insert('active_branch_sessions', {
+      'id': 'session-a',
+      'user_id': 'user-a',
+      'branch_id': 'branch-a',
+      'is_active': 1,
+      'started_at': 'now',
+      'last_seen_at': 'now'
+    });
+    session = const BranchSessionContext(
+        sessionId: 'session-a', userId: 'user-a', branchId: 'branch-a');
     repository = PurchaseInvoiceDraftItemsRepository(db, session: session);
   });
 
@@ -205,7 +223,8 @@ void main() {
       'purchase_invoice_draft_items',
       where: 'id = ?',
       whereArgs: [item.id],
-    )).single;
+    ))
+        .single;
     expect(stored['unit_cost_scaled'], 0);
     expect(stored['discount_amount_scaled'], 0);
     expect(stored['line_total_scaled'], 0);
