@@ -15,8 +15,18 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: false
-      - name: Print formatter output for finance screen
-        run: dart format --output=show lib/features/finance/finance_workspace_screen.dart
-      - name: Verify formatter idempotence without writing
+      - name: Generate native platform runners exactly as CI does
+        run: bash scripts/bootstrap_platforms.sh
+      - name: Resolve dependencies exactly as CI does
+        run: flutter pub get
+      - name: Show exact formatter changes without modifying tracked source
+        shell: bash
         run: |
-          dart format --output=none --set-exit-if-changed lib/features/finance/finance_workspace_screen.dart
+          source_file=lib/features/finance/finance_workspace_screen.dart
+          probe_file=lib/features/finance/finance_workspace_screen.format-probe.dart
+          cp "$source_file" "$probe_file"
+          dart format "$probe_file"
+          diff -u "$source_file" "$probe_file" || true
+          rm "$probe_file"
+      - name: Verify repository formatter status
+        run: dart format --output=none --set-exit-if-changed .
