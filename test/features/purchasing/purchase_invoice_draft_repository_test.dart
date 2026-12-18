@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supermarket_erp/core/database/branch_session_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supermarket_erp/features/purchasing/data/purchase_invoice_draft_repository.dart';
 
 void main() {
   late Database db;
   late PurchaseInvoiceDraftRepository repository;
+  late BranchSessionContext session;
 
   setUpAll(sqfliteFfiInit);
 
@@ -95,7 +97,18 @@ void main() {
       'id': 'warehouse-b',
       'branch_id': 'branch-b',
     });
-    repository = PurchaseInvoiceDraftRepository(db);
+
+    await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
+    await db.execute('CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
+    await db.execute('CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, started_at TEXT, last_seen_at TEXT, is_active INTEGER, ended_at TEXT)');
+    await db.execute('CREATE TABLE audit_logs (seq INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, branch_id TEXT, action TEXT, entity_type TEXT, entity_id TEXT, old_data TEXT, new_data TEXT, request_id TEXT, event_at TEXT, prev_hash TEXT, row_hash TEXT)');
+    await db.insert('users', {'id':'user-a','is_active':1});
+    await db.insert('branches', {'id':'branch-a','is_active':1});
+    await db.insert('user_branch_memberships', {'id':'membership-a','user_id':'user-a','branch_id':'branch-a','is_active':1});
+    await db.insert('active_branch_sessions', {'id':'session-a','user_id':'user-a','branch_id':'branch-a','is_active':1,'started_at':'now','last_seen_at':'now'});
+    session = const BranchSessionContext(sessionId:'session-a',userId:'user-a',branchId:'branch-a');
+    repository = PurchaseInvoiceDraftRepository(db, session: session);
   });
 
   tearDown(() => db.close());
@@ -237,18 +250,12 @@ void main() {
       invoiceDate: '2026-12-13',
       supplierInvoiceNo: 'REF-ABC',
     );
-    await repository.create(
-      branchId: 'branch-b',
-      invoiceNo: 'PUR-D-007',
-      supplierId: 'supplier-b',
-      invoiceDate: '2026-12-13',
-    );
     expect(await repository.list(branchId: 'branch-a'), hasLength(1));
     expect(
       await repository.list(branchId: 'branch-a', search: 'REF-ABC'),
       hasLength(1),
     );
-    expect(await repository.list(branchId: 'branch-b'), hasLength(1));
+    await expectLater(repository.list(branchId: 'branch-b'), throwsStateError);
   });
 
   test('duplicate invoice number does not create another draft', () async {
@@ -261,6 +268,20 @@ void main() {
     await createDraft();
     await expectLater(createDraft(), throwsA(isA<DatabaseException>()));
     expect(await db.query('purchase_invoices'), hasLength(1));
+  });
+
+  test('rejects a revoked session before creating a draft', () async {
+    await db.update('active_branch_sessions', {'is_active': 0});
+    await expectLater(
+      repository.create(
+        branchId: 'branch-a',
+        invoiceNo: 'REVOKED',
+        supplierId: 'supplier-a',
+        invoiceDate: '2026-12-13',
+      ),
+      throwsStateError,
+    );
+    expect(await db.query('purchase_invoices'), isEmpty);
   });
 
   test('accepts only canonical calendar dates for draft headers', () async {
