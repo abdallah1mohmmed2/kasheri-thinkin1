@@ -43,3 +43,16 @@ Source-level review performed against the current owner branches and accepted fo
 4. Agent 07: publish operational draft query and prove draft exclusion from posted reports.
 5. Agent 05: after Agent 01 agreement, migrate draft mutations to the shared transaction/session/audit contract; then add cross-agent integration and fault-injection tests.
 6. Keep PR #11 Draft and unmerged until these gates are closed.
+
+
+## Session/audit and scaled-money hardening — 2026-12-18
+
+Implemented on `agent/05-purchasing`:
+- Supplier, purchase-draft-header and purchase-draft-line mutations now execute through `DatabaseTransactionRunner.run(session: ...)`; the runner validates active session, user, branch membership and device inside the same SQLite transaction, then appends the audit event before commit.
+- Repository constructors require `BranchSessionContext`. The legacy `branchId` arguments are checked against the session branch and are never accepted as an alternate scope.
+- Read operations validate the session before returning branch-scoped data.
+- Draft-line unit cost, discount and line total are written/read only through `ScaledMoneyStore.writeScaledOnly/readScaledOnly`; source-table integer columns remain zero placeholders. Line removal deletes its sidecar records in the same transaction.
+- Purchasing UI now passes the active session into all three repositories.
+- Test fixtures now provide session, membership, audit and sidecar schemas; tests cover revoked sessions, wrong-branch access, audit failure rollback, sidecar round-trip and sidecar cleanup.
+
+Verification is pending the next Android + Windows CI run. PR #11 remains Draft and unmerged. No financial posting, supplier balance mutation, payment, inventory receipt, stock movement or journal operation was added.
