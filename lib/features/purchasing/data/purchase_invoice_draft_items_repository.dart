@@ -1,6 +1,10 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/database/branch_session_service.dart';
+import '../../../core/database/database_transaction_runner.dart';
+import '../../../core/database/scaled_money_store.dart';
+
 const purchaseDraftScale = 10000;
 
 /// One unposted line in a purchase invoice draft.
@@ -60,11 +64,100 @@ class PurchaseInvoiceDraftItem {
 /// Draft-only item persistence. No stock, accounting, balance or v8 REAL
 /// monetary column is read or changed by this repository.
 class PurchaseInvoiceDraftItemsRepository {
-  PurchaseInvoiceDraftItemsRepository(this._db, {Uuid? uuid})
-      : _uuid = uuid ?? const Uuid();
+  PurchaseInvoiceDraftItemsRepository(
+    this._db, {
+    required BranchSessionContext session,
+    DatabaseTransactionRunner? runner,
+    Uuid? uuid,
+  })  : _session = session,
+        _runner = runner ?? DatabaseTransactionRunner(_db),
+        _uuid = uuid ?? const Uuid();
 
   final Database _db;
+  final BranchSessionContext _session;
+  final DatabaseTransactionRunner _runner;
   final Uuid _uuid;
+
+  String _branch(String requested) {
+    if (requested != _session.branchId) {
+      throw StateError('The requested branch does not match the active session.');
+    }
+    return _session.branchId;
+  }
+
+  Future<void> _validateRead(String requested) async {
+    _branch(requested);
+    await BranchSessionService(_db).validate(_session);
+  }
+
+  Future<String> _currencyCode(DatabaseExecutor executor, String invoiceId) async {
+    final rows = await executor.query(
+      'purchase_invoices',
+      columns: ['currency_code'],
+      where: 'id = ? AND branch_id = ? AND status = ? AND deleted_at IS NULL',
+      whereArgs: [invoiceId, _session.branchId, 'DRAFT'],
+      limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('مسودة الشراء غير موجودة');
+    return (rows.single['currency_code'] as String? ?? 'YER').toUpperCase();
+  }
+
+  Future<PurchaseInvoiceDraftItem> _hydrate(
+    DatabaseExecutor executor,
+    Map<String, Object?> row,
+  ) async {
+    final key = {'id': row['id']};
+    final unitCost = await ScaledMoneyStore.readScaledOnly(
+      executor,
+      table: 'purchase_invoice_draft_items',
+      primaryKey: key,
+      column: 'unit_cost_scaled',
+    );
+    final discount = await ScaledMoneyStore.readScaledOnly(
+      executor,
+      table: 'purchase_invoice_draft_items',
+      primaryKey: key,
+      column: 'discount_amount_scaled',
+    );
+    final total = await ScaledMoneyStore.readScaledOnly(
+      executor,
+      table: 'purchase_invoice_draft_items',
+      primaryKey: key,
+      column: 'line_total_scaled',
+    );
+    return PurchaseInvoiceDraftItem.fromMap({
+      ...row,
+      'unit_cost_scaled': unitCost ?? 0,
+      'discount_amount_scaled': discount ?? 0,
+      'line_total_scaled': total ?? 0,
+    });
+  }
+
+  Future<void> _writeMoney(
+    Transaction txn, {
+    required String id,
+    required String invoiceId,
+    required int unitCostScaled,
+    required int discountAmountScaled,
+    required int lineTotalScaled,
+  }) async {
+    final currency = await _currencyCode(txn, invoiceId);
+    final key = {'id': id};
+    for (final entry in <String, int>{
+      'unit_cost_scaled': 0,
+      'discount_amount_scaled': 0,
+      'line_total_scaled': lineTotalScaled,
+    }.entries) {
+      await ScaledMoneyStore.writeScaledOnly(
+        txn,
+        table: 'purchase_invoice_draft_items',
+        primaryKey: key,
+        column: entry.key,
+        valueScaled: entry.value,
+        currencyCode: currency,
+      );
+    }
+  }
 
   Future<void> ensureSchema() async {
     await _db.execute('''
@@ -114,6 +207,7 @@ class PurchaseInvoiceDraftItemsRepository {
     String? batchNo,
     String? expiryDate,
   }) async {
+    final branch = _branch(branchId);
     await ensureSchema();
     _validateValues(
       unitName: unitName,
@@ -124,9 +218,14 @@ class PurchaseInvoiceDraftItemsRepository {
       discountAmountScaled: discountAmountScaled,
       expiryDate: expiryDate,
     );
-    return _db.transaction((txn) async {
-      await _validateDraft(txn, branchId, invoiceId);
-      await _validateProduct(txn, branchId, productId);
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_ITEM_CREATED',
+      entityType: 'purchase_invoice_draft_items',
+      newData: {'invoice_id': invoiceId, 'product_id': productId},
+      operation: (txn) async {
+      await _validateDraft(txn, branch, invoiceId);
+      await _validateProduct(txn, branch, productId);
       if (unitId != null) {
         await _validateUnit(
           txn,
@@ -164,19 +263,27 @@ class PurchaseInvoiceDraftItemsRepository {
         'conversion_factor_scaled': conversionFactorScaled,
         'unit_cost_scaled': unitCostScaled,
         'discount_amount_scaled': discountAmountScaled,
-        'line_total_scaled': gross - discountAmountScaled,
+        'line_total_scaled': 0,
         'batch_no': _clean(batchNo),
         'expiry_date': _clean(expiryDate),
         'created_at': now,
         'updated_at': now,
       });
+      await _writeMoney(
+        txn,
+        id: id,
+        invoiceId: invoiceId,
+        unitCostScaled: unitCostScaled,
+        discountAmountScaled: discountAmountScaled,
+        lineTotalScaled: gross - discountAmountScaled,
+      );
       final row = await txn.query(
         'purchase_invoice_draft_items',
         where: 'id = ?',
         whereArgs: [id],
         limit: 1,
       );
-      return PurchaseInvoiceDraftItem.fromMap(row.single);
+      return _hydrate(txn, row.single);
     });
   }
 
@@ -205,7 +312,13 @@ class PurchaseInvoiceDraftItemsRepository {
       discountAmountScaled: discountAmountScaled,
       expiryDate: expiryDate,
     );
-    return _db.transaction((txn) async {
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_ITEM_UPDATED',
+      entityType: 'purchase_invoice_draft_items',
+      entityId: itemId,
+      newData: {'invoice_id': invoiceId, 'product_id': productId},
+      operation: (txn) async {
       await _validateDraft(txn, branchId, invoiceId);
       await _validateProduct(txn, branchId, productId);
       if (unitId != null) {
@@ -255,13 +368,21 @@ class PurchaseInvoiceDraftItemsRepository {
       if (changed != 1) {
         throw StateError('صنف المسودة غير موجود');
       }
+      await _writeMoney(
+        txn,
+        id: itemId,
+        invoiceId: invoiceId,
+        unitCostScaled: unitCostScaled,
+        discountAmountScaled: discountAmountScaled,
+        lineTotalScaled: gross - discountAmountScaled,
+      );
       final rows = await txn.query(
         'purchase_invoice_draft_items',
         where: 'id = ? AND invoice_id = ?',
         whereArgs: [itemId, invoiceId],
         limit: 1,
       );
-      return PurchaseInvoiceDraftItem.fromMap(rows.single);
+      return _hydrate(txn, rows.single);
     });
   }
 
@@ -271,8 +392,18 @@ class PurchaseInvoiceDraftItemsRepository {
     required String itemId,
   }) async {
     await ensureSchema();
-    return _db.transaction((txn) async {
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_ITEM_DELETED',
+      entityType: 'purchase_invoice_draft_items',
+      entityId: itemId,
+      operation: (txn) async {
       await _validateDraft(txn, branchId, invoiceId);
+      await ScaledMoneyStore.deleteRecord(
+        txn,
+        table: 'purchase_invoice_draft_items',
+        primaryKey: {'id': itemId},
+      );
       return await txn.delete(
             'purchase_invoice_draft_items',
             where: 'id = ? AND invoice_id = ?',
@@ -286,32 +417,47 @@ class PurchaseInvoiceDraftItemsRepository {
     required String branchId,
     required String invoiceId,
   }) async {
+    await _validateRead(branchId);
+    final branch = _branch(branchId);
     await ensureSchema();
-    await _validateDraft(_db, branchId, invoiceId);
+    await _validateDraft(_db, branch, invoiceId);
     final rows = await _db.query(
       'purchase_invoice_draft_items',
       where: 'invoice_id = ?',
       whereArgs: [invoiceId],
       orderBy: 'created_at, id',
     );
-    return rows.map(PurchaseInvoiceDraftItem.fromMap).toList(growable: false);
+    final hydrated = <PurchaseInvoiceDraftItem>[];
+    for (final row in rows) {
+      hydrated.add(await _hydrate(_db, row));
+    }
+    return hydrated;
   }
 
   Future<int> totalScaled({
     required String branchId,
     required String invoiceId,
   }) async {
+    await _validateRead(branchId);
+    final branch = _branch(branchId);
     await ensureSchema();
-    await _validateDraft(_db, branchId, invoiceId);
+    await _validateDraft(_db, branch, invoiceId);
     final rows = await _db.query(
       'purchase_invoice_draft_items',
-      columns: ['line_total_scaled'],
+      columns: ['id'],
       where: 'invoice_id = ?',
       whereArgs: [invoiceId],
     );
     var total = BigInt.zero;
     for (final row in rows) {
-      total += BigInt.from(row['line_total_scaled']! as int);
+      total += BigInt.from(
+        await ScaledMoneyStore.readScaledOnly(
+          _db,
+          table: 'purchase_invoice_draft_items',
+          primaryKey: {'id': row['id']},
+          column: 'line_total_scaled',
+        ) ?? 0,
+      );
       if (total > BigInt.from(0x7fffffffffffffff)) {
         throw ArgumentError('إجمالي المسودة يتجاوز سعة SQLite INTEGER');
       }
