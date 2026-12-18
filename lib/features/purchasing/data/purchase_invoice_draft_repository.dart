@@ -156,7 +156,7 @@ class PurchaseInvoiceDraftRepository {
     String? warehouseId,
     String? notes,
   }) async {
-    final branch = branchId.trim();
+    final branch = _branch(branchId);
     final number = invoiceNo.trim();
     final supplier = supplierId.trim();
     final currency = currencyCode.trim().toUpperCase();
@@ -212,10 +212,9 @@ class PurchaseInvoiceDraftRepository {
     required String branchId,
     required String id,
   }) async {
-    final branch = branchId.trim();
+    final branch = _branch(branchId);
     final invoice = id.trim();
     if (branch.isEmpty || invoice.isEmpty) return false;
-    final branch = _branch(branchId);
     return _runner.run(
       session: _session,
       action: 'PURCHASE_DRAFT_DELETED',
