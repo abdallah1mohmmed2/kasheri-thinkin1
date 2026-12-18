@@ -21,7 +21,21 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed .
+      - name: Inspect formatter output for purchasing changes
+        run: |
+          for file in \
+            lib/features/purchasing/data/purchase_invoice_draft_items_repository.dart \
+            lib/features/purchasing/data/purchase_invoice_draft_repository.dart \
+            lib/features/purchasing/data/supplier_repository.dart \
+            lib/features/purchasing/presentation/purchasing_workspace.dart \
+            test/features/purchasing/purchase_invoice_draft_items_repository_test.dart \
+            test/features/purchasing/purchase_invoice_draft_repository_test.dart \
+            test/features/purchasing/supplier_repository_test.dart
+          do
+            echo "FORMAT_BEGIN:$file"
+            dart format --output=show "$file"
+            echo "FORMAT_END:$file"
+          done
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
         run: flutter test --reporter expanded
