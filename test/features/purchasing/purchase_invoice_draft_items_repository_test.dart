@@ -388,6 +388,17 @@ void main() {
       ),
       0,
     );
+    expect(
+      await db.query(
+        'money_scaled_values',
+        where: 'source_table = ? AND source_record_key = ?',
+        whereArgs: [
+          'purchase_invoice_draft_items',
+          '{"id":"' + item.id + '"}',
+        ],
+      ),
+      isEmpty,
+    );
   });
 
   test('rejects draft totals that exceed signed SQLite INTEGER', () async {
