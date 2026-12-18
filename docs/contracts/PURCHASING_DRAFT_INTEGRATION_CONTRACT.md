@@ -95,3 +95,16 @@ The following is a source-level review of the owner branches at the inspected he
 - Agent 06 has finance posting and party-balance services, but no composable purchase invoice posting API accepting the same caller transaction was found.
 - Agent 07 has a read-only report contract and finance party-balance adapter; no purchasing draft report adapter/exclusion integration test was found.
 - Accordingly, the current draft slice remains operational-only. The four items above are explicit integration gates; no posting, receipt, report-total, or cross-agent completion is claimed.
+
+
+## 8. Session/audit and sidecar implementation update — 2026-12-18
+
+The previous open implementation items in sections 1, 3 and 5 have now been addressed in the Agent 05 branch:
+- All supplier, draft-header and draft-line mutations call `DatabaseTransactionRunner.run` with the required `BranchSessionContext`. The runner revalidates the active session, active user/branch and membership inside the transaction; it updates the session heartbeat and appends the audit record before commit. Audit failure therefore aborts the same transaction.
+- Repository constructors require the validated session. Branch arguments retained for compatibility with current presentation call sites are checked for exact equality with `session.branchId`; SQL scope is restricted to that validated branch.
+- Read methods validate the session before branch-scoped reads.
+- Draft line monetary fields `unit_cost_scaled`, `discount_amount_scaled`, and `line_total_scaled` use the approved `ScaledMoneyStore.scaledOnlyFields` policy and `writeScaledOnly/readScaledOnly`. The draft table columns remain zero placeholders and are not treated as monetary source values.
+- Draft-line deletion removes all corresponding `money_scaled_values` rows inside the same transaction as the source-row deletion.
+- Tests include revoked-session rejection, cross-branch rejection, audit-write failure rollback, sidecar persistence and sidecar cleanup.
+
+This implementation is committed to `agent/05-purchasing`; acceptance remains conditional on successful Android and Windows CI and source review of the resulting head. This does not authorize financial posting, stock receipt, supplier balance mutation, payment, journals, or inventory movements. PR #11 remains Draft.
