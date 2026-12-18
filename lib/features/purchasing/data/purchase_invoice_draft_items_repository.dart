@@ -218,10 +218,12 @@ class PurchaseInvoiceDraftItemsRepository {
       discountAmountScaled: discountAmountScaled,
       expiryDate: expiryDate,
     );
+    final id = _uuid.v4();
     return _runner.run(
       session: _session,
       action: 'PURCHASE_DRAFT_ITEM_CREATED',
       entityType: 'purchase_invoice_draft_items',
+      entityId: id,
       newData: {'invoice_id': invoiceId, 'product_id': productId},
       operation: (txn) async {
       await _validateDraft(txn, branch, invoiceId);
@@ -251,7 +253,6 @@ class PurchaseInvoiceDraftItemsRepository {
         );
       }
       final now = DateTime.now().toUtc().toIso8601String();
-      final id = _uuid.v4();
       await txn.insert('purchase_invoice_draft_items', {
         'id': id,
         'invoice_id': invoiceId,
