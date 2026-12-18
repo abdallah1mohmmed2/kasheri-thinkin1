@@ -40,9 +40,9 @@ class _PurchasingWorkspaceState extends State<PurchasingWorkspace>
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
-    _suppliers = SupplierRepository(widget.database);
-    _drafts = PurchaseInvoiceDraftRepository(widget.database);
-    _items = PurchaseInvoiceDraftItemsRepository(widget.database);
+    _suppliers = SupplierRepository(widget.database, session: widget.session);
+    _drafts = PurchaseInvoiceDraftRepository(widget.database, session: widget.session);
+    _items = PurchaseInvoiceDraftItemsRepository(widget.database, session: widget.session);
     _reload();
   }
 
