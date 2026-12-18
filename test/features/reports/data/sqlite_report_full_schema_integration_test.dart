@@ -68,7 +68,8 @@ void main() {
       where: 'code = ?',
       whereArgs: ['BR01'],
       limit: 1,
-    )).single['id'] as String;
+    ))
+        .single['id'] as String;
 
     await db.insert('branches', {
       'id': 'branch-report-b',
@@ -122,7 +123,8 @@ void main() {
         required String table,
         required Map<String, Object?> primaryKey,
         required String column,
-      }) => ScaledMoneyStore.read(
+      }) =>
+          ScaledMoneyStore.read(
         db,
         table: table,
         primaryKey: primaryKey,
