@@ -173,12 +173,10 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
             );
           }
           _debitAccount ??= data.accounts.first['id'] as String;
-          _creditAccount ??=
-              (data.accounts.firstWhere(
-                    (row) => row['id'] != _debitAccount,
-                    orElse: () => data.accounts.last,
-                  )['id']
-                  as String);
+          _creditAccount ??= (data.accounts.firstWhere(
+            (row) => row['id'] != _debitAccount,
+            orElse: () => data.accounts.last,
+          )['id'] as String);
           _currency ??= data.currencies.first['code'] as String;
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -289,9 +287,8 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton.icon(
-                            onPressed: _saving
-                                ? null
-                                : () => _postJournal(data),
+                            onPressed:
+                                _saving ? null : () => _postJournal(data),
                             icon: _saving
                                 ? const SizedBox(
                                     width: 18,
@@ -355,40 +352,41 @@ class _FinanceWorkspaceScreenState extends State<FinanceWorkspaceScreen> {
     List<Map<String, Object?>> accounts,
     String? value,
     ValueChanged<String?> onChanged,
-  ) => DropdownButtonFormField<String>(
-    value: value,
-    isExpanded: true,
-    decoration: InputDecoration(labelText: label),
-    items: accounts
-        .map(
-          (row) => DropdownMenuItem(
-            value: row['id'] as String,
-            child: Text(
-              '${row['code']} — ${row['name_ar']}',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        )
-        .toList(),
-    onChanged: onChanged,
-  );
+  ) =>
+      DropdownButtonFormField<String>(
+        value: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        items: accounts
+            .map(
+              (row) => DropdownMenuItem(
+                value: row['id'] as String,
+                child: Text(
+                  '${row['code']} — ${row['name_ar']}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
+      );
 
   Widget _summary(String label, String value) => SizedBox(
-    width: 210,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 6),
-            Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          ],
+        width: 210,
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 6),
+                Text(value, style: Theme.of(context).textTheme.headlineSmall),
+              ],
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _FinanceData {
