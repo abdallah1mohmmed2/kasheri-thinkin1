@@ -1,6 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/database/branch_session_service.dart';
+import '../../../core/database/database_transaction_runner.dart';
+
 /// A purchase invoice header that is explicitly not financially posted.
 class PurchaseInvoiceDraft {
   const PurchaseInvoiceDraft({
@@ -49,11 +52,31 @@ class PurchaseInvoiceDraft {
 /// stock batches, stock movements, supplier balances, or invoice item costs.
 /// Item valuation is deferred because schema v8 stores those amounts as REAL.
 class PurchaseInvoiceDraftRepository {
-  PurchaseInvoiceDraftRepository(this._db, {Uuid? uuid})
-      : _uuid = uuid ?? const Uuid();
+  PurchaseInvoiceDraftRepository(
+    this._db, {
+    required BranchSessionContext session,
+    DatabaseTransactionRunner? runner,
+    Uuid? uuid,
+  })  : _session = session,
+        _runner = runner ?? DatabaseTransactionRunner(_db),
+        _uuid = uuid ?? const Uuid();
 
   final Database _db;
+  final BranchSessionContext _session;
+  final DatabaseTransactionRunner _runner;
   final Uuid _uuid;
+
+  String _branch(String requested) {
+    if (requested != _session.branchId) {
+      throw StateError('The requested branch does not match the active session.');
+    }
+    return _session.branchId;
+  }
+
+  Future<void> _validateRead(String requested) async {
+    _branch(requested);
+    await BranchSessionService(_db).validate(_session);
+  }
 
   Future<PurchaseInvoiceDraft> create({
     required String branchId,
@@ -66,7 +89,7 @@ class PurchaseInvoiceDraftRepository {
     String? notes,
     String? clientUuid,
   }) async {
-    final branch = branchId.trim();
+    final branch = _branch(branchId);
     final number = invoiceNo.trim();
     final supplier = supplierId.trim();
     final currency = currencyCode.trim().toUpperCase();
@@ -81,7 +104,12 @@ class PurchaseInvoiceDraftRepository {
     }
     _validateDate(invoiceDate);
 
-    return _db.transaction((txn) async {
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_CREATED',
+      entityType: 'purchase_invoices',
+      newData: {'invoice_no': number, 'party_id': supplier},
+      operation: (txn) async {
       await _validateSupplier(txn, branch, supplier);
       await _validateCurrency(txn, currency);
       if (warehouseId != null && warehouseId.trim().isNotEmpty) {
@@ -136,7 +164,13 @@ class PurchaseInvoiceDraftRepository {
       throw ArgumentError('الفرع ورقم الفاتورة والمورد حقول مطلوبة');
     }
     _validateDate(invoiceDate);
-    return _db.transaction((txn) async {
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_UPDATED',
+      entityType: 'purchase_invoices',
+      entityId: id,
+      newData: {'invoice_no': number, 'party_id': supplier},
+      operation: (txn) async {
       await _validateSupplier(txn, branch, supplier);
       await _validateCurrency(txn, currency);
       if (warehouseId != null && warehouseId.trim().isNotEmpty) {
@@ -181,7 +215,14 @@ class PurchaseInvoiceDraftRepository {
     final branch = branchId.trim();
     final invoice = id.trim();
     if (branch.isEmpty || invoice.isEmpty) return false;
-    final changed = await _db.update(
+    final branch = _branch(branchId);
+    return _runner.run(
+      session: _session,
+      action: 'PURCHASE_DRAFT_DELETED',
+      entityType: 'purchase_invoices',
+      entityId: invoice,
+      operation: (txn) async {
+    final changed = await txn.update(
       'purchase_invoices',
       {'deleted_at': DateTime.now().toUtc().toIso8601String()},
       where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
@@ -189,12 +230,15 @@ class PurchaseInvoiceDraftRepository {
       whereArgs: [invoice, branch],
     );
     return changed == 1;
+      },
+    );
   }
 
   Future<PurchaseInvoiceDraft?> getById({
     required String branchId,
     required String id,
   }) async {
+    await _validateRead(branchId);
     final rows = await _db.query(
       'purchase_invoices',
       where: 'id = ? AND branch_id = ? AND status = ? AND deleted_at IS NULL',
@@ -208,7 +252,8 @@ class PurchaseInvoiceDraftRepository {
     required String branchId,
     String search = '',
   }) async {
-    final branch = branchId.trim();
+    await _validateRead(branchId);
+    final branch = _branch(branchId);
     if (branch.isEmpty) {
       throw ArgumentError.value(branchId, 'branchId', 'الفرع مطلوب');
     }
