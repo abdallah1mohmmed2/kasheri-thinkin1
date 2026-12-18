@@ -1,6 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/database/branch_session_service.dart';
+import '../../../core/database/database_transaction_runner.dart';
+
 /// A supplier backed by the existing Schema v8 `parties` table.
 class Supplier {
   const Supplier({
@@ -44,10 +47,31 @@ class Supplier {
 /// Supplier CRUD is deliberately limited to non-financial party data.
 /// Invoice posting, balances and payments belong to the coordinated engines.
 class SupplierRepository {
-  SupplierRepository(this._db, {Uuid? uuid}) : _uuid = uuid ?? const Uuid();
+  SupplierRepository(
+    this._db, {
+    required BranchSessionContext session,
+    DatabaseTransactionRunner? runner,
+    Uuid? uuid,
+  })  : _session = session,
+        _runner = runner ?? DatabaseTransactionRunner(_db),
+        _uuid = uuid ?? const Uuid();
 
   final Database _db;
+  final BranchSessionContext _session;
+  final DatabaseTransactionRunner _runner;
   final Uuid _uuid;
+
+  String _branch(String requested) {
+    if (requested != _session.branchId) {
+      throw StateError('The requested branch does not match the active session.');
+    }
+    return _session.branchId;
+  }
+
+  Future<void> _validateRead(String requested) async {
+    _branch(requested);
+    await BranchSessionService(_db).validate(_session);
+  }
 
   Future<Supplier> create({
     required String branchId,
@@ -58,7 +82,7 @@ class SupplierRepository {
     String? notes,
     int paymentDueDays = 30,
   }) async {
-    final normalizedBranch = branchId.trim();
+    final normalizedBranch = _branch(branchId);
     final normalizedName = name.trim();
     if (normalizedBranch.isEmpty) {
       throw ArgumentError.value(branchId, 'branchId', 'يجب تحديد الفرع');
@@ -75,7 +99,14 @@ class SupplierRepository {
     }
 
     final id = _uuid.v4();
-    await _db.insert('parties', {
+    await _runner.run(
+      session: _session,
+      action: 'SUPPLIER_CREATED',
+      entityType: 'parties',
+      entityId: id,
+      newData: {'name': normalizedName, 'code': _clean(code)},
+      operation: (txn) async {
+        await txn.insert('parties', {
       'id': id,
       'branch_id': normalizedBranch,
       'code': _clean(code),
@@ -86,7 +117,9 @@ class SupplierRepository {
       'payment_due_days': paymentDueDays,
       'notes': _clean(notes),
       'is_active': 1,
-    });
+        });
+      },
+    );
     return (await getById(branchId: normalizedBranch, id: id))!;
   }
 
@@ -94,6 +127,7 @@ class SupplierRepository {
     required String branchId,
     required String id,
   }) async {
+    await _validateRead(branchId);
     final rows = await _db.query(
       'parties',
       where: "id = ? AND branch_id = ? AND party_type IN ('SUPPLIER','BOTH') "
@@ -109,6 +143,7 @@ class SupplierRepository {
     String search = '',
     bool activeOnly = false,
   }) async {
+    await _validateRead(branchId);
     final query = search.trim();
     final clauses = <String>[
       'branch_id = ?',
@@ -142,7 +177,15 @@ class SupplierRepository {
         'مدة السداد لا يمكن أن تكون سالبة',
       );
     }
-    final changed = await _db.update(
+    final branch = _branch(supplier.branchId);
+    return _runner.run(
+      session: _session,
+      action: 'SUPPLIER_UPDATED',
+      entityType: 'parties',
+      entityId: supplier.id,
+      newData: {'name': supplier.name.trim(), 'is_active': supplier.isActive},
+      operation: (txn) async {
+    final changed = await txn.update(
       'parties',
       {
         'code': _clean(supplier.code),
@@ -156,16 +199,25 @@ class SupplierRepository {
       },
       where: "id = ? AND branch_id = ? "
           "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
-      whereArgs: [supplier.id, supplier.branchId],
+      whereArgs: [supplier.id, branch],
     );
     return changed == 1;
+      },
+    );
   }
 
   Future<bool> deactivate({
     required String branchId,
     required String id,
   }) async {
-    final changed = await _db.update(
+    final branch = _branch(branchId);
+    return _runner.run(
+      session: _session,
+      action: 'SUPPLIER_DEACTIVATED',
+      entityType: 'parties',
+      entityId: id,
+      operation: (txn) async {
+    final changed = await txn.update(
       'parties',
       {
         'is_active': 0,
@@ -173,9 +225,11 @@ class SupplierRepository {
       },
       where: "id = ? AND branch_id = ? "
           "AND party_type IN ('SUPPLIER','BOTH') AND deleted_at IS NULL",
-      whereArgs: [id, branchId],
+      whereArgs: [id, branch],
     );
     return changed == 1;
+      },
+    );
   }
 
   String? _clean(String? value) {
