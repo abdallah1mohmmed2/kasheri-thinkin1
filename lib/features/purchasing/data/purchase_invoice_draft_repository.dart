@@ -68,7 +68,8 @@ class PurchaseInvoiceDraftRepository {
 
   String _branch(String requested) {
     if (requested != _session.branchId) {
-      throw StateError('The requested branch does not match the active session.');
+      throw StateError(
+          'The requested branch does not match the active session.');
     }
     return _session.branchId;
   }
@@ -106,44 +107,44 @@ class PurchaseInvoiceDraftRepository {
     final id = _uuid.v4();
 
     return _runner.run(
-      session: _session,
-      action: 'PURCHASE_DRAFT_CREATED',
-      entityType: 'purchase_invoices',
-      entityId: id,
-      newData: {'invoice_no': number, 'party_id': supplier},
-      operation: (txn) async {
-      await _validateSupplier(txn, branch, supplier);
-      await _validateCurrency(txn, currency);
-      if (warehouseId != null && warehouseId.trim().isNotEmpty) {
-        await _validateWarehouse(txn, branch, warehouseId.trim());
-      }
-      final now = DateTime.now().toUtc().toIso8601String();
-      await txn.insert('purchase_invoices', {
-        'id': id,
-        'branch_id': branch,
-        'invoice_no': number,
-        'supplier_invoice_no': _clean(supplierInvoiceNo),
-        'client_uuid': _clean(clientUuid),
-        'party_id': supplier,
-        'warehouse_id': _clean(warehouseId),
-        'invoice_date': invoiceDate,
-        'currency_code': currency,
-        'status': 'DRAFT',
-        'created_at': now,
-        'updated_at': now,
-        'notes': _clean(notes),
-      });
-      final rows = await txn.query(
-        'purchase_invoices',
-        where: 'id = ? AND branch_id = ? AND status = ?',
-        whereArgs: [id, branch, 'DRAFT'],
-        limit: 1,
-      );
-      if (rows.isEmpty) {
-        throw StateError('تعذر حفظ مسودة فاتورة الشراء');
-      }
-      return PurchaseInvoiceDraft.fromMap(rows.single);
-    });
+        session: _session,
+        action: 'PURCHASE_DRAFT_CREATED',
+        entityType: 'purchase_invoices',
+        entityId: id,
+        newData: {'invoice_no': number, 'party_id': supplier},
+        operation: (txn) async {
+          await _validateSupplier(txn, branch, supplier);
+          await _validateCurrency(txn, currency);
+          if (warehouseId != null && warehouseId.trim().isNotEmpty) {
+            await _validateWarehouse(txn, branch, warehouseId.trim());
+          }
+          final now = DateTime.now().toUtc().toIso8601String();
+          await txn.insert('purchase_invoices', {
+            'id': id,
+            'branch_id': branch,
+            'invoice_no': number,
+            'supplier_invoice_no': _clean(supplierInvoiceNo),
+            'client_uuid': _clean(clientUuid),
+            'party_id': supplier,
+            'warehouse_id': _clean(warehouseId),
+            'invoice_date': invoiceDate,
+            'currency_code': currency,
+            'status': 'DRAFT',
+            'created_at': now,
+            'updated_at': now,
+            'notes': _clean(notes),
+          });
+          final rows = await txn.query(
+            'purchase_invoices',
+            where: 'id = ? AND branch_id = ? AND status = ?',
+            whereArgs: [id, branch, 'DRAFT'],
+            limit: 1,
+          );
+          if (rows.isEmpty) {
+            throw StateError('تعذر حفظ مسودة فاتورة الشراء');
+          }
+          return PurchaseInvoiceDraft.fromMap(rows.single);
+        });
   }
 
   Future<PurchaseInvoiceDraft> update({
@@ -166,46 +167,46 @@ class PurchaseInvoiceDraftRepository {
     }
     _validateDate(invoiceDate);
     return _runner.run(
-      session: _session,
-      action: 'PURCHASE_DRAFT_UPDATED',
-      entityType: 'purchase_invoices',
-      entityId: id,
-      newData: {'invoice_no': number, 'party_id': supplier},
-      operation: (txn) async {
-      await _validateSupplier(txn, branch, supplier);
-      await _validateCurrency(txn, currency);
-      if (warehouseId != null && warehouseId.trim().isNotEmpty) {
-        await _validateWarehouse(txn, branch, warehouseId.trim());
-      }
-      final now = DateTime.now().toUtc().toIso8601String();
-      final changed = await txn.update(
-        'purchase_invoices',
-        {
-          'invoice_no': number,
-          'supplier_invoice_no': _clean(supplierInvoiceNo),
-          'party_id': supplier,
-          'warehouse_id': _clean(warehouseId),
-          'invoice_date': invoiceDate,
-          'currency_code': currency,
-          'notes': _clean(notes),
-          'updated_at': now,
-        },
-        where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
-            'AND deleted_at IS NULL',
-        whereArgs: [id, branch],
-      );
-      if (changed != 1) {
-        throw StateError('المسودة غير موجودة أو لم تعد قابلة للتعديل');
-      }
-      final rows = await txn.query(
-        'purchase_invoices',
-        where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
-            'AND deleted_at IS NULL',
-        whereArgs: [id, branch],
-        limit: 1,
-      );
-      return PurchaseInvoiceDraft.fromMap(rows.single);
-    });
+        session: _session,
+        action: 'PURCHASE_DRAFT_UPDATED',
+        entityType: 'purchase_invoices',
+        entityId: id,
+        newData: {'invoice_no': number, 'party_id': supplier},
+        operation: (txn) async {
+          await _validateSupplier(txn, branch, supplier);
+          await _validateCurrency(txn, currency);
+          if (warehouseId != null && warehouseId.trim().isNotEmpty) {
+            await _validateWarehouse(txn, branch, warehouseId.trim());
+          }
+          final now = DateTime.now().toUtc().toIso8601String();
+          final changed = await txn.update(
+            'purchase_invoices',
+            {
+              'invoice_no': number,
+              'supplier_invoice_no': _clean(supplierInvoiceNo),
+              'party_id': supplier,
+              'warehouse_id': _clean(warehouseId),
+              'invoice_date': invoiceDate,
+              'currency_code': currency,
+              'notes': _clean(notes),
+              'updated_at': now,
+            },
+            where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+                'AND deleted_at IS NULL',
+            whereArgs: [id, branch],
+          );
+          if (changed != 1) {
+            throw StateError('المسودة غير موجودة أو لم تعد قابلة للتعديل');
+          }
+          final rows = await txn.query(
+            'purchase_invoices',
+            where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+                'AND deleted_at IS NULL',
+            whereArgs: [id, branch],
+            limit: 1,
+          );
+          return PurchaseInvoiceDraft.fromMap(rows.single);
+        });
   }
 
   /// Soft-deletes a draft header; posted invoices cannot be deleted here.
@@ -222,14 +223,14 @@ class PurchaseInvoiceDraftRepository {
       entityType: 'purchase_invoices',
       entityId: invoice,
       operation: (txn) async {
-    final changed = await txn.update(
-      'purchase_invoices',
-      {'deleted_at': DateTime.now().toUtc().toIso8601String()},
-      where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
-          'AND deleted_at IS NULL',
-      whereArgs: [invoice, branch],
-    );
-    return changed == 1;
+        final changed = await txn.update(
+          'purchase_invoices',
+          {'deleted_at': DateTime.now().toUtc().toIso8601String()},
+          where: "id = ? AND branch_id = ? AND status = 'DRAFT' "
+              'AND deleted_at IS NULL',
+          whereArgs: [invoice, branch],
+        );
+        return changed == 1;
       },
     );
   }
