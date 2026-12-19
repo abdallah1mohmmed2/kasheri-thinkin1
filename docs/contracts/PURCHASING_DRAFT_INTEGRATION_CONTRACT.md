@@ -108,3 +108,45 @@ The previous open implementation items in sections 1, 3 and 5 have now been addr
 - Tests include revoked-session rejection, cross-branch rejection, audit-write failure rollback, sidecar persistence and sidecar cleanup.
 
 This implementation is committed to `agent/05-purchasing`; acceptance remains conditional on successful Android and Windows CI and source review of the resulting head. This does not authorize financial posting, stock receipt, supplier balance mutation, payment, journals, or inventory movements. PR #11 remains Draft.
+
+
+## 9. Immutable snapshot and one-time status transition — 2026-12-19
+
+Agent 05 publishes the following read-only/guard API for the future Agent 06 orchestrator:
+
+```dart
+final snapshots = PurchasePostingSnapshotRepository();
+final snapshot = await snapshots.loadPostablePurchaseSnapshot(
+  txn, session, invoiceId,
+);
+// Agent 06 orchestrates inventory + finance with this same txn.
+// After all posting writes succeed, still inside that txn:
+await snapshots.markPurchasePostedInTransaction(
+  txn, session, invoiceId, snapshot.snapshotHash, postingId,
+);
+```
+
+### Snapshot guarantees
+- The caller supplies the exact SQLite transaction and active `BranchSessionContext`; the service opens no transaction of its own.
+- The header must still be a non-deleted DRAFT in the session branch. Supplier, currency, required warehouse, products and units must be active and valid in the same branch (shared products with `branch_id IS NULL` remain supported).
+- Empty invoices, invalid dates, missing sidecar amounts, invalid quantities, changed conversion factors, line-total mismatches and signed-int64 overflow are rejected.
+- Quantity, bonus, conversion, base quantity, unit cost, discount, line total and invoice totals are exposed as scale-10000 integers. The snapshot also carries line IDs, product/unit IDs, warehouse, supplier, currency, batch and expiry metadata.
+- Invoice totals are recalculated from the immutable line data using BigInt; legacy Schema v8 REAL totals remain untouched and are not treated as authoritative.
+- `snapshotHash` is SHA-256 of canonical JSON containing the validated header and every posting-relevant line field.
+
+### Atomic transition and idempotency
+- `markPurchasePostedInTransaction` revalidates the session and reloads the current snapshot within the same transaction.
+- A hash mismatch rejects stale/tampered snapshots.
+- The header changes conditionally from DRAFT to POSTED and a unique guard row records invoice ID, posting ID, snapshot hash, branch and timestamp.
+- Unique invoice and posting IDs reject replay. The caller's outer transaction controls rollback: failure after this method removes both the guard and status transition when the outer transaction rolls back.
+- This service deliberately does not append audit itself. The orchestrator must append the audit event in the same outer transaction, after completing inventory and finance operations.
+
+### Tests added
+- Exact scaled totals and immutable line collection.
+- Tampered sidecar line total rejected.
+- DRAFT→POSTED and duplicate posting rejection.
+- Injected downstream failure proves status and guard rollback.
+- Revoked session rejected.
+
+### Activation gates remain
+This contract does not provide a production purchase-posting orchestrator. Agent 04 must still publish and test exact scaled receipt cost/quantity, purchase-line-to-batch allocation and return semantics. Agent 06 must still publish the caller-transaction finance posting contract, account mapping, partial payment, reversal and idempotency rules. Full-schema tests must then prove invoice + stock + finance + audit rollback and replay behavior. Until those gates pass, the purchasing UI remains draft-only and no posting/receipt action may be exposed.
