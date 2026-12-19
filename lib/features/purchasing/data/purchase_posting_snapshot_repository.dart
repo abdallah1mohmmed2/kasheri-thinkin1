@@ -210,20 +210,23 @@ class PurchasePostingSnapshotRepository {
 
       final id = row['id'] as String;
       final key = {'id': id};
-      final unitCost = await ScaledMoneyStore.readScaledOnly(
-            txn,
-            table: 'purchase_invoice_draft_items',
-            primaryKey: key,
-            column: 'unit_cost_scaled',
-          ) ??
-          0;
-      final discount = await ScaledMoneyStore.readScaledOnly(
-            txn,
-            table: 'purchase_invoice_draft_items',
-            primaryKey: key,
-            column: 'discount_amount_scaled',
-          ) ??
-          0;
+      final unitCostValue = await ScaledMoneyStore.readScaledOnly(
+        txn,
+        table: 'purchase_invoice_draft_items',
+        primaryKey: key,
+        column: 'unit_cost_scaled',
+      );
+      final discountValue = await ScaledMoneyStore.readScaledOnly(
+        txn,
+        table: 'purchase_invoice_draft_items',
+        primaryKey: key,
+        column: 'discount_amount_scaled',
+      );
+      if (unitCostValue == null || discountValue == null) {
+        throw StateError('بيانات المبالغ الدقيقة لأحد البنود ناقصة');
+      }
+      final unitCost = unitCostValue;
+      final discount = discountValue;
       final storedTotal = await ScaledMoneyStore.readScaledOnly(
             txn,
             table: 'purchase_invoice_draft_items',
@@ -241,8 +244,12 @@ class PurchasePostingSnapshotRepository {
       if (storedTotal == null || storedTotal != calculatedLineTotal) {
         throw StateError('إجمالي أحد البنود لا يطابق إعادة الحساب');
       }
-      final baseQty = _multiplyScaled(quantity + bonus, conversionScaled);
-      _checkInt64(BigInt.from(baseQty), 'كمية المخزون الأساسية');
+      final baseQtyBig = _multiplyScaledBigInt(
+        BigInt.from(quantity) + BigInt.from(bonus),
+        BigInt.from(conversionScaled),
+      );
+      _checkInt64(baseQtyBig, 'كمية المخزون الأساسية');
+      final baseQty = baseQtyBig.toInt();
       subtotal += BigInt.from(gross);
       discounts += BigInt.from(discount);
       net += BigInt.from(calculatedLineTotal);
@@ -399,13 +406,17 @@ class PurchasePostingSnapshotRepository {
     return scaled;
   }
 
-  static int _multiplyScaled(int left, int right) {
-    if (left < 0 || right < 0) throw StateError('قيمة سالبة غير صالحة');
-    final result = (BigInt.from(left) * BigInt.from(right) +
-            BigInt.from(_purchaseScale ~/ 2)) ~/
+  static int _multiplyScaled(int left, int right) =>
+      _multiplyScaledBigInt(BigInt.from(left), BigInt.from(right)).toInt();
+
+  static BigInt _multiplyScaledBigInt(BigInt left, BigInt right) {
+    if (left < BigInt.zero || right < BigInt.zero) {
+      throw StateError('قيمة سالبة غير صالحة');
+    }
+    final result = (left * right + BigInt.from(_purchaseScale ~/ 2)) ~/
         BigInt.from(_purchaseScale);
     _checkInt64(result, 'ناتج الضرب');
-    return result.toInt();
+    return result;
   }
 
   static void _checkInt64(BigInt value, String label) {
