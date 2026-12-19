@@ -149,3 +149,11 @@ This closes a test-coverage gap around idempotency-key reuse with a different pa
 - Regression test authored and committed.
 - No local Flutter execution was available during this review.
 - CI execution and Android/Windows build status remain pending; source changes alone are not evidence of a passing build.
+
+
+### CI workflow inspection and cleanup
+
+- Inspected `.github/workflows/flutter-ci.yml`. It already runs on pushes to `agent/**` and defines Android and Windows jobs with formatting, analysis, tests and native builds.
+- Queried workflow runs for the corrective documentation commit; the GitHub Actions connector returned no run records for that commit. Therefore no Android/Windows success is claimed.
+- Removed the temporary `.github/workflows/finance-format-probe.yml`; the repository's full Flutter CI workflow is the intended acceptance gate.
+- The corrective test and documentation commits are on the agent branch, but the CI result must still be checked from GitHub Actions after the branch push is processed.
