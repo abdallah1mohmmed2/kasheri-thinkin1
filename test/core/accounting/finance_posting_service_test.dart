@@ -334,4 +334,70 @@ void main() {
       expect(await database.query('audit_logs'), hasLength(1));
     },
   );
+
+  test(
+    'voucher idempotency key rejects a changed payload without side effects',
+    () async {
+      final service = FinancePostingService(
+        database: database,
+        runner: DatabaseTransactionRunner(database),
+      );
+      Future<String> post(String amountText) {
+        final amount = Money.parse(amountText);
+        final draft = VoucherDraft(
+          type: VoucherType.receipt,
+          partyId: 'party-1',
+          amount: amount,
+          currencyCode: 'YER',
+          cashAccount: const CashAccountSnapshot(
+            id: 'cash-1',
+            currencyCode: 'YER',
+            isActive: true,
+          ),
+        );
+        final lines = [
+          JournalLineDraft(
+            accountId: 'cash-chart',
+            side: JournalSide.debit,
+            amount: amount,
+          ),
+          JournalLineDraft(
+            accountId: 'party-chart',
+            side: JournalSide.credit,
+            amount: amount,
+            partyId: 'party-1',
+          ),
+        ];
+        return service.postVoucher(
+          session: session,
+          draft: draft,
+          journalLines: lines,
+          requestId: 'voucher-idempotency-payload',
+        );
+      }
+
+      final originalId = await post('10.00');
+      await expectLater(post('11.00'), throwsA(isA<StateError>()));
+
+      final vouchers = await database.query('vouchers');
+      expect(vouchers, hasLength(1));
+      expect(vouchers.single['id'], originalId);
+      expect(vouchers.single['amount'], 10.0);
+      expect(await database.query('journal_entries'), hasLength(1));
+      expect(await database.query('journal_lines'), hasLength(2));
+      expect(await database.query('lah_alayh_ledger'), hasLength(1));
+      expect(await database.query('idempotency_keys'), hasLength(1));
+      expect(await database.query('audit_logs'), hasLength(1));
+
+      final cash = await database.query('cash_accounts');
+      expect(cash.single['current_balance'], 110.0);
+      final scaledCash = await database.query(
+        'money_scaled_values',
+        where: 'source_table=? AND source_record_key=? AND source_column=?',
+        whereArgs: ['cash_accounts', '{"id":"cash-1"}', 'current_balance'],
+      );
+      expect(scaledCash.single['value_scaled'], 1100000);
+    },
+  );
+
 }
