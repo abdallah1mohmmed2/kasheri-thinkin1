@@ -447,3 +447,39 @@ The committed work is a tested-domain foundation slice, **not a complete POS fea
 - Inspected the complete Android job log for run [50111337583](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/50111337583). Checkout, Flutter setup, platform bootstrap, and dependency resolution succeeded; the strict formatter was the first failing gate and reported only `test/features/pos/sale_draft_repository_test.dart`. Android analysis, tests, and APK build were skipped as a consequence. Windows analysis, tests, and Windows build passed on that run.
 - The fixture's `SqliteDatabase` initialization had a noncanonical line break after the assignment operator. Rewrote it as a multiline constructor invocation with the named argument inside the call; this is a source-format correction, not a test or lint suppression.
 - Fix commit: `419df3450dff0206ac4f165df4bb3e71a5e4fcb2`. GitHub Actions run [50128906023](https://github.com/abdallah1mohmmed2/kasheri-thinkin1/actions/runs/50128906023) was triggered for this exact branch head. Its final Android and Windows results must be checked before this formatter repair is marked verified.
+
+
+## Repair log — 2026-12-19
+
+### Android CI failure investigation
+Reviewed workflow run `50139518379`, Android job `154607932072`.
+- Platform bootstrap and `flutter pub get` completed.
+- `dart format --output=none --set-exit-if-changed .` reported exactly one unformatted file: `test/features/pos/sale_draft_repository_test.dart`.
+- The formatting gate exited with code 1; Android analysis, tests and APK build were skipped.
+- Windows analysis, tests and Windows build completed successfully.
+- This was a formatting-gate failure, not evidence of an Android compiler/runtime failure.
+
+### Repair committed
+Formatted the two chained `.single` expressions in `test/features/pos/sale_draft_repository_test.dart` by joining each `.single` to its closing parenthesis. No test assertions, fixture data, production behavior or schema were changed.
+
+- Commit: `3fdbbe002a587939db35fd42a5de88ae61f3b76a`
+- Message: `fix(pos): format held draft repository tests`
+
+### Verification status
+A new Flutter CI run for this commit was observed:
+- Run ID: `50452556723`
+- Initial status: `queued`
+
+The new run had not completed when this log was recorded. Android must not be marked successful until formatting, analysis, tests and APK build all pass. Windows must also remain green.
+
+### Current functional boundary and dependencies
+The POS screen still stops at held/in-memory drafts. The held-draft repository persists HELD invoices and lines with scaled-money storage and idempotency, but there is not yet a production sale-posting coordinator for payments, stock deduction, finance posting and receipt printing.
+
+Remaining integration contracts:
+- Agent 02: session-scoped product/unit/barcode/price lookup.
+- Agent 04: caller-transaction FEFO deduction and authoritative scaled batch-cost allocation.
+- Agent 06: caller-transaction finance posting for journal, cash, party balance, credit and COGS.
+- Agent 01: v8/v9 money-storage compatibility and transaction/audit contract.
+- Agent 07: shared POS templates and print handoff.
+
+No placeholder inventory costs, journal entries or payment postings were added. PR #1 remains open; no merge, main-branch edit, integration-branch edit, or other-agent branch edit was performed. No local Flutter tests/builds are claimed because Dart and Flutter were unavailable in this execution environment.
