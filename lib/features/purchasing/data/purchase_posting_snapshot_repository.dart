@@ -72,7 +72,7 @@ class PostablePurchaseSnapshot {
     required this.currencyCode,
     required this.invoiceDate,
     required this.warehouseId,
-    required this.lines,
+    required List<PostablePurchaseLineSnapshot> lines,
     required this.subtotalScaled,
     required this.discountTotalScaled,
     required this.netTotalScaled,
