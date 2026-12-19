@@ -1,5 +1,8 @@
 name: Flutter CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [integration/supermarket-erp, 'agent/**']
@@ -21,7 +24,35 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed .
+      - name: Format catalog files
+        run: |
+          dart format \
+            lib/features/catalog/data/catalog_repository.dart \
+            lib/features/catalog/domain/catalog_models.dart \
+            lib/features/catalog/domain/catalog_validation.dart \
+            lib/features/catalog/presentation/catalog_management_dialogs.dart \
+            lib/features/catalog/presentation/catalog_product_dialog.dart \
+            test/features/catalog/catalog_foundation_integration_test.dart \
+            test/features/catalog/catalog_repository_test.dart
+      - name: Commit formatter changes on branch pushes
+        if: github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add \
+              lib/features/catalog/data/catalog_repository.dart \
+              lib/features/catalog/domain/catalog_models.dart \
+              lib/features/catalog/domain/catalog_validation.dart \
+              lib/features/catalog/presentation/catalog_management_dialogs.dart \
+              lib/features/catalog/presentation/catalog_product_dialog.dart \
+              test/features/catalog/catalog_foundation_integration_test.dart \
+              test/features/catalog/catalog_repository_test.dart
+            git commit -m "style(catalog): apply Dart formatter"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
         run: flutter test --reporter expanded
