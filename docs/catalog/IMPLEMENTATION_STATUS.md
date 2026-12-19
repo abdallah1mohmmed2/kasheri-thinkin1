@@ -253,3 +253,19 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Rechecked branch ancestry after merge: `agent/02-catalog` is **119 commits ahead and 0 behind** `integration/supermarket-erp`; the merge base is now the integration head `540eed5b350821ebc0240cd3443ad902b9be474d`.
 - The earlier Section 22 statement that PR #15 was not merged is superseded by this section: it was left open during conflict repair, then successfully merged after applying the exact source/test changes.
 - CI still requires a fresh, completed Android and Windows run on the post-sync feature head. Earlier cancelled runs are not accepted as verification.
+
+## 24. CI diagnosis after foundation synchronization — 2026-12-19
+
+- Inspected Android job logs for workflow run `50452642983` (commit `2b8d9d1c83ea585584fbea105243f89cb74547de`). Dependency resolution and native Android/Windows runner generation succeeded.
+- Android then stopped at `dart format --output=none --set-exit-if-changed .`. The formatter identified exactly these seven tracked files as needing formatting:
+  - `lib/features/catalog/data/catalog_repository.dart`
+  - `lib/features/catalog/domain/catalog_models.dart`
+  - `lib/features/catalog/domain/catalog_validation.dart`
+  - `lib/features/catalog/presentation/catalog_management_dialogs.dart`
+  - `lib/features/catalog/presentation/catalog_product_dialog.dart`
+  - `test/features/catalog/catalog_foundation_integration_test.dart`
+  - `test/features/catalog/catalog_repository_test.dart`
+- Because formatting failed, Android analyze, tests, and APK build were skipped. The corresponding Windows job did not complete in that run; a later pull-request run `50452647171` was cancelled during native runner generation after Android failed. Neither run is a successful CI verification.
+- The failure is a formatting gate, not evidence of a Dart compile or test failure. The seven files still require an actual `dart format` rewrite and a new full Android + Windows CI run.
+- A temporary CI diagnostic edit was made to `.github/workflows/flutter-ci.yml` while attempting to capture formatter output, then fully reverted in commit `2357ef22459df1c4833172babb8dec2c8aefff4a`. No diagnostic workflow modification is intended to remain.
+- **Current gate remains open:** do not mark Agent 02 complete or merge its feature branch until all seven files are formatted and fresh Android + Windows jobs pass.
