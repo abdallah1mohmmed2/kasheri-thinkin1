@@ -21,6 +21,8 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
@@ -42,6 +44,8 @@ jobs:
         shell: bash
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
+      - name: Restore repository analyzer configuration
+        run: git restore --source=HEAD -- analysis_options.yaml
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
         run: flutter test --reporter expanded
