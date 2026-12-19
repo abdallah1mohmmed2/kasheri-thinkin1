@@ -490,3 +490,10 @@ The CI run `50452601077` checked out the PR merge commit `8797b67269f899fc8d2540
 
 - Follow-up source commit: `813a231e7053547196fa62634fd17b4fccb16162`.
 - Verification remains pending until a new CI run for this commit completes. The Windows job in run `50452601077` was still running when inspected; it is not counted as a pass.
+
+
+### Final formatter diagnosis and correction — 2026-12-19
+Inspected Android job `155674532128` from run `50452785345`. The formatter output identified only `test/features/pos/sale_draft_repository_test.dart`; Windows completed analysis, all tests and its Windows build successfully. The previous follow-up commit `813a231e7053547196fa62634fd17b4fccb16162` had moved the chained `.single` selectors onto continuation lines, which was the wrong direction. Reverted those two expressions to the canonical inline `)).single;` form (the earlier formatter correction), without changing assertions or runtime logic.
+
+- Corrective source commit: `c27d1aef8968681846d40b1c5711d9a40dc2e310`.
+- Android must be rechecked on the new commit; the prior run's Android failure was formatting-only. Windows passed run `50452785345`.
