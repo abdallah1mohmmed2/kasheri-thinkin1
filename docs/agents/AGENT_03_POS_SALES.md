@@ -483,3 +483,10 @@ Remaining integration contracts:
 - Agent 07: shared POS templates and print handoff.
 
 No placeholder inventory costs, journal entries or payment postings were added. PR #1 remains open; no merge, main-branch edit, integration-branch edit, or other-agent branch edit was performed. No local Flutter tests/builds are claimed because Dart and Flutter were unavailable in this execution environment.
+
+
+### Follow-up formatter correction — 2026-12-19
+The CI run `50452601077` checked out the PR merge commit `8797b67269f899fc8d25405e14b42dca843ba0d2`. Android again stopped at the strict Dart formatter, which still identified `test/features/pos/sale_draft_repository_test.dart` as needing formatting. The earlier inline-`.single` change did not match the formatter used by CI. Reverted those three chained `.single` expressions to the formatter's wrapped continuation layout; no assertions or runtime logic were changed.
+
+- Follow-up source commit: `813a231e7053547196fa62634fd17b4fccb16162`.
+- Verification remains pending until a new CI run for this commit completes. The Windows job in run `50452601077` was still running when inspected; it is not counted as a pass.
