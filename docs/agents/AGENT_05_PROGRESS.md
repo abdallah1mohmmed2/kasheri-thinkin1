@@ -73,3 +73,14 @@ Implemented on `agent/05-purchasing`:
 Safety boundary: this API is a validated hand-off primitive only. It does not authorize or activate posting in the UI. Agent 04's scaled stock receipt/allocation contract and Agent 06's composable finance posting contract plus end-to-end rollback tests remain mandatory before production orchestration.
 
 Verification status for this commit: CI has been requested by pushing to the existing PR branch; record the resulting Android/Windows run and any fixes below before treating this work as accepted.
+
+
+## CI failure diagnosis and corrective commit — 2026-12-19
+
+- Reviewed Flutter CI run #1305 / run ID `50452639873` for PR #11.
+- Android stopped at `dart format --output=none --set-exit-if-changed .`; the formatter identified the new posting repository and its test file as not formatted. Analyze, tests and APK build were consequently skipped on Android.
+- Windows reached `flutter analyze` and reported one blocking error: `PostablePurchaseSnapshot` initialized `lines` both through `required this.lines` and the constructor initializer `: lines = List.unmodifiable(lines)`.
+- Corrected the constructor to accept a local `lines` parameter while retaining the immutable unmodifiable assignment. Normalized the long one-line SQL test setup calls to multiline Dart formatting.
+- Commits: `3e4a561` (constructor fix), `06fa47c` (test formatting normalization). Current branch head: `06fa47c99222b9981149a024f1306c0af3b128a7`.
+- The follow-up CI run has not appeared in the workflow-run listing at the time of this note. Therefore formatting, analysis, tests and Android/Windows builds remain **unverified**; do not treat the correction as accepted until a new CI run completes successfully.
+- No changes to `integration/supermarket-erp`, other agents' branches, finance posting, inventory receipt, or PR merge state.
