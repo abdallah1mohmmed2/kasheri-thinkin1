@@ -180,6 +180,21 @@ void main() {
     expect(await db.query('purchase_invoice_posting_guards'), isEmpty);
   });
 
+  test('rejects a cross-branch invoice with a valid session', () async {
+    await db.insert('purchase_invoices', {
+      'id': 'invoice-b', 'branch_id': 'branch-b', 'invoice_no': 'P-B',
+      'party_id': 'supplier-a', 'warehouse_id': 'warehouse-a',
+      'invoice_date': '2026-12-19', 'currency_code': 'YER',
+      'status': 'DRAFT',
+    });
+    await expectLater(
+      db.transaction((txn) => service.loadPostablePurchaseSnapshot(
+        txn, session, 'invoice-b',
+      )),
+      throwsStateError,
+    );
+  });
+
   test('rejects revoked session and cross-branch invoice', () async {
     await db.update('active_branch_sessions', {'is_active': 0},
       where: 'id = ?', whereArgs: ['session-a']);
