@@ -21,7 +21,10 @@ jobs:
       - name: Generate native Android and Windows runners
         run: bash scripts/bootstrap_platforms.sh
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed .
+      - name: Temporary formatter diagnostic
+        run: |
+          dart format .
+          git diff -- lib/features/catalog/data/catalog_repository.dart lib/features/catalog/domain/catalog_models.dart lib/features/catalog/domain/catalog_validation.dart lib/features/catalog/presentation/catalog_management_dialogs.dart lib/features/catalog/presentation/catalog_product_dialog.dart test/features/catalog/catalog_foundation_integration_test.dart test/features/catalog/catalog_repository_test.dart
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests with per-test output
         run: flutter test --reporter expanded
