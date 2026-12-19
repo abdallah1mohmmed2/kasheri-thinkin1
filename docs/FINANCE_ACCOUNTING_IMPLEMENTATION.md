@@ -91,3 +91,61 @@ Consequently, this branch does not add a speculative `SaleFinancePostingDraft` o
 - Finance to consume those contracts without re-deducting stock, deriving cost from selling price, or opening a nested transaction.
 
 Until those contracts exist and a shared transaction integration test can exercise them, POS sale journal/party/COGS posting remains unimplemented and this PR must remain draft.
+
+
+## Review and corrective work — 2026-12-19
+
+### Repository and branch scope
+
+- Repository: `abdallah1mohmmed2/kasheri-thinkin1`.
+- Working branch: `agent/06-finance-treasury`.
+- Integration comparison target: `integration/supermarket-erp`.
+- No changes were made to the integration branch or to another agent's branch.
+- The branch comparison reported `diverged`, 89 commits ahead and 105 behind at the time of review. This is a merge-readiness warning; it is not safe to merge this branch blindly.
+
+### Files inspected
+
+- `lib/core/accounting/finance_posting_service.dart`
+- `lib/core/accounting/treasury_validator.dart`
+- `lib/core/accounting/treasury_models.dart`
+- `lib/core/accounting/party_balance.dart`
+- `lib/core/accounting/money.dart`
+- `lib/core/database/database_transaction_runner.dart`
+- `lib/core/database/scaled_money_store.dart`
+- `database/migrations/0001_initial_schema.sql`
+- `test/core/accounting/finance_posting_service_test.dart`
+- `.github/workflows/finance-format-probe.yml`
+
+### Confirmed behavior
+
+- Voucher and cash-transfer posting execute through the caller's `DatabaseTransactionRunner` transaction boundary.
+- The transaction runner validates active user, branch membership and session before executing the operation, then appends the audit event before commit.
+- Scaled-money writes mirror the compatibility column and update the scale-10,000 sidecar in the same transaction.
+- The existing test suite covers voucher rollback injection points, transfer posting, same-request replay, and scaled cash balance updates.
+- The party balance view in Schema v8 uses `SUM(lah_amount) - SUM(alayh_amount)`; the domain projection uses the same sign convention.
+
+### Corrective change in this review
+
+Added a regression test to `test/core/accounting/finance_posting_service_test.dart`:
+
+- First post a receipt voucher using a request id and amount 10.00.
+- Reuse the same request id with a changed amount of 11.00.
+- Assert that the second request is rejected.
+- Assert that exactly one voucher, journal, ledger row, idempotency record and audit row remain.
+- Assert that the cash balance remains at the result of the first posting only, including the scale-10,000 sidecar value.
+
+This closes a test-coverage gap around idempotency-key reuse with a different payload. It does not claim a new service behavior: the existing service already compares user, request hash, method and route and rejects a mismatch.
+
+### Remaining blockers — explicitly not represented as completed
+
+1. **Purchases:** no public finance posting API was found that accepts the purchasing invoice contract and the caller-owned transaction to atomically post supplier liability, inventory value, adjustments and partial payments. This must be implemented after confirming the purchasing and inventory contracts. Do not create a parallel stock receipt or invent accounting mappings.
+2. **POS:** sale finance/COGS posting remains blocked on Agent 03's persisted sale contract and Agent 04's exact batch-cost allocation contract. Do not calculate COGS from selling prices or deduct stock again.
+3. **Full-schema verification:** the finance service tests currently construct a reduced in-memory schema. They are not a substitute for integration tests against the complete Schema v8 migration plus v9 migration.
+4. **CI:** no passing Android/Windows workflow result is asserted by this review. Run Flutter formatting, analysis, tests and native builds on the updated branch and record the actual run URLs/results.
+5. **Branch divergence:** reconcile the 105-commit behind state against the integration branch through a reviewed integration strategy. Do not merge or rebase blindly and do not change the integration branch as part of this agent task.
+
+### Verification status
+
+- Regression test authored and committed.
+- No local Flutter execution was available during this review.
+- CI execution and Android/Windows build status remain pending; source changes alone are not evidence of a passing build.
