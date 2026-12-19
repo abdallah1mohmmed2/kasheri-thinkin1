@@ -242,7 +242,7 @@ class PurchasePostingSnapshotRepository {
         throw StateError('إجمالي أحد البنود لا يطابق إعادة الحساب');
       }
       final baseQty = _multiplyScaled(quantity + bonus, conversionScaled);
-      _checkInt64(baseQty, 'كمية المخزون الأساسية');
+      _checkInt64(BigInt.from(baseQty), 'كمية المخزون الأساسية');
       subtotal += BigInt.from(gross);
       discounts += BigInt.from(discount);
       net += BigInt.from(calculatedLineTotal);
