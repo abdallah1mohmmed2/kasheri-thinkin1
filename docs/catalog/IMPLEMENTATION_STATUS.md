@@ -242,3 +242,14 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - The previous CI runs `49825692613` (push) and `49825710430` (pull_request) for commit `1063a67963fd7ae47966e19b10dfa6464aa7c551` were both cancelled. They are not evidence of a pass.
 - **Verification remains open:** run repository-wide Dart format, Flutter analyze/tests and Android APK + Windows builds after resolving PR #15. Do not claim Android/Windows success until new runs on the resulting feature head complete.
 - **Remaining production integration gate:** Agent 01 must supply the authenticated active-branch session to the shared navigation/module composition. Agent 02 must not create a fake session or independently modify `lib/app.dart`.
+
+
+## 23. Foundation synchronization completed — 2026-12-19
+
+- Resolved the one-commit lag safely. PR #15 (`integration/supermarket-erp` → `agent/02-catalog`) was merged as merge commit `54ace62cd02b869a11b53c91716d385310fb2fce`.
+- Before merging, applied the exact integration version of `lib/core/database/scaled_money_store.dart` to the feature branch and added `test/core/database/scaled_money_store_sidecar_only_test.dart`. This removed the content conflict while preserving the catalog feature work.
+- The synchronized API now supports `readScaledOnly`, `writeScaledOnly`, and `deleteScaledOnly` for explicitly allow-listed purchase draft item money fields. It validates the source row and currency, stores scaled values in `money_scaled_values`, and does not write a compatibility REAL mirror to the source draft row.
+- The added SQLite FFI tests cover close/reopen persistence, replacement, deletion, preservation of source INTEGER values and legacy REAL probe values, unsupported-field rejection, and missing-source rejection.
+- Rechecked branch ancestry after merge: `agent/02-catalog` is **119 commits ahead and 0 behind** `integration/supermarket-erp`; the merge base is now the integration head `540eed5b350821ebc0240cd3443ad902b9be474d`.
+- The earlier Section 22 statement that PR #15 was not merged is superseded by this section: it was left open during conflict repair, then successfully merged after applying the exact source/test changes.
+- CI still requires a fresh, completed Android and Windows run on the post-sync feature head. Earlier cancelled runs are not accepted as verification.
