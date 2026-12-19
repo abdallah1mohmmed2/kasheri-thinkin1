@@ -58,6 +58,7 @@ class CatalogProduct {
   final String baseUnitName;
   final bool trackExpiry;
   final String? pricingCurrencyCode;
+
   /// Exact v9 scaled integer (scale 10,000); null means preserve existing value.
   final int? avgCostScaled;
   final bool isActive;
@@ -115,6 +116,7 @@ class CatalogUnit {
   final String? barcode;
   final bool isBaseUnit;
   final bool isDefaultSale;
+
   /// Exact v9 scaled integers (scale 10,000); null means preserve on update.
   final int? retailPriceScaled;
   final int? wholesalePriceScaled;

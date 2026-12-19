@@ -34,14 +34,14 @@ class CatalogValidator {
     }
 
     final currencyCode = product.pricingCurrencyCode?.trim();
-    if (currencyCode != null &&
-        !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
+    if (currencyCode != null && !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       throw const CatalogValidationException(
         'رمز العملة يجب أن يتكون من ثلاثة أحرف كبيرة',
       );
     }
     if (product.avgCostScaled != null && product.avgCostScaled! < 0) {
-      throw const CatalogValidationException('متوسط التكلفة لا يمكن أن يكون سالباً');
+      throw const CatalogValidationException(
+          'متوسط التكلفة لا يمكن أن يكون سالباً');
     }
 
     if (product.isScaleItem) {

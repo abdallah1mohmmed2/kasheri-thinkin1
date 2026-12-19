@@ -68,7 +68,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
         if (current != null && !_currencyCodes.contains(current)) {
           _currencyCodes.add(current);
         }
-        if (_pricingCurrencyCode == null || !_currencyCodes.contains(_pricingCurrencyCode)) {
+        if (_pricingCurrencyCode == null ||
+            !_currencyCodes.contains(_pricingCurrencyCode)) {
           _pricingCurrencyCode = _currencyCodes.contains('YER')
               ? 'YER'
               : (_currencyCodes.isEmpty ? null : _currencyCodes.first);
@@ -166,7 +167,8 @@ class _CatalogProductDialogState extends State<CatalogProductDialog> {
                               child: Text(code),
                             ))
                         .toList(growable: false),
-                    onChanged: (value) => setState(() => _pricingCurrencyCode = value),
+                    onChanged: (value) =>
+                        setState(() => _pricingCurrencyCode = value),
                   ),
                 TextFormField(
                   controller: _unit,

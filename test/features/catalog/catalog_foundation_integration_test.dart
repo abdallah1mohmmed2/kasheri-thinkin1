@@ -91,7 +91,8 @@ void main() {
     expect(screen, isA<CatalogScreen>());
   });
 
-  test('uses canonical v8 schema with v9/v10 migrations and session audit', () async {
+  test('uses canonical v8 schema with v9/v10 migrations and session audit',
+      () async {
     final version = await database.rawQuery('PRAGMA user_version');
     expect((version.single.values.single as num).toInt(), 10);
 
@@ -115,7 +116,8 @@ void main() {
 
     final details = (await service.getProduct(product.id))!;
     expect(details.product.avgCostScaled, 876543);
-    final carton = details.units.singleWhere((unit) => unit.unitName == 'صندوق');
+    final carton =
+        details.units.singleWhere((unit) => unit.unitName == 'صندوق');
     expect(carton.retailPriceScaled, 245678);
     expect(carton.wholesalePriceScaled, 220000);
     expect(carton.purchasePriceScaled, 190000);

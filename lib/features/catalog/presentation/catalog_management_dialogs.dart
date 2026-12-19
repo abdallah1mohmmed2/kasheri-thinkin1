@@ -217,8 +217,10 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
       _factor.text = unit.conversionFactor.toString();
       _barcode.text = unit.barcode ?? '';
       _retailPrice.text = ScaledMoneyCodec.format(unit.retailPriceScaled ?? 0);
-      _wholesalePrice.text = ScaledMoneyCodec.format(unit.wholesalePriceScaled ?? 0);
-      _purchasePrice.text = ScaledMoneyCodec.format(unit.purchasePriceScaled ?? 0);
+      _wholesalePrice.text =
+          ScaledMoneyCodec.format(unit.wholesalePriceScaled ?? 0);
+      _purchasePrice.text =
+          ScaledMoneyCodec.format(unit.purchasePriceScaled ?? 0);
       _baseUnit = unit.isBaseUnit;
       _defaultSale = unit.isDefaultSale;
     });
@@ -232,6 +234,7 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
         final value = controller.text.trim();
         return value.isEmpty ? null : ScaledMoneyCodec.toScaled(value);
       }
+
       await widget.service.saveUnit(
         CatalogUnit(
           id: _editingUnitId,
@@ -335,17 +338,21 @@ class _CatalogUnitDialogState extends State<CatalogUnitDialog> {
             ),
             TextField(
               controller: _retailPrice,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              decoration: const InputDecoration(labelText: 'سعر البيع بالتجزئة'),
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true, signed: true),
+              decoration:
+                  const InputDecoration(labelText: 'سعر البيع بالتجزئة'),
             ),
             TextField(
               controller: _wholesalePrice,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true, signed: true),
               decoration: const InputDecoration(labelText: 'سعر البيع بالجملة'),
             ),
             TextField(
               controller: _purchasePrice,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true, signed: true),
               decoration: const InputDecoration(labelText: 'سعر الشراء'),
             ),
             CheckboxListTile(
