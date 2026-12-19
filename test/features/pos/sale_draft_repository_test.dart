@@ -41,8 +41,7 @@ void main() {
           'sales_invoices',
           where: 'id = ?',
           whereArgs: [saved.invoiceId],
-        ))
-            .single;
+        )).single;
         expect(invoice['status'], 'HELD');
         expect(invoice['branch_id'], fixture.branchId);
         expect(invoice['paid_total'], 0);
@@ -225,14 +224,12 @@ class _SaleDraftFixture {
       'branches',
       columns: ['id'],
       limit: 1,
-    ))
-        .single;
+    )).single;
     final role = (await database.query(
       'roles',
       columns: ['id'],
       limit: 1,
-    ))
-        .single;
+    )).single;
     const userId = 'pos-held-draft-user';
     await database.insert('users', {
       'id': userId,
