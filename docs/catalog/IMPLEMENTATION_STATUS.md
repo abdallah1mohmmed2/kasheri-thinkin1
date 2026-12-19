@@ -225,3 +225,20 @@ The shared Foundation contract has now been accepted on `integration/supermarket
 - Category archive now checks for linked products across all branches because product categories are shared/global, while product and unit operations remain explicitly scoped to the active branch.
 - Repaired the currency/price validation source after a malformed intermediate edit and verified the committed file is complete. Added a regression assertion that `listUnits` returns exact scaled values.
 - Final verification is pending on the latest commit; do not rely on earlier cancelled runs.
+
+
+## 21. POS consumer contract published — 2026-12-19
+
+- Added `docs/catalog/POS_INTEGRATION_CONTRACT.md` (commit `73a72ab`) with the exact read-only `CatalogReader` API, barcode/search lookup sequence, scaled-money fields, null-price handling, and ownership boundaries for Agents 03–06.
+- Confirmed from the current model/service source that `CatalogProduct.avgCostScaled`, `pricingCurrencyCode`, and the three `CatalogUnit.*PriceScaled` fields are nullable scaled integers. `conversionFactor` remains a quantity ratio only; it is not money and must not be used in financial calculations.
+- The contract explicitly states that catalog lookup is not stock reservation, does not post accounting, and must not bypass the shared transaction/session services.
+- Added the production integration test expectations for valid/unknown barcode, inactive products, exact money/currency, missing price, quantity conversion boundaries, and rollback invariants.
+
+## 22. Foundation synchronization attempt — 2026-12-19
+
+- Compared `integration/supermarket-erp` with `agent/02-catalog`: the feature branch was 114 commits ahead and 1 commit behind. The one missing integration commit is `540eed5b350821ebc0240cd3443ad902b9be474d`, which adds sidecar-only scaled-money support for purchase draft items in `ScaledMoneyStore` and its tests.
+- Opened PR #15 in the safe direction `integration/supermarket-erp` → `agent/02-catalog`, not the reverse. GitHub returned `mergeable=false`; therefore it was not merged and no shared foundation file was overwritten. PR: https://github.com/abdallah1mohmmed2/kasheri-thinkin1/pull/15
+- This PR must be conflict-reviewed before merging. Do not force-push, reset the feature branch, or merge Agent 02 into the integration branch as part of this synchronization.
+- The previous CI runs `49825692613` (push) and `49825710430` (pull_request) for commit `1063a67963fd7ae47966e19b10dfa6464aa7c551` were both cancelled. They are not evidence of a pass.
+- **Verification remains open:** run repository-wide Dart format, Flutter analyze/tests and Android APK + Windows builds after resolving PR #15. Do not claim Android/Windows success until new runs on the resulting feature head complete.
+- **Remaining production integration gate:** Agent 01 must supply the authenticated active-branch session to the shared navigation/module composition. Agent 02 must not create a fake session or independently modify `lib/app.dart`.
