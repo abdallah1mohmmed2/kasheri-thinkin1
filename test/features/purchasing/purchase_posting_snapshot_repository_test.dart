@@ -14,15 +14,33 @@ void main() {
 
   setUp(() async {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-    await db.execute('CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)');
-    await db.execute('CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, is_active INTEGER, ended_at TEXT)');
-    await db.execute('CREATE TABLE parties (id TEXT PRIMARY KEY, branch_id TEXT, party_type TEXT, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE currencies (code TEXT PRIMARY KEY, is_active INTEGER)');
-    await db.execute('CREATE TABLE warehouses (id TEXT PRIMARY KEY, branch_id TEXT, deleted_at TEXT)');
-    await db.execute('CREATE TABLE products (id TEXT PRIMARY KEY, branch_id TEXT, base_unit_name TEXT, is_active INTEGER, deleted_at TEXT)');
-    await db.execute('CREATE TABLE product_units_barcodes (id TEXT PRIMARY KEY, product_id TEXT, unit_name TEXT, conversion_factor REAL, deleted_at TEXT)');
+    await db.execute(
+      'CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE branches (id TEXT PRIMARY KEY, is_active INTEGER, deleted_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE user_branch_memberships (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, is_active INTEGER)',
+    );
+    await db.execute(
+      'CREATE TABLE active_branch_sessions (id TEXT PRIMARY KEY, user_id TEXT, branch_id TEXT, device_id TEXT, is_active INTEGER, ended_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE parties (id TEXT PRIMARY KEY, branch_id TEXT, party_type TEXT, is_active INTEGER, deleted_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE currencies (code TEXT PRIMARY KEY, is_active INTEGER)',
+    );
+    await db.execute(
+      'CREATE TABLE warehouses (id TEXT PRIMARY KEY, branch_id TEXT, deleted_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE products (id TEXT PRIMARY KEY, branch_id TEXT, base_unit_name TEXT, is_active INTEGER, deleted_at TEXT)',
+    );
+    await db.execute(
+      'CREATE TABLE product_units_barcodes (id TEXT PRIMARY KEY, product_id TEXT, unit_name TEXT, conversion_factor REAL, deleted_at TEXT)',
+    );
     await db.execute('''
       CREATE TABLE purchase_invoices (
         id TEXT PRIMARY KEY, branch_id TEXT, invoice_no TEXT, party_id TEXT,
