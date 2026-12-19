@@ -56,3 +56,20 @@ Implemented on `agent/05-purchasing`:
 - Test fixtures now provide session, membership, audit and sidecar schemas; tests cover revoked sessions, wrong-branch access, audit failure rollback, sidecar round-trip and sidecar cleanup.
 
 Verification is pending the next Android + Windows CI run. PR #11 remains Draft and unmerged. No financial posting, supplier balance mutation, payment, inventory receipt, stock movement or journal operation was added.
+
+
+## Immutable posting snapshot and guarded status transition — 2026-12-19
+
+Implemented on `agent/05-purchasing`:
+- Added `lib/features/purchasing/data/purchase_posting_snapshot_repository.dart`.
+- Added immutable `PostablePurchaseSnapshot` and `PostablePurchaseLineSnapshot` DTOs. The lines collection is unmodifiable.
+- Added `loadPostablePurchaseSnapshot(Transaction, BranchSessionContext, invoiceId)`: validates the live session, branch-scoped DRAFT header, active supplier, active currency, required active branch warehouse, active products, base/selected units, canonical invoice/expiry dates, and non-empty lines.
+- Loads unit cost, discount and line total only from the approved scaled-money sidecar. Recomputes line gross/net and invoice subtotal/discount/net with BigInt intermediates and signed SQLite INTEGER bounds. Rejects missing or tampered line totals.
+- Snapshot contains scaled quantity, bonus quantity, conversion factor, base quantity, unit cost, discount, line total, batch and expiry metadata. SHA-256 is calculated over canonical JSON.
+- Added `markPurchasePostedInTransaction`: re-loads and compares the snapshot hash inside the caller transaction, performs conditional DRAFT→POSTED, and inserts a unique invoice/posting guard in that same transaction. Duplicate invoice or posting IDs are rejected.
+- Both APIs require the caller-owned transaction. They do not open nested transactions and do not write inventory, finance, cash, supplier balances, journals or audit records. The outer orchestrator owns those writes and audit. A later failure in the caller transaction rolls the status/guard back.
+- Added `test/features/purchasing/purchase_posting_snapshot_repository_test.dart` covering immutable snapshots, exact totals, tampered totals, duplicate posting, rollback, and revoked sessions.
+
+Safety boundary: this API is a validated hand-off primitive only. It does not authorize or activate posting in the UI. Agent 04's scaled stock receipt/allocation contract and Agent 06's composable finance posting contract plus end-to-end rollback tests remain mandatory before production orchestration.
+
+Verification status for this commit: CI has been requested by pushing to the existing PR branch; record the resulting Android/Windows run and any fixes below before treating this work as accepted.
